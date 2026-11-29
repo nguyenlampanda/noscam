@@ -4,6 +4,7 @@ namespace App\Services\Social;
 
 use App\Models\SocialOrder;
 use App\Services\Social\ProviderOrderRejectedException;
+use App\Services\Social\SocialOrderErrorClassifier;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -135,7 +136,7 @@ class SocialOrderProviderService
                     $providerOrderId === ''
                 ) {
                     throw new RuntimeException(
-                        'Provider không trả về mã đơn.'
+                        'Giao dịch chưa xác định kết quả: Provider không trả về mã đơn.'
                     );
                 }
 
@@ -235,11 +236,28 @@ class SocialOrderProviderService
                     $failed &&
                     !$failed->provider_order_id
                 ) {
+                    $errorCategory = SocialOrderErrorClassifier::classifyThrowable(
+                        $e,
+                        (int) $failed->attempts >= 1
+                    );
+
+                    if (
+                        in_array(
+                            $errorCategory,
+                            [
+                                SocialOrderErrorClassifier::TIMEOUT,
+                                SocialOrderErrorClassifier::UNCONFIRMED_RESULT,
+                            ],
+                            true
+                        )
+                    ) {
+                        $failed->status = 'pending';
+                    }
+
                     $failed->provider_error =
-                        mb_substr(
-                            $e->getMessage(),
-                            0,
-                            2000
+                        SocialOrderErrorClassifier::formatError(
+                            $errorCategory,
+                            $e->getMessage()
                         );
 
                     $failed->save();

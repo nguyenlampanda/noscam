@@ -146,6 +146,7 @@ export default function AdminDashboardPage() {
 
   // NOSCAM_WALLET_TOTAL_V1
   const providerWallets = data?.provider_wallets ?? []
+  const walletSummary = data?.wallet_summary ?? null
 
   const validWallets = providerWallets.filter(wallet =>
     ['available', 'empty'].includes(wallet.status) &&
@@ -154,16 +155,29 @@ export default function AdminDashboardPage() {
     Number(wallet.balance_vnd) >= 0
   )
 
-  const walletTotal = providerWallets.length > 0 &&
-    validWallets.length === providerWallets.length
-      ? validWallets.reduce(
-          (total, wallet) => total + Number(wallet.balance_vnd), 0
-        )
-      : null
+  const walletTotal = walletSummary?.balance_total_vnd != null
+    ? Number(walletSummary.balance_total_vnd)
+    : (providerWallets.length > 0 && validWallets.length === providerWallets.length
+        ? validWallets.reduce((total, wallet) => total + Number(wallet.balance_vnd), 0)
+        : null)
 
-  const walletWarningCount = providerWallets.filter(
-    wallet => wallet.status !== 'available'
-  ).length
+  const walletDeficitTotal = walletSummary?.deficit_total_vnd != null
+    ? Number(walletSummary.deficit_total_vnd)
+    : providerWallets.reduce(
+        (total, wallet) => total + Math.max(0, Number(wallet.deficit_vnd ?? 0)),
+        0
+      )
+
+  const confirmedPayableTotal = walletSummary?.confirmed_payable_total_vnd != null
+    ? Number(walletSummary.confirmed_payable_total_vnd)
+    : providerWallets.reduce(
+        (total, wallet) => total + Number(wallet.confirmed_payable_vnd ?? 0),
+        0
+      )
+
+  const walletWarningCount = walletSummary?.warning_count != null
+    ? Number(walletSummary.warning_count)
+    : providerWallets.filter(wallet => wallet.status !== 'available').length
 
 
   const show = value =>
@@ -315,23 +329,58 @@ export default function AdminDashboardPage() {
           </div>
 
           {!loading && !error && (
-            <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div className="text-xs font-semibold text-slate-600">
-                Tổng số dư API
-              </div>
-              <div className="mt-1 text-2xl font-black tabular-nums text-emerald-700">
-                {walletTotal == null ? '—' : money(walletTotal)}
-              </div>
-              <div className="mt-1 text-xs text-slate-500">
-                {validWallets.length}/{providerWallets.length} ví có dữ liệu hợp lệ
-              </div>
-              {walletTotal == null && (
-                <div className="mt-1 text-xs text-amber-700">
-                  Chưa đủ dữ liệu để xác định tổng số dư.
+            <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="text-xs font-semibold text-slate-600">
+                  Tổng số dư API
                 </div>
-              )}
+                <div className="mt-1 text-xl font-black tabular-nums text-emerald-700">
+                  {walletTotal == null ? '—' : money(walletTotal)}
+                </div>
+                <div className="mt-1 text-xs text-slate-500">
+                  {validWallets.length}/{providerWallets.length} ví có dữ liệu hợp lệ
+                </div>
+                {walletTotal == null && (
+                  <div className="mt-1 text-xs text-amber-700">
+                    Chưa đủ dữ liệu để xác định tổng số dư.
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <div className="text-xs font-semibold text-slate-600">
+                  Phải trả đã xác nhận
+                </div>
+                <div className="mt-1 text-xl font-black tabular-nums text-slate-900">
+                  {money(confirmedPayableTotal)}
+                </div>
+                <div className="mt-1 text-xs text-slate-500">
+                  Không tính trùng ví VietnamFB / V2
+                </div>
+              </div>
+
+              <div className={`rounded-lg border p-3 ${
+                walletDeficitTotal > 0
+                  ? 'border-red-200 bg-red-50'
+                  : 'border-slate-200 bg-slate-50'
+              }`}>
+                <div className="text-xs font-semibold text-slate-600">
+                  Tổng thiếu hụt ví
+                </div>
+                <div className={`mt-1 text-xl font-black tabular-nums ${
+                  walletDeficitTotal > 0 ? 'text-red-700' : 'text-slate-900'
+                }`}>
+                  {money(walletDeficitTotal)}
+                </div>
+                <div className="mt-1 text-xs text-slate-500">
+                  {walletSummary?.has_unknown_deficit
+                    ? 'Có ví chưa đủ dữ liệu số dư để tính thiếu hụt'
+                    : 'Tính theo từng ví (không tính trùng)'}
+                </div>
+              </div>
+
               {walletWarningCount > 0 && (
-                <div className="mt-2 rounded-md border border-red-200 bg-red-50 p-2 text-xs font-bold text-red-700">
+                <div className="sm:col-span-3 rounded-md border border-red-200 bg-red-50 p-2 text-xs font-bold text-red-700">
                   Có {walletWarningCount} ví API cần kiểm tra.
                 </div>
               )}
@@ -378,6 +427,16 @@ export default function AdminDashboardPage() {
                       warning ? 'text-red-600' : 'text-emerald-700'
                     }`}>
                       {labels[wallet.status] ?? 'Chưa xác định'}
+                    </div>
+                    <div className="mt-1 text-[11px] text-slate-600">
+                      Phải trả xác nhận: <span className="font-semibold tabular-nums">{money(wallet.confirmed_payable_vnd ?? 0)}</span>
+                    </div>
+                    <div className={`text-[11px] ${
+                      Number(wallet.deficit_vnd ?? 0) > 0
+                        ? 'font-bold text-red-700'
+                        : 'text-slate-600'
+                    }`}>
+                      Thiếu hụt: <span className="tabular-nums">{wallet.deficit_vnd == null ? '—' : money(wallet.deficit_vnd)}</span>
                     </div>
                     <div className="mt-1 text-[10px] text-slate-500">
                       {wallet.checked_at

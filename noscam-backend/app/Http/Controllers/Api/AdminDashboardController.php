@@ -7,6 +7,7 @@ use App\Models\Entity;
 use App\Models\Report;
 use App\Models\SocialOrder;
 use App\Models\SocialProvider;
+use App\Services\Social\SocialOrderErrorClassifier;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -145,8 +146,8 @@ class AdminDashboardController extends Controller
         ];
 
         // NOSCAM_PROVIDER_WALLET_OVERVIEW_V1
-        // Read-only wallet monitoring, independent of date filters.
-        $providerWallets = SocialProvider::query()
+        // Read-only wallet monitoring & reconciliation, independent of date filters.
+        $activeProviders = SocialProvider::query()
             ->where('status', 'active')
             ->whereNotIn('id', $excludedProviderIds)
             ->orderBy('id')
@@ -158,13 +159,51 @@ class AdminDashboardController extends Controller
                 'wallet_balance_vnd',
                 'wallet_checked_at',
                 'wallet_error',
-            ])
+            ]);
+
+        $activeProviderIds = $activeProviders->pluck('id')->all();
+
+        $confirmedByProvider = [];
+        $unconfirmedByProvider = [];
+
+        if (!empty($activeProviderIds)) {
+            $candidateOrders = SocialOrder::query()
+                ->whereIn('social_provider_id', $activeProviderIds)
+                ->where(function ($q) {
+                    $q->whereNotNull('provider_order_id')
+                        ->orWhereIn('status', ['processing', 'in_progress', 'completed', 'partial'])
+                        ->orWhere(function ($pendingQ) {
+                            $pendingQ->where('status', 'pending')
+                                ->where('attempts', '>=', 1);
+                        });
+                })
+                ->get([
+                    'id',
+                    'social_provider_id',
+                    'provider_order_id',
+                    'status',
+                    'quantity',
+                    'remains',
+                    'cost_amount',
+                    'attempts',
+                ]);
+
+            foreach ($candidateOrders as $order) {
+                $pid = (int) $order->social_provider_id;
+                $confirmedByProvider[$pid] = ($confirmedByProvider[$pid] ?? 0.0)
+                    + SocialOrderErrorClassifier::confirmedPayableVnd($order);
+                $unconfirmedByProvider[$pid] = ($unconfirmedByProvider[$pid] ?? 0.0)
+                    + SocialOrderErrorClassifier::unconfirmedPayableVnd($order);
+            }
+        }
+
+        $providerWallets = $activeProviders
             ->groupBy(fn ($provider) =>
                 in_array($provider->driver, ['vietnamfb', 'vietnamfb_v2'], true)
                     ? 'vietnamfb'
                     : 'provider-'.$provider->id
             )
-            ->map(function ($members, $group) {
+            ->map(function ($members, $group) use ($confirmedByProvider, $unconfirmedByProvider) {
                 $source = $members->firstWhere('driver', 'vietnamfb')
                     ?? $members->first();
 
@@ -182,21 +221,57 @@ class AdminDashboardController extends Controller
                     default => 'available',
                 };
 
+                $confirmedPayable = round(
+                    $members->sum(fn ($m) => (float) ($confirmedByProvider[(int) $m->id] ?? 0.0)),
+                    4
+                );
+
+                $unconfirmedPayable = round(
+                    $members->sum(fn ($m) => (float) ($unconfirmedByProvider[(int) $m->id] ?? 0.0)),
+                    4
+                );
+
+                $balanceNum = $balance === null ? null : (float) $balance;
+                $deficitVnd = $balanceNum === null
+                    ? null
+                    : round(max(0.0, $confirmedPayable - $balanceNum), 4);
+
                 return [
                     'group' => $group,
                     'provider_id' => $source->id,
                     'name' => $members->pluck('name')->implode(' / '),
-                    'balance_vnd' => $balance === null
-                        ? null
-                        : (float) $balance,
+                    'balance_vnd' => $balanceNum,
+                    'confirmed_payable_vnd' => $confirmedPayable,
+                    'unconfirmed_payable_vnd' => $unconfirmedPayable,
+                    'deficit_vnd' => $deficitVnd,
                     'checked_at' => $checkedAt?->toIso8601String(),
                     'status' => $status,
                 ];
             })
             ->values();
 
+        $allBalancesKnown = $providerWallets->isNotEmpty()
+            && $providerWallets->every(fn ($w) => $w['balance_vnd'] !== null);
+
+        $walletBalanceTotal = $allBalancesKnown
+            ? round((float) $providerWallets->sum('balance_vnd'), 4)
+            : null;
+
+        $confirmedPayableTotal = round((float) $providerWallets->sum('confirmed_payable_vnd'), 4);
+        $unconfirmedPayableTotal = round((float) $providerWallets->sum('unconfirmed_payable_vnd'), 4);
+        $hasUnknownDeficit = $providerWallets->contains(fn ($w) => $w['deficit_vnd'] === null);
+        $walletDeficitTotal = round((float) $providerWallets->sum(fn ($w) => (float) ($w['deficit_vnd'] ?? 0.0)), 4);
+
         return response()->json(['data' => [
             'provider_wallets' => $providerWallets,
+            'wallet_summary' => [
+                'balance_total_vnd' => $walletBalanceTotal,
+                'confirmed_payable_total_vnd' => $confirmedPayableTotal,
+                'unconfirmed_payable_total_vnd' => $unconfirmedPayableTotal,
+                'deficit_total_vnd' => $walletDeficitTotal,
+                'has_unknown_deficit' => $hasUnknownDeficit,
+                'warning_count' => $providerWallets->where('status', '!=', 'available')->count(),
+            ],
             'operations' => $operations,
             'reports' => [
                 'total' => Report::count(),
