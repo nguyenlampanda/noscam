@@ -266,57 +266,6 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {(() => {
-        const alerts = (data?.provider_wallets || []).filter((w) => w.needs_attention)
-        if (!alerts.length) return null
-        const totalTopup = alerts.reduce((acc, w) => acc + Number(w.topup_needed_vnd || 0), 0)
-        return (
-          <div className="mb-6 rounded-3xl border border-amber-200 bg-amber-50/80 p-5 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="text-xs font-black uppercase tracking-wider text-amber-700">
-                  Cảnh báo số dư API & đơn chờ đẩy
-                </div>
-                <div className="mt-1 text-base font-black text-slate-900">
-                  Tổng tiền cần nạp thêm:{' '}
-                  <span className="text-red-600">
-                    {Number(totalTopup).toLocaleString('vi-VN')}đ
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="mt-4 overflow-x-auto rounded-2xl border border-amber-100 bg-white">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-                  <tr>
-                    <th className="px-4 py-3">API / Nhóm ví</th>
-                    <th className="px-4 py-3">Đơn chờ gửi</th>
-                    <th className="px-4 py-3">Vốn đơn chờ</th>
-                    <th className="px-4 py-3">Số dư hiện tại</th>
-                    <th className="px-4 py-3 text-right">Cần nạp thêm</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {alerts.map((w) => (
-                    <tr key={w.group}>
-                      <td className="px-4 py-3 font-bold text-slate-900">{w.name}</td>
-                      <td className="px-4 py-3 font-semibold text-amber-700">{w.pending_orders_count || 0} đơn</td>
-                      <td className="px-4 py-3 font-semibold text-slate-700">{Number(w.pending_cost_vnd || 0).toLocaleString('vi-VN')}đ</td>
-                      <td className="px-4 py-3 font-semibold text-slate-700">
-                        {w.balance_vnd === null ? '—' : `${Number(w.balance_vnd).toLocaleString('vi-VN')}đ`}
-                      </td>
-                      <td className="px-4 py-3 text-right font-black text-red-600">
-                        {Number(w.topup_needed_vnd || 0).toLocaleString('vi-VN')}đ
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )
-      })()}
-
       <AdminNav />
 
       <main className="mx-auto max-w-7xl space-y-2 px-2 py-1.5 sm:px-4 lg:px-6">
@@ -332,144 +281,78 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* NOSCAM_WALLET_PANEL_V1 */}
-        {(() => {
-          const wallets = data?.provider_wallets ?? []
-          const recon = data?.wallet_reconciliation ?? {}
-          const totalUnpaidPayable = Number(recon.total_unpaid_payable_vnd ?? wallets.reduce((s, w) => s + Number(w.unpaid_payable_vnd ?? w.pending_cost_vnd ?? 0), 0))
-          const totalShortage = Number(recon.total_shortage_vnd ?? wallets.reduce((s, w) => s + (w.shortage_vnd == null ? 0 : Number(w.shortage_vnd)), 0))
-          const hasUnverifiedOrError = wallets.some(w => w.shortage_vnd == null || w.status === 'error' || w.status === 'unknown')
-          const statusLabels = {
-            available: 'Số dư hợp lệ',
-            empty: 'Hết số dư',
-            error: 'Lỗi đồng bộ API',
-            unknown: 'Chưa xác minh số dư',
-            stale: 'Dữ liệu đã cũ',
-          }
+        <section className="rounded-lg border border-slate-200 bg-white p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-slate-900">
+              Số dư API Provider
+            </h2>
+            <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+              Tự động cập nhật
+            </span>
+          </div>
 
-          return (
-            <section className={`rounded-lg border p-3 ${totalShortage > 0 || hasUnverifiedOrError ? 'border-red-300 bg-red-50/40' : 'border-slate-200 bg-white'}`}>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-bold text-slate-900">
-                  Đối soát tài chính ví API
-                </h2>
-                <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
-                  Tự động cập nhật 60s
-                </span>
-              </div>
+          {loading || error ? (
+            <p className="text-xs text-slate-500">
+              {loading ? 'Đang tải số dư...' : 'Không tải được số dư API'}
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              {(data?.provider_wallets ?? []).map(wallet => {
+                const labels = {
+                  available: 'Có số dư',
+                  empty: 'Hết số dư',
+                  error: 'Lỗi đồng bộ API',
+                  unknown: 'Chưa có dữ liệu',
+                  stale: 'Dữ liệu đã cũ',
+                }
 
-              {(totalShortage > 0 || hasUnverifiedOrError) && !loading && !error && (
-                <div className="mb-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
-                  {totalShortage > 0
-                    ? `CẢNH BÁO THIẾU HỤT SỐ DƯ VÍ: Tổng còn thiếu toàn hệ thống ${money(totalShortage)}. Nạp riêng cho từng ví thiếu hụt, không bù trừ chéo.`
-                    : 'CẢNH BÁO ĐỐI SOÁT VÍ: Có ví chưa xác minh số dư hoặc gặp lỗi API. Không mặc định số dư bằng 0.'}
-                </div>
-              )}
+                const warning = wallet.status !== 'available'
 
-              {loading || error ? (
+                return (
+                  <div
+                    key={wallet.group}
+                    className={`min-w-0 rounded-lg border p-2 ${
+                      warning
+                        ? 'border-red-200 bg-red-50'
+                        : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <div className="break-words text-xs font-bold text-slate-800">
+                      {wallet.name}
+                    </div>
+                    <div className={`mt-1 break-words text-lg font-black tabular-nums ${
+                      warning ? 'text-red-700' : 'text-slate-900'
+                    }`}>
+                      {wallet.balance_vnd == null
+                        ? '—'
+                        : money(wallet.balance_vnd)}
+                    </div>
+                    <div className={`text-xs font-semibold ${
+                      warning ? 'text-red-600' : 'text-emerald-700'
+                    }`}>
+                      {labels[wallet.status] ?? 'Chưa xác định'}
+                    </div>
+                    <div className="mt-1 text-[10px] text-slate-500">
+                      {wallet.checked_at
+                        ? new Date(wallet.checked_at).toLocaleString('vi-VN')
+                        : 'Chưa đồng bộ'}
+                    </div>
+                  </div>
+                )
+              })}
+              {!data?.provider_wallets?.length && (
                 <p className="text-xs text-slate-500">
-                  {loading ? 'Đang tải dữ liệu đối soát...' : 'Không tải được dữ liệu đối soát ví API'}
+                  Chưa có dữ liệu số dư.
                 </p>
-              ) : (
-                <>
-                  <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <div className="rounded-lg border border-slate-200 bg-white p-2.5">
-                      <div className="text-[11px] font-semibold text-slate-500">
-                        Tổng khoản phải trả chưa thanh toán (đã xác nhận)
-                      </div>
-                      <div className="mt-1 text-base font-black tabular-nums text-slate-900">
-                        {money(totalUnpaidPayable)}
-                      </div>
-                    </div>
-                    <div className={`rounded-lg border p-2.5 ${totalShortage > 0 ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'}`}>
-                      <div className={`text-[11px] font-semibold ${totalShortage > 0 ? 'text-red-700' : 'text-slate-500'}`}>
-                        Tổng thiếu hụt toàn hệ thống
-                      </div>
-                      <div className={`mt-1 text-base font-black tabular-nums ${totalShortage > 0 ? 'text-red-700' : 'text-emerald-700'}`}>
-                        {money(totalShortage)}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-4">
-                    {wallets.map(wallet => {
-                      const verified = wallet.balance_verified !== false && wallet.balance_vnd != null && wallet.status !== 'error' && wallet.status !== 'unknown'
-                      const payable = Number(wallet.unpaid_payable_vnd ?? wallet.pending_cost_vnd ?? 0)
-                      const shortage = verified
-                        ? (wallet.shortage_vnd != null ? Number(wallet.shortage_vnd) : Math.max(0, payable - Number(wallet.balance_vnd)))
-                        : null
-                      const isAlert = (shortage != null && shortage > 0) || !verified || wallet.status === 'empty'
-
-                      return (
-                        <div
-                          key={wallet.group}
-                          className={`min-w-0 rounded-lg border p-2.5 ${
-                            isAlert
-                              ? 'border-red-300 bg-red-50'
-                              : 'border-slate-200 bg-white'
-                          }`}
-                        >
-                          <div className="break-words text-xs font-bold text-slate-900">
-                            {wallet.name}
-                          </div>
-                          <div className={`mt-0.5 text-[11px] font-semibold ${
-                            isAlert ? 'text-red-600' : 'text-emerald-700'
-                          }`}>
-                            {statusLabels[wallet.status] ?? 'Chưa xác định'}
-                          </div>
-
-                          <div className="mt-2 space-y-1 text-xs">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-slate-500">Số dư hiện tại:</span>
-                              <span className="font-bold tabular-nums text-slate-900">
-                                {verified ? money(wallet.balance_vnd) : 'Chưa xác minh'}
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-slate-500">Phải trả chưa TT:</span>
-                              <span className="font-semibold tabular-nums text-slate-800">
-                                {money(payable)} ({number(wallet.unpaid_payable_count ?? wallet.pending_orders_count ?? 0)})
-                              </span>
-                            </div>
-                            <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-1">
-                              <span className={shortage != null && shortage > 0 ? 'font-bold text-red-700' : 'text-slate-500'}>
-                                Còn thiếu ví:
-                              </span>
-                              <span className={`font-black tabular-nums ${
-                                shortage == null
-                                  ? 'text-red-600'
-                                  : shortage > 0
-                                    ? 'text-red-700'
-                                    : 'text-emerald-700'
-                              }`}>
-                                {shortage == null ? 'Chưa xác minh' : money(shortage)}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="mt-1.5 text-[10px] text-slate-500">
-                            {wallet.checked_at
-                              ? new Date(wallet.checked_at).toLocaleString('vi-VN')
-                              : 'Chưa đồng bộ'}
-                          </div>
-                        </div>
-                      )
-                    })}
-                    {!wallets.length && (
-                      <p className="text-xs text-slate-500">
-                        Chưa có dữ liệu ví API.
-                      </p>
-                    )}
-                  </div>
-                </>
               )}
+            </div>
+          )}
 
-              <p className="mt-2 text-[10px] text-slate-500">
-                Còn thiếu từng ví = Max(0, Phải trả chưa TT đã xác nhận − Số dư khả dụng). Tự động cập nhật mỗi 60 giây.
-              </p>
-            </section>
-          )
-        })()}
+          <p className="mt-2 text-[10px] text-slate-500">
+            Tự cập nhật mỗi 60 giây. Số dư lấy từ dữ liệu đồng bộ gần nhất.
+          </p>
+        </section>
 
         <details className="rounded-lg border border-slate-200 bg-white px-2 py-1.5">
           <summary className="cursor-pointer text-xs font-bold text-blue-600">

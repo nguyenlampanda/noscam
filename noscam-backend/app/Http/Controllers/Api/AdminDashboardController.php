@@ -144,99 +144,28 @@ class AdminDashboardController extends Controller
             'community_posts_total' => $safeCount('community_posts'),
         ];
 
-                $pendingOrdersByGroup = SocialOrder::query()
-            ->with(["provider:id,driver", "providerService:id,cost_price_per_1000,exchange_rate_to_vnd,price_multiplier"])
-            ->where("status", "pending")
-            ->whereNull("provider_order_id")
-            ->whereNotNull("social_provider_id")
-            ->get()
-            ->groupBy(function (SocialOrder $order) {
-                $driver = (string) ($order->provider?->driver ?? "");
-                return in_array($driver, ["vietnamfb", "vietnamfb_v2"], true)
-                    ? "vietnamfb"
-                    : "provider-" . $order->social_provider_id;
-            })
-            ->map(function ($groupOrders) {
-                $costVnd = $groupOrders->sum(function (SocialOrder $order) {
-                    if ((float) $order->cost_amount > 0) {
-                        return (float) $order->cost_amount;
-                    }
-                    $ps = $order->providerService;
-                    if (!$ps) {
-                        return 0.0;
-                    }
-                    $unitCost = (float) ($ps->cost_price_per_1000 ?? 0);
-                    $rate = (float) ($ps->exchange_rate_to_vnd ?: 1);
-                    $mult = (float) ($ps->price_multiplier ?: 1);
-                    return ($unitCost * $rate * $mult) * ((int) $order->quantity / 1000);
-                });
-
-                return [
-                    "count" => $groupOrders->count(),
-                    "cost_vnd" => round((float) $costVnd, 2),
-                ];
-            });
-
         // NOSCAM_PROVIDER_WALLET_OVERVIEW_V1
-        // Confirmed unpaid payables: active/queued orders not yet submitted/paid to provider, excluding cancelled/failed/refunded.
-        $unpaidOrdersByGroup = SocialOrder::query()
-            ->with(["provider:id,driver,name", "providerService:id,cost_price_per_1000,exchange_rate_to_vnd,price_multiplier"])
-            ->whereIn("status", ["pending", "processing", "in_progress"])
-            ->whereNull("provider_order_id")
-            ->whereNull("submitted_at")
-            ->whereNotNull("social_provider_id")
-            ->whereNotIn("social_provider_id", $excludedProviderIds)
-            ->get()
-            ->groupBy(function (SocialOrder $order) {
-                $driver = (string) ($order->provider?->driver ?? "");
-                return in_array($driver, ["vietnamfb", "vietnamfb_v2"], true)
-                    ? "vietnamfb"
-                    : "provider-" . $order->social_provider_id;
-            })
-            ->map(function ($groupOrders) {
-                $payableVnd = $groupOrders->sum(function (SocialOrder $order) {
-                    $refunded = max(0.0, (float) ($order->refunded_amount ?? 0));
-                    if ((float) $order->cost_amount > 0) {
-                        return max(0.0, (float) $order->cost_amount - $refunded);
-                    }
-                    $ps = $order->providerService;
-                    if (!$ps) {
-                        return 0.0;
-                    }
-                    $unitCost = (float) ($ps->cost_price_per_1000 ?? 0);
-                    $rate = (float) ($ps->exchange_rate_to_vnd ?: 1);
-                    $mult = (float) ($ps->price_multiplier ?: 1);
-                    $rawCost = ($unitCost * $rate * $mult) * ((int) $order->quantity / 1000);
-                    return max(0.0, $rawCost - $refunded);
-                });
-
-                return [
-                    "count" => $groupOrders->count(),
-                    "payable_vnd" => round((float) $payableVnd, 0),
-                ];
-            });
-
-        // Read-only wallet reconciliation, independent of date filters. No cross-wallet netting.
+        // Read-only wallet monitoring, independent of date filters.
         $providerWallets = SocialProvider::query()
-            ->where("status", "active")
-            ->whereNotIn("id", $excludedProviderIds)
-            ->orderBy("id")
+            ->where('status', 'active')
+            ->whereNotIn('id', $excludedProviderIds)
+            ->orderBy('id')
             ->get([
-                "id",
-                "name",
-                "driver",
-                "wallet_group",
-                "wallet_balance_vnd",
-                "wallet_checked_at",
-                "wallet_error",
+                'id',
+                'name',
+                'driver',
+                'wallet_group',
+                'wallet_balance_vnd',
+                'wallet_checked_at',
+                'wallet_error',
             ])
             ->groupBy(fn ($provider) =>
-                in_array($provider->driver, ["vietnamfb", "vietnamfb_v2"], true)
-                    ? "vietnamfb"
-                    : "provider-" . $provider->id
+                in_array($provider->driver, ['vietnamfb', 'vietnamfb_v2'], true)
+                    ? 'vietnamfb'
+                    : 'provider-'.$provider->id
             )
-            ->map(function ($members, $group) use ($unpaidOrdersByGroup) {
-                $source = $members->firstWhere("driver", "vietnamfb")
+            ->map(function ($members, $group) {
+                $source = $members->firstWhere('driver', 'vietnamfb')
                     ?? $members->first();
 
                 $balance = $source->wallet_balance_vnd;
@@ -246,54 +175,28 @@ class AdminDashboardController extends Controller
                 );
 
                 $status = match (true) {
-                    $hasError => "error",
-                    $balance === null || $checkedAt === null => "unknown",
-                    $checkedAt->lt(now()->subMinutes(3)) => "stale",
-                    (float) $balance <= 0 => "empty",
-                    default => "available",
+                    $hasError => 'error',
+                    $balance === null || $checkedAt === null => 'unknown',
+                    $checkedAt->lt(now()->subMinutes(3)) => 'stale',
+                    (float) $balance <= 0 => 'empty',
+                    default => 'available',
                 };
 
-                $unpaidInfo = $unpaidOrdersByGroup->get($group, ["count" => 0, "payable_vnd" => 0.0]);
-                $unpaidPayableVnd = (float) $unpaidInfo["payable_vnd"];
-                $balanceVerified = !$hasError && $balance !== null && $checkedAt !== null;
-                $availableBalanceVnd = $balanceVerified ? (float) $balance : null;
-                $shortageVnd = $balanceVerified
-                    ? round(max(0.0, $unpaidPayableVnd - $availableBalanceVnd), 0)
-                    : null;
-
                 return [
-                    "group" => $group,
-                    "provider_id" => $source->id,
-                    "name" => $members->pluck("name")->implode(" / "),
-                    "balance_vnd" => $balance === null ? null : (float) $balance,
-                    "balance_verified" => $balanceVerified,
-                    "unpaid_payable_count" => (int) $unpaidInfo["count"],
-                    "unpaid_payable_vnd" => $unpaidPayableVnd,
-                    "shortage_vnd" => $shortageVnd,
-                    "has_shortage" => $shortageVnd !== null && $shortageVnd > 0,
-                    "pending_orders_count" => (int) $unpaidInfo["count"],
-                    "pending_cost_vnd" => $unpaidPayableVnd,
-                    "topup_needed_vnd" => $shortageVnd ?? 0.0,
-                    "needs_attention" => ($shortageVnd !== null && $shortageVnd > 0) || in_array($status, ["error", "empty", "unknown"], true),
-                    "checked_at" => $checkedAt?->toIso8601String(),
-                    "status" => $status,
+                    'group' => $group,
+                    'provider_id' => $source->id,
+                    'name' => $members->pluck('name')->implode(' / '),
+                    'balance_vnd' => $balance === null
+                        ? null
+                        : (float) $balance,
+                    'checked_at' => $checkedAt?->toIso8601String(),
+                    'status' => $status,
                 ];
             })
             ->values();
 
-        $totalUnpaidPayableVnd = round((float) $providerWallets->sum("unpaid_payable_vnd"), 0);
-        $totalShortageVnd = round((float) $providerWallets->sum(fn ($w) => (float) ($w["shortage_vnd"] ?? 0)), 0);
-        $unverifiedWalletsCount = $providerWallets->where("balance_verified", false)->count();
-
         return response()->json(['data' => [
             'provider_wallets' => $providerWallets,
-            'wallet_reconciliation' => [
-                'total_unpaid_payable_vnd' => $totalUnpaidPayableVnd,
-                'total_shortage_vnd' => $totalShortageVnd,
-                'has_shortage' => $totalShortageVnd > 0,
-                'unverified_wallets_count' => $unverifiedWalletsCount,
-                'basis' => 'unsubmitted_unpaid_active_orders_net_refund',
-            ],
             'operations' => $operations,
             'reports' => [
                 'total' => Report::count(),
