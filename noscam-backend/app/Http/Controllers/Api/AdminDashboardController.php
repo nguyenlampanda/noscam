@@ -144,7 +144,59 @@ class AdminDashboardController extends Controller
             'community_posts_total' => $safeCount('community_posts'),
         ];
 
+        // NOSCAM_PROVIDER_WALLET_OVERVIEW_V1
+        // Read-only wallet monitoring, independent of date filters.
+        $providerWallets = SocialProvider::query()
+            ->where('status', 'active')
+            ->whereNotIn('id', $excludedProviderIds)
+            ->orderBy('id')
+            ->get([
+                'id',
+                'name',
+                'driver',
+                'wallet_group',
+                'wallet_balance_vnd',
+                'wallet_checked_at',
+                'wallet_error',
+            ])
+            ->groupBy(fn ($provider) =>
+                in_array($provider->driver, ['vietnamfb', 'vietnamfb_v2'], true)
+                    ? 'vietnamfb'
+                    : 'provider-'.$provider->id
+            )
+            ->map(function ($members, $group) {
+                $source = $members->firstWhere('driver', 'vietnamfb')
+                    ?? $members->first();
+
+                $balance = $source->wallet_balance_vnd;
+                $checkedAt = $source->wallet_checked_at;
+                $hasError = $members->contains(
+                    fn ($provider) => !empty($provider->wallet_error)
+                );
+
+                $status = match (true) {
+                    $hasError => 'error',
+                    $balance === null || $checkedAt === null => 'unknown',
+                    $checkedAt->lt(now()->subMinutes(3)) => 'stale',
+                    (float) $balance <= 0 => 'empty',
+                    default => 'available',
+                };
+
+                return [
+                    'group' => $group,
+                    'provider_id' => $source->id,
+                    'name' => $members->pluck('name')->implode(' / '),
+                    'balance_vnd' => $balance === null
+                        ? null
+                        : (float) $balance,
+                    'checked_at' => $checkedAt?->toIso8601String(),
+                    'status' => $status,
+                ];
+            })
+            ->values();
+
         return response()->json(['data' => [
+            'provider_wallets' => $providerWallets,
             'operations' => $operations,
             'reports' => [
                 'total' => Report::count(),

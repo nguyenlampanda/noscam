@@ -130,6 +130,16 @@ export default function AdminDashboardPage() {
     return () => { active = false }
   }, [navigate, range])
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        setRange(previous => [...previous])
+      }
+    }, 60000)
+
+    return () => window.clearInterval(timer)
+  }, [])
+
   const finance = data?.finance ?? {}
   const operations = data?.operations ?? {}
   const providers = finance.providers ?? []
@@ -269,6 +279,80 @@ export default function AdminDashboardPage() {
             {range[0]} — {range[1]}
           </span>
         </div>
+
+        {/* NOSCAM_WALLET_PANEL_V1 */}
+        <section className="rounded-lg border border-slate-200 bg-white p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-slate-900">
+              Số dư API Provider
+            </h2>
+            <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-700">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+              Tự động cập nhật
+            </span>
+          </div>
+
+          {loading || error ? (
+            <p className="text-xs text-slate-500">
+              {loading ? 'Đang tải số dư...' : 'Không tải được số dư API'}
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+              {(data?.provider_wallets ?? []).map(wallet => {
+                const labels = {
+                  available: 'Có số dư',
+                  empty: 'Hết số dư',
+                  error: 'Lỗi đồng bộ API',
+                  unknown: 'Chưa có dữ liệu',
+                  stale: 'Dữ liệu đã cũ',
+                }
+
+                const warning = wallet.status !== 'available'
+
+                return (
+                  <div
+                    key={wallet.group}
+                    className={`min-w-0 rounded-lg border p-2 ${
+                      warning
+                        ? 'border-red-200 bg-red-50'
+                        : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <div className="break-words text-xs font-bold text-slate-800">
+                      {wallet.name}
+                    </div>
+                    <div className={`mt-1 break-words text-lg font-black tabular-nums ${
+                      warning ? 'text-red-700' : 'text-slate-900'
+                    }`}>
+                      {wallet.balance_vnd == null
+                        ? '—'
+                        : money(wallet.balance_vnd)}
+                    </div>
+                    <div className={`text-xs font-semibold ${
+                      warning ? 'text-red-600' : 'text-emerald-700'
+                    }`}>
+                      {labels[wallet.status] ?? 'Chưa xác định'}
+                    </div>
+                    <div className="mt-1 text-[10px] text-slate-500">
+                      {wallet.checked_at
+                        ? new Date(wallet.checked_at).toLocaleString('vi-VN')
+                        : 'Chưa đồng bộ'}
+                    </div>
+                  </div>
+                )
+              })}
+              {!data?.provider_wallets?.length && (
+                <p className="text-xs text-slate-500">
+                  Chưa có dữ liệu số dư.
+                </p>
+              )}
+            </div>
+          )}
+
+          <p className="mt-2 text-[10px] text-slate-500">
+            Tự cập nhật mỗi 60 giây. Số dư lấy từ dữ liệu đồng bộ gần nhất.
+          </p>
+        </section>
 
         <details className="rounded-lg border border-slate-200 bg-white px-2 py-1.5">
           <summary className="cursor-pointer text-xs font-bold text-blue-600">
