@@ -79,30 +79,27 @@ class VietnamFbV2BalanceSafetyTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    public function test_refresh_balance_converts_usd_to_vnd(): void
+    public function test_inactive_provider_cannot_refresh_wallet(): void
     {
         $provider = $this->provider();
 
         Http::preventStrayRequests();
-        Http::fake([
-            'example.com/*' => Http::response([
-                'balance' => '5.63448',
-                'currency' => 'USD',
-            ]),
-        ]);
+        Http::fake();
 
-        $response = $this->postJson(
+        $this->postJson(
             "/api/admin/social/providers/{$provider->id}/refresh-balance"
-        )->assertOk()
-         ->assertJsonPath('data.currency', 'USD');
+        )->assertStatus(422)
+         ->assertJsonPath(
+             'message',
+             'Nhà cung cấp không hoạt động.'
+         );
 
-        $this->assertEqualsWithDelta(
-            146496.48,
-            (float) $response->json('data.balance_vnd'),
-            0.01
-        );
+        $provider->refresh();
 
-        $this->assertSame('inactive', $provider->fresh()->status);
-        Http::assertSentCount(1);
+        $this->assertSame('inactive', $provider->status);
+        $this->assertNull($provider->wallet_balance_vnd);
+        $this->assertNull($provider->wallet_checked_at);
+
+        Http::assertNothingSent();
     }
 }
