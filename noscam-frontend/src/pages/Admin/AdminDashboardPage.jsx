@@ -144,6 +144,28 @@ export default function AdminDashboardPage() {
   const operations = data?.operations ?? {}
   const providers = finance.providers ?? []
 
+  // NOSCAM_WALLET_TOTAL_V1
+  const providerWallets = data?.provider_wallets ?? []
+
+  const validWallets = providerWallets.filter(wallet =>
+    ['available', 'empty'].includes(wallet.status) &&
+    wallet.balance_vnd != null &&
+    Number.isFinite(Number(wallet.balance_vnd)) &&
+    Number(wallet.balance_vnd) >= 0
+  )
+
+  const walletTotal = providerWallets.length > 0 &&
+    validWallets.length === providerWallets.length
+      ? validWallets.reduce(
+          (total, wallet) => total + Number(wallet.balance_vnd), 0
+        )
+      : null
+
+  const walletWarningCount = providerWallets.filter(
+    wallet => wallet.status !== 'available'
+  ).length
+
+
   const show = value =>
     loading || error || value == null ? '—' : number(value)
 
@@ -291,6 +313,30 @@ export default function AdminDashboardPage() {
               Tự động cập nhật
             </span>
           </div>
+
+          {!loading && !error && (
+            <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              <div className="text-xs font-semibold text-slate-600">
+                Tổng số dư API
+              </div>
+              <div className="mt-1 text-2xl font-black tabular-nums text-emerald-700">
+                {walletTotal == null ? '—' : money(walletTotal)}
+              </div>
+              <div className="mt-1 text-xs text-slate-500">
+                {validWallets.length}/{providerWallets.length} ví có dữ liệu hợp lệ
+              </div>
+              {walletTotal == null && (
+                <div className="mt-1 text-xs text-amber-700">
+                  Chưa đủ dữ liệu để xác định tổng số dư.
+                </div>
+              )}
+              {walletWarningCount > 0 && (
+                <div className="mt-2 rounded-md border border-red-200 bg-red-50 p-2 text-xs font-bold text-red-700">
+                  Có {walletWarningCount} ví API cần kiểm tra.
+                </div>
+              )}
+            </div>
+          )}
 
           {loading || error ? (
             <p className="text-xs text-slate-500">
