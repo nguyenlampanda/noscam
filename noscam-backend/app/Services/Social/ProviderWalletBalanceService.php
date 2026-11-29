@@ -115,7 +115,11 @@ class ProviderWalletBalanceService
                     ? 1.0
                     : (float) $source->exchange_rate_to_vnd;
 
-                if (!is_finite($rate) || $rate <= 0) {
+                if (
+                    !is_finite($rate)
+                    || $rate <= 0
+                    || ($currency === 'USD' && $rate <= 1)
+                ) {
                     throw new RuntimeException(
                         'Tỷ giá không hợp lệ.'
                     );

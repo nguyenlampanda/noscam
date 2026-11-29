@@ -203,4 +203,56 @@ class ProviderWalletBalanceTest extends TestCase
         Http::assertNothingSent();
     }
 
+
+    public function test_invalid_usd_rate_preserves_wallet_balance(): void
+    {
+        Http::preventStrayRequests();
+
+        $provider = SocialProvider::create([
+            'name' => 'Test Wallet',
+            'slug' => 'test-wallet',
+            'driver' => 'hacklike17',
+            'api_url' => 'https://example.invalid/api',
+            'api_key' => 'fake-test-key',
+            'status' => 'active',
+            'currency' => 'USD',
+            'exchange_rate_to_vnd' => 1,
+            'balance' => 100,
+        ]);
+
+        $provider->forceFill([
+            'wallet_balance_vnd' => 50000,
+            'wallet_checked_at' => now()->subMinute(),
+        ])->save();
+
+        $checkedAt = $provider->fresh()->wallet_checked_at;
+
+        $api = Mockery::mock(SocialProviderInterface::class);
+        $api->shouldReceive('balance')->once()->andReturn([
+            'balance' => '2',
+            'currency' => 'USD',
+        ]);
+
+        $manager = Mockery::mock(SocialProviderManager::class);
+        $manager->shouldReceive('make')->once()->andReturn($api);
+
+        $service = new ProviderWalletBalanceService($manager);
+        $results = $service->sync();
+
+        $this->assertFalse(
+            $results['provider-'.$provider->id]['success']
+        );
+        $this->assertEquals(
+            50000,
+            $provider->fresh()->wallet_balance_vnd
+        );
+        $this->assertEquals(
+            $checkedAt,
+            $provider->fresh()->wallet_checked_at
+        );
+        $this->assertNotNull($provider->fresh()->wallet_error);
+
+        Http::assertNothingSent();
+    }
+
 }
