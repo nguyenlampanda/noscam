@@ -163,20 +163,24 @@ class AdminDashboardController extends Controller
 
         $activeProviderIds = $activeProviders->pluck('id')->all();
 
+        $unsentByProvider = [];
         $confirmedByProvider = [];
         $unconfirmedByProvider = [];
+
+        $unsentExcludedStatuses = [
+            'cancelled',
+            'refunded',
+            'failed',
+            'completed',
+            'in_progress',
+            'processing',
+            'partial',
+        ];
 
         if (!empty($activeProviderIds)) {
             $candidateOrders = SocialOrder::query()
                 ->whereIn('social_provider_id', $activeProviderIds)
-                ->where(function ($q) {
-                    $q->whereNotNull('provider_order_id')
-                        ->orWhereIn('status', ['processing', 'in_progress', 'completed', 'partial'])
-                        ->orWhere(function ($pendingQ) {
-                            $pendingQ->where('status', 'pending')
-                                ->where('attempts', '>=', 1);
-                        });
-                })
+                ->whereNotIn('status', ['cancelled', 'refunded', 'failed'])
                 ->get([
                     'id',
                     'social_provider_id',
@@ -190,6 +194,16 @@ class AdminDashboardController extends Controller
 
             foreach ($candidateOrders as $order) {
                 $pid = (int) $order->social_provider_id;
+                $hasOrderId = trim((string) ($order->provider_order_id ?? '')) !== '';
+                $isUnsent = !$hasOrderId
+                    && !in_array((string) $order->status, $unsentExcludedStatuses, true);
+
+                if ($isUnsent) {
+                    $unsentByProvider[$pid] = ($unsentByProvider[$pid] ?? 0.0)
+                        + max(0.0, (float) ($order->cost_amount ?? 0.0));
+                    continue;
+                }
+
                 $confirmedByProvider[$pid] = ($confirmedByProvider[$pid] ?? 0.0)
                     + SocialOrderErrorClassifier::confirmedPayableVnd($order);
                 $unconfirmedByProvider[$pid] = ($unconfirmedByProvider[$pid] ?? 0.0)
@@ -203,7 +217,7 @@ class AdminDashboardController extends Controller
                     ? 'vietnamfb'
                     : 'provider-'.$provider->id
             )
-            ->map(function ($members, $group) use ($confirmedByProvider, $unconfirmedByProvider) {
+            ->map(function ($members, $group) use ($unsentByProvider, $confirmedByProvider, $unconfirmedByProvider) {
                 $source = $members->firstWhere('driver', 'vietnamfb')
                     ?? $members->first();
 
@@ -221,6 +235,11 @@ class AdminDashboardController extends Controller
                     default => 'available',
                 };
 
+                $unsentPayable = round(
+                    $members->sum(fn ($m) => (float) ($unsentByProvider[(int) $m->id] ?? 0.0)),
+                    4
+                );
+
                 $confirmedPayable = round(
                     $members->sum(fn ($m) => (float) ($confirmedByProvider[(int) $m->id] ?? 0.0)),
                     4
@@ -234,13 +253,14 @@ class AdminDashboardController extends Controller
                 $balanceNum = $balance === null ? null : (float) $balance;
                 $deficitVnd = $balanceNum === null
                     ? null
-                    : round(max(0.0, $confirmedPayable - $balanceNum), 4);
+                    : round(max(0.0, $unsentPayable - $balanceNum), 4);
 
                 return [
                     'group' => $group,
                     'provider_id' => $source->id,
                     'name' => $members->pluck('name')->implode(' / '),
                     'balance_vnd' => $balanceNum,
+                    'unsent_payable_vnd' => $unsentPayable,
                     'confirmed_payable_vnd' => $confirmedPayable,
                     'unconfirmed_payable_vnd' => $unconfirmedPayable,
                     'deficit_vnd' => $deficitVnd,
@@ -257,6 +277,7 @@ class AdminDashboardController extends Controller
             ? round((float) $providerWallets->sum('balance_vnd'), 4)
             : null;
 
+        $unsentPayableTotal = round((float) $providerWallets->sum('unsent_payable_vnd'), 4);
         $confirmedPayableTotal = round((float) $providerWallets->sum('confirmed_payable_vnd'), 4);
         $unconfirmedPayableTotal = round((float) $providerWallets->sum('unconfirmed_payable_vnd'), 4);
         $hasUnknownDeficit = $providerWallets->contains(fn ($w) => $w['deficit_vnd'] === null);
