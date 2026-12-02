@@ -110,6 +110,10 @@ class AdminFinanceController extends Controller
                     'approved_manual' => (float) $approvedTopups->manual,
                     'pending_count' => $pendingTopups,
                 ],
+                'custom_orders' => app(
+                    \App\Services\Social\CustomServiceFinanceService::class
+                )->summary($from, $to),
+
                 'social_orders' => [
                     'settled_count' => (int) $sales->order_count,
                     'gross_sales' => (float) $sales->gross_sales,

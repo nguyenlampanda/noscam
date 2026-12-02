@@ -1,3 +1,4 @@
+import CustomServiceFinancePanel from '../../components/admin/social/CustomServiceFinancePanel'
 import './AdminFinance.css'
 import AdminNav from '../../components/admin/AdminNav'
 import { useEffect, useState } from 'react'
@@ -331,6 +332,12 @@ export default function AdminFinancePage() {
                 note="Chưa gồm dịch vụ số, khuyến mãi và phí giao dịch" />
             </div>
           </section>
+
+          <CustomServiceFinancePanel
+            summary={data?.custom_orders}
+            loading={loading}
+            error={error}
+          />
 
           <ManualWalletCredit />
             <AdminTopupPromotions />

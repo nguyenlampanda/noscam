@@ -304,6 +304,10 @@ class AdminDashboardController extends Controller
                 'total' => Entity::count(),
                 'public_alerts' => Entity::query()->where('is_active', true)->where('report_count', '>', 0)->count(),
             ],
+            'custom_orders' => app(
+                \App\Services\Social\CustomServiceFinanceService::class
+            )->summary($from, $to),
+
             'finance' => [
                 'from' => $from,
                 'to' => $to,

@@ -21,6 +21,10 @@ const items = [
     label: 'Nhà cung cấp',
   },
   
+  {
+    to: '/admin/social/custom-services',
+    label: 'Dịch vụ khác',
+  },
 ]
 
 export default function SocialAdminNav() {

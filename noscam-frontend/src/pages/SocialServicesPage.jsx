@@ -1,3 +1,4 @@
+import CustomServiceOrderForm from '../components/social/CustomServiceOrderForm'
 import {
   useEffect,
   useMemo,
@@ -115,6 +116,8 @@ function getOrderKey(serviceId, target, quantity, options = {}) {
 }
 
 const platformLabels = {
+  sms: 'SMS',
+  news: 'Lên báo',
   facebook: 'Facebook',
   instagram: 'Instagram',
   tiktok: 'TikTok',
@@ -266,6 +269,39 @@ function supportsChannelReaction(service) {
 }
 
 export default function SocialServicesPage() {
+  const [customServices, setCustomServices] = useState([])
+  const [customLoading, setCustomLoading] = useState(true)
+  const [customLoadError, setCustomLoadError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    customerService.customServices()
+      .then(response => {
+        if (!active) return
+
+        if (!Array.isArray(response?.data)) {
+          throw new Error('Dữ liệu dịch vụ không hợp lệ.')
+        }
+
+        setCustomServices(response.data)
+      })
+      .catch(error => {
+        if (active) {
+          setCustomLoadError(
+            error.message || 'Không tải được dịch vụ.'
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setCustomLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
   // NOSCAM_SOCIAL_GUIDE_V2
   const [guideOpen, setGuideOpen] = useState(false)
   const navigate = useNavigate()
@@ -448,7 +484,7 @@ export default function SocialServicesPage() {
         ),
       ]
 
-      return values.map((value) => ({
+      return [...new Set([...values, 'sms', 'news'])].map((value) => ({
         value,
         label: platformLabels[value] ||
           value.charAt(0).toUpperCase() + value.slice(1),
@@ -912,6 +948,11 @@ export default function SocialServicesPage() {
   }
 
   function prepareOrder(event) {
+    if (platform === 'sms' || platform === 'news') {
+      event.preventDefault()
+      return
+    }
+
     event.preventDefault()
     setError('')
 
@@ -1284,7 +1325,9 @@ export default function SocialServicesPage() {
                           item.value
 
                         const count =
-                          services.filter(
+                          (item.value === 'sms' || item.value === 'news'
+                            ? customServices
+                            : services).filter(
                             (service) =>
                               service.platform ===
                               item.value,
@@ -1371,7 +1414,19 @@ export default function SocialServicesPage() {
                   </div>
                 </div>
 
-                <div className="relative z-30">
+                {platform === 'sms' || platform === 'news' ? (
+                  <CustomServiceOrderForm
+                    key={platform}
+                    platform={platform}
+                    services={customServices}
+                    loading={customLoading}
+                    loadError={customLoadError}
+                    balance={balance}
+                    onBalanceChange={setBalance}
+                  />
+                ) : (
+                  <>
+<div className="relative z-30">
                   <label id="chon-loai-dich-vu" className="mb-2 block text-sm font-black text-slate-700">
                     2. Loại dịch vụ
                   </label>
@@ -1998,7 +2053,10 @@ export default function SocialServicesPage() {
                   </motion.div>
                 )}
                 </AnimatePresence>
-              </div>
+
+                  </>
+                )}
+</div>
             )}
           
             </fieldset>

@@ -1,3 +1,4 @@
+import CustomServiceFinancePanel from '../../components/admin/social/CustomServiceFinancePanel'
 // NOSCAM_OVERVIEW_SAFE_V2
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -538,6 +539,12 @@ export default function AdminDashboardPage() {
             {error}
           </div>
         )}
+
+        <CustomServiceFinancePanel
+          summary={data?.custom_orders}
+          loading={loading}
+          error={error}
+        />
 
         <section className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
           {[

@@ -127,6 +127,49 @@ export default function PlatformIcon({
 
   // Icon cho các nền tảng tăng tương tác mở rộng.
   const icons = {
+    sms: {
+      bg: '#16A34A',
+      path: (
+        <>
+          <path
+            d="M5.5 6H18.5V15.5H11L6.5 19V15.5H5.5Z"
+            fill="none"
+            stroke="white"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M8.5 9.5H15.5M8.5 12.5H14"
+            stroke="white"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </>
+      ),
+    },
+    news: {
+      bg: '#2563EB',
+      path: (
+        <>
+          <rect
+            x="5" y="5" width="14" height="14" rx="1.5"
+            fill="none"
+            stroke="white"
+            strokeWidth="1.4"
+          />
+          <rect
+            x="7.5" y="8" width="4.5" height="5" rx=".5"
+            fill="white"
+          />
+          <path
+            d="M14 8.5H16.5M14 11H16.5M7.5 15.5H16.5"
+            stroke="white"
+            strokeWidth="1.3"
+            strokeLinecap="round"
+          />
+        </>
+      ),
+    },
     threads: {
       bg: '#111111',
       path: <path d="M16.5 9.5c-.5-2.3-2-3.4-4.5-3.4-3.4 0-5 2.3-5 5.9 0 4 1.8 6.1 5.1 6.1 3.2 0 4.8-1.7 4.8-4.1 0-2.4-1.5-3.5-4.2-3.5-1.7 0-2.7.7-2.7 1.8 0 1.1.9 1.8 2.2 1.8 2 0 3.2-1.8 3.2-4.2 0-1.1-.3-2.2-.9-3" fill="none" stroke="white" strokeWidth="1.5" strokeLinecap="round" />,

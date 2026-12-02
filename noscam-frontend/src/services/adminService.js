@@ -48,6 +48,86 @@ async function adminRequest(
 }
 
 export const adminService = {
+
+  async getCustomServices(platform = '') {
+    const query = platform
+      ? `?platform=${encodeURIComponent(platform)}`
+      : ''
+
+    return adminRequest(() =>
+      apiClient.get(
+        `/admin/custom-services${query}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  async createCustomService(data) {
+    return adminRequest(() =>
+      apiClient.post(
+        '/admin/custom-services',
+        data,
+        authOptions(),
+      ),
+    )
+  },
+
+  async updateCustomService(id, data) {
+    return adminRequest(() =>
+      apiClient.put(
+        `/admin/custom-services/${encodeURIComponent(id)}`,
+        data,
+        authOptions(),
+      ),
+    )
+  },
+
+  async deleteCustomService(id) {
+    return adminRequest(() =>
+      apiClient.delete(
+        `/admin/custom-services/${encodeURIComponent(id)}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  async getCustomOrders(filters = {}) {
+    const query = new URLSearchParams()
+
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== '' && value !== null && value !== undefined) {
+        query.set(key, String(value))
+      }
+    })
+
+    return adminRequest(() =>
+      apiClient.get(
+        `/admin/custom-service-orders?${query.toString()}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  async getCustomOrder(id) {
+    return adminRequest(() =>
+      apiClient.get(
+        `/admin/custom-service-orders/${encodeURIComponent(id)}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  async updateCustomOrderStatus(id, data) {
+    return adminRequest(() =>
+      apiClient.patch(
+        `/admin/custom-service-orders/${encodeURIComponent(id)}/status`,
+        data,
+        authOptions(),
+      ),
+    )
+  },
+
+
   async login(
     email,
     password,

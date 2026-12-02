@@ -102,6 +102,10 @@ const AdminSocialPage = lazy(() =>
   ),
 )
 
+const AdminCustomServicesPage = lazy(() =>
+  import('../pages/Admin/AdminCustomServicesPage')
+)
+
 const AdminSocialServicesPage = lazy(() =>
   import(
     '../pages/Admin/AdminSocialServicesPage'
@@ -388,6 +392,15 @@ function AppRoutes() {
           element={
             <ProtectedAdminRoute>
               <AdminSocialPage />
+            </ProtectedAdminRoute>
+          }
+        />
+
+        <Route
+          path="/admin/social/custom-services"
+          element={
+            <ProtectedAdminRoute>
+              <AdminCustomServicesPage />
             </ProtectedAdminRoute>
           }
         />

@@ -245,6 +245,12 @@ Route::get(
 |--------------------------------------------------------------------------
 */
 
+
+Route::get(
+    '/custom-services',
+    [\App\Http\Controllers\Api\CustomServiceController::class, 'index']
+)->middleware('throttle:public-search');
+
 Route::get(
     '/social/services',
     [SocialServiceController::class, 'index']
@@ -486,6 +492,22 @@ Route::get(
         '/digital/orders/{digitalOrder}',
         [\App\Http\Controllers\Api\DigitalOrderController::class, 'show']
     )->whereNumber('digitalOrder');
+
+
+    Route::get(
+        '/custom-service-orders',
+        [\App\Http\Controllers\Api\CustomServiceOrderController::class, 'index']
+    );
+
+    Route::post(
+        '/custom-service-orders',
+        [\App\Http\Controllers\Api\CustomServiceOrderController::class, 'store']
+    )->middleware('throttle:10,1');
+
+    Route::get(
+        '/custom-service-orders/{customOrder}',
+        [\App\Http\Controllers\Api\CustomServiceOrderController::class, 'show']
+    );
 
     Route::get(
         '/social/orders',
@@ -796,6 +818,43 @@ Route::prefix('admin')
         | Social Services
         |--------------------------------------------------------------------------
         */
+
+
+
+        Route::get(
+            '/custom-service-orders',
+            [\App\Http\Controllers\Api\AdminCustomServiceOrderController::class, 'index']
+        );
+
+        Route::get(
+            '/custom-service-orders/{customOrder}',
+            [\App\Http\Controllers\Api\AdminCustomServiceOrderController::class, 'show']
+        );
+
+        Route::patch(
+            '/custom-service-orders/{customOrder}/status',
+            [\App\Http\Controllers\Api\AdminCustomServiceOrderController::class, 'updateStatus']
+        );
+
+        Route::get(
+            '/custom-services',
+            [\App\Http\Controllers\Api\AdminCustomServiceController::class, 'index']
+        );
+
+        Route::post(
+            '/custom-services',
+            [\App\Http\Controllers\Api\AdminCustomServiceController::class, 'store']
+        );
+
+        Route::put(
+            '/custom-services/{customService}',
+            [\App\Http\Controllers\Api\AdminCustomServiceController::class, 'update']
+        );
+
+        Route::delete(
+            '/custom-services/{customService}',
+            [\App\Http\Controllers\Api\AdminCustomServiceController::class, 'destroy']
+        );
 
         Route::get(
             '/social/services',

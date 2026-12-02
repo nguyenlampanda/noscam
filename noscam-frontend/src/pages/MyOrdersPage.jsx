@@ -1,3 +1,4 @@
+import CustomOrderHistory from '../components/social/CustomOrderHistory'
 import {
   useEffect,
   useMemo,
@@ -241,6 +242,46 @@ function progressOf(order) {
 }
 
 export default function MyOrdersPage() {
+  const [orderGroup, setOrderGroup] = useState('social')
+
+  return (
+    <>
+      <div className="mx-auto w-full max-w-7xl px-3 pt-4 sm:px-6">
+        <div className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-1.5">
+          {[
+            ['social', 'Mạng xã hội'],
+            ['custom', 'Dịch vụ khác'],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={orderGroup === key}
+              onClick={() => setOrderGroup(key)}
+              className={
+                'rounded-xl px-4 py-3 text-sm font-black transition ' +
+                (orderGroup === key
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-white')
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {orderGroup === 'social' ? (
+        <SocialOrderHistory />
+      ) : (
+        <main className="mx-auto min-h-screen w-full max-w-7xl bg-white px-3 pb-24 pt-4 sm:px-6">
+          <CustomOrderHistory />
+        </main>
+      )}
+    </>
+  )
+}
+
+function SocialOrderHistory() {
   // NOSCAM_ORDER_PLATFORM_COMMENT_V1
   const [platformFilter, setPlatformFilter] = useState('all')
   const [filtersOpen, setFiltersOpen] = useState(false)

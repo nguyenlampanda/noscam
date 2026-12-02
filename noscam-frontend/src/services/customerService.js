@@ -266,6 +266,42 @@ const customerService = {
     )
   },
 
+  async customServices(platform = '') {
+    const query = platform
+      ? `?platform=${encodeURIComponent(platform)}`
+      : ''
+
+    return apiClient.get(`/custom-services${query}`)
+  },
+
+  async customOrders(page = 1) {
+    return customerRequest(() =>
+      apiClient.get(
+        `/custom-service-orders?page=${encodeURIComponent(page)}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  async customOrder(id) {
+    return customerRequest(() =>
+      apiClient.get(
+        `/custom-service-orders/${encodeURIComponent(id)}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  async createCustomOrder(data) {
+    return customerRequest(() =>
+      apiClient.post(
+        '/custom-service-orders',
+        data,
+        authOptions(),
+      ),
+    )
+  },
+
   async createOrder(data) {
     return customerRequest(() =>
       apiClient.post(
