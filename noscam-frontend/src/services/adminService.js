@@ -822,12 +822,13 @@ export const adminService = {
   async updateSocialOrderStatus(
     id,
     status,
+    extra = {},
   ) {
     return adminRequest(
       () =>
         apiClient.patch(
           `/admin/social/orders/${id}/status`,
-          { status },
+          { ...extra, status },
           authOptions(),
         ),
     )

@@ -260,6 +260,14 @@ function StatusBadge({ status, order }) {
 }
 
 function ApiBadge({ item }) {
+  if (item.status === 'completed' && !item.provider_order_id) {
+    return (
+      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+        Hoàn thành nội bộ
+      </span>
+    )
+  }
+
   if (item.provider_order_id) {
     return (
       <span className="inline-flex whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-black text-emerald-600">
@@ -573,6 +581,50 @@ export default function AdminSocialOrdersPage() {
       'admin_closed',
       'failed',
     ].includes(status) || Boolean(order?.admin_no_refund)
+  }
+
+  async function completeManually(item) {
+    if (busyId !== null) return
+
+    const reason = window.prompt(
+      `Nhập lý do và căn cứ xác nhận đơn ${item.code} đã thực hiện xong:`
+    )?.trim()
+
+    if (!reason) return
+
+    if (reason.length < 10 || reason.length > 2000) {
+      window.alert('Lý do phải từ 10 đến 2000 ký tự.')
+      return
+    }
+
+    if (!window.confirm(
+      `Xác nhận đơn ${item.code} thực tế đã hoàn thành? Không gọi API, không hoàn tiền.`
+    )) return
+
+    setBusyId(item.id)
+
+    try {
+      await adminService.updateSocialOrderStatus(
+        item.id,
+        'completed',
+        {
+          reason,
+          confirmation: 'CONFIRM_COMPLETED',
+        }
+      )
+
+      await load()
+      await loadAuditCount()
+    } catch (err) {
+      window.alert(
+        err?.response?.data?.message ||
+        err?.data?.message ||
+        err?.message ||
+        'Không thể hoàn thành đơn.'
+      )
+    } finally {
+      setBusyId(null)
+    }
   }
 
   async function confirmCancel() {
@@ -952,6 +1004,20 @@ export default function AdminSocialOrdersPage() {
 
                       
 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+  {item.status === 'pending' &&
+    !item.provider_order_id &&
+    !item.submitted_at &&
+    !item.admin_no_refund &&
+    Number(item.refunded_amount || 0) === 0 && (
+      <button
+        type="button"
+        disabled={busyId !== null}
+        onClick={() => completeManually(item)}
+        className="flex-1 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-black text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 sm:flex-none"
+      >
+        Hoàn thành thủ công
+      </button>
+  )}
 <button
                           type="button"
                           onClick={() => setAuditOrder(item)}

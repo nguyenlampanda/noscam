@@ -233,11 +233,74 @@ class AdminSocialOrderController extends Controller
         Request $request,
         SocialOrder $order
     ): JsonResponse {
-        return response()->json([
-            'message' =>
-                'Không cho phép đổi trạng thái đơn thủ công. '
-                .'Trạng thái phải được xác nhận qua Provider '
-                .'hoặc quy trình đối soát riêng.',
-        ], 409);
+        $data = $request->validate([
+            'status' => 'required|in:completed',
+            'reason' => 'required|string|min:10|max:2000',
+            'confirmation' => 'required|in:CONFIRM_COMPLETED',
+        ]);
+
+        if (!Schema::hasTable('social_order_admin_closures')) {
+            return response()->json([
+                'message' => 'Thiếu bảng nhật ký quản trị.'
+            ], 503);
+        }
+
+        $lock = Cache::lock('social-order-operation-'.$order->id, 120);
+
+        if (!$lock->get()) {
+            return response()->json([
+                'message' => 'Đơn đang được xử lý. Vui lòng thử lại.'
+            ], 409);
+        }
+
+        try {
+            $result = DB::transaction(function () use ($request, $order, $data) {
+                $locked = SocialOrder::query()
+                    ->lockForUpdate()
+                    ->findOrFail($order->id);
+
+                if (
+                    $locked->status !== 'pending' ||
+                    $locked->provider_order_id ||
+                    $locked->submitted_at ||
+                    $locked->admin_no_refund ||
+                    (float) $locked->refunded_amount !== 0.0
+                ) {
+                    throw new \RuntimeException(
+                        'Đơn không đủ điều kiện hoàn thành thủ công.'
+                    );
+                }
+
+                DB::table('social_order_admin_closures')->insert([
+                    'social_order_id' => $locked->id,
+                    'admin_id' => $request->user()->id,
+                    'status_before' => $locked->status,
+                    'status_after' => 'completed',
+                    'refunded_before' => $locked->refunded_amount,
+                    'reason' => trim($data['reason']),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $locked->status = 'completed';
+                $locked->remains = 0;
+                $locked->completed_at = now();
+                $locked->provider_error = null;
+                $locked->save();
+
+                return $locked->fresh();
+            }, 3);
+
+            return response()->json([
+                'message' => 'Đã hoàn thành đơn thủ công.',
+                'data' => $result,
+            ]);
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 409);
+        } finally {
+            $lock->release();
+        }
     }
 }
