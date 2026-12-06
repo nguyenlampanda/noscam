@@ -812,4 +812,50 @@ class SocialOrderBalanceRetryTest extends TestCase
         }
     }
 
+
+    public function test_preflight_respects_price_sync_lock(): void
+    {
+        config([
+            'social_funding.preflight_enabled' => true,
+        ]);
+
+        $order = $this->makeFundingOrder();
+
+        $lock = \Illuminate\Support\Facades\Cache::lock(
+            'social-mapped-price-sync-'.$order->social_provider_id,
+            600
+        );
+
+        $this->assertTrue($lock->get());
+
+        \Illuminate\Support\Facades\Http::fake();
+
+        try {
+            $blocked = false;
+
+            try {
+                app(
+                    \App\Services\Social\SocialOrderProviderService::class
+                )->submit($order);
+            } catch (\RuntimeException $e) {
+                $blocked = str_contains(
+                    $e->getMessage(),
+                    'Giá API đang được đồng bộ'
+                );
+            }
+
+            $this->assertTrue($blocked);
+
+            $order->refresh();
+
+            $this->assertSame(0, (int) $order->attempts);
+            $this->assertNull($order->provider_order_id);
+            $this->assertSame('pending', $order->status);
+
+            \Illuminate\Support\Facades\Http::assertNothingSent();
+        } finally {
+            $lock->release();
+        }
+    }
+
 }
