@@ -29,6 +29,8 @@ class ProviderInsufficientBalanceException extends RuntimeException
             'số dư của bạn không đủ',
             'tài khoản không đủ số dư',
             'api không đủ số dư',
+            'số dư tài khoản không đủ để thực hiện giao dịch',
+            'your balance is insufficient for this transaction',
         ], true);
     }
 }

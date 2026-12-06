@@ -18,7 +18,7 @@ class SocialOrderBalanceRetryTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function makeOrder(): SocialOrder
+    private function makeOrder(string $driver = 'vietnamfb_v2'): SocialOrder
     {
         $user = User::factory()->create();
 
@@ -37,7 +37,7 @@ class SocialOrderBalanceRetryTest extends TestCase
         $provider = SocialProvider::create([
             'name' => 'VietnamFB V2 Test',
             'slug' => 'vietnamfb-v2-submit-test',
-            'driver' => 'vietnamfb_v2',
+            'driver' => $driver,
             'api_url' => 'https://provider.example/api/v2',
             'api_key' => 'fake-test-key',
             'status' => 'active',
@@ -146,6 +146,163 @@ class SocialOrderBalanceRetryTest extends TestCase
             ->submit($fresh);
 
         Http::assertSentCount(3);
+    }
+
+
+    public function test_sub24h_full_balance_message_can_retry(): void
+    {
+        $this->assertFullBalanceMessageCanRetry(
+            'Số dư tài khoản không đủ để thực hiện giao dịch'
+        );
+    }
+
+    public function test_bln_full_balance_message_can_retry(): void
+    {
+        $this->assertFullBalanceMessageCanRetry(
+            'Your balance is insufficient for this transaction.'
+        );
+    }
+
+    private function assertFullBalanceMessageCanRetry(
+        string $message
+    ): void {
+        Http::fakeSequence()
+            ->push(['error' => $message])
+            ->push(['order' => 987656]);
+
+        $order = $this->makeOrder();
+
+        $this->submitExpectFailure($order);
+
+        $fresh = $order->fresh();
+
+        $this->assertSame('pending', $fresh->status);
+        $this->assertNull($fresh->provider_order_id);
+        $this->assertSame(1, (int) $fresh->attempts);
+        $this->assertEquals(0, (float) $fresh->refunded_amount);
+
+        $this->assertStringStartsWith(
+            '[confirmed_insufficient_balance]',
+            $fresh->provider_error
+        );
+
+        app(SocialOrderProviderService::class)->submit($fresh);
+
+        $fresh = $order->fresh();
+
+        $this->assertSame('processing', $fresh->status);
+        $this->assertSame('987656', $fresh->provider_order_id);
+        $this->assertSame(2, (int) $fresh->attempts);
+        $this->assertEquals(0, (float) $fresh->refunded_amount);
+
+        app(SocialOrderProviderService::class)->submit($fresh);
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_balance_message_with_http_500_is_not_confirmed(): void
+    {
+        Http::fake([
+            '*' => Http::response([
+                'error' => 'Your balance is insufficient for this transaction.',
+            ], 500),
+        ]);
+
+        $order = $this->makeOrder();
+
+        $this->submitExpectFailure($order);
+
+        $fresh = $order->fresh();
+
+        $this->assertFalse(str_starts_with(
+            (string) $fresh->provider_error,
+            '[confirmed_insufficient_balance]'
+        ));
+
+        $this->submitExpectFailure($fresh);
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_balance_message_with_order_id_is_not_confirmed(): void
+    {
+        Http::fake([
+            '*' => Http::response([
+                'error' => 'Your balance is insufficient for this transaction.',
+                'order' => 987657,
+            ]),
+        ]);
+
+        $order = $this->makeOrder();
+
+        $this->submitExpectFailure($order);
+
+        $fresh = $order->fresh();
+
+        $this->assertFalse(str_starts_with(
+            (string) $fresh->provider_error,
+            '[confirmed_insufficient_balance]'
+        ));
+
+        $this->submitExpectFailure($fresh);
+
+        Http::assertSentCount(1);
+    }
+
+
+    public function test_sub24h_driver_balance_rejection(): void
+    {
+        $this->assertDriverBalanceRejection(
+            'subs24h',
+            'Số dư tài khoản không đủ để thực hiện giao dịch'
+        );
+    }
+
+    public function test_bln_v2_driver_balance_rejection(): void
+    {
+        $this->assertDriverBalanceRejection(
+            'bufflikenhanh_v2',
+            'Your balance is insufficient for this transaction.'
+        );
+    }
+
+    private function assertDriverBalanceRejection(
+        string $driver,
+        string $message
+    ): void {
+        Http::preventStrayRequests();
+
+        Http::fakeSequence()
+            ->push(['error' => $message])
+            ->push(['order' => 987658]);
+
+        $order = $this->makeOrder($driver);
+
+        $this->submitExpectFailure($order);
+
+        $fresh = $order->fresh();
+
+        $this->assertSame('pending', $fresh->status);
+        $this->assertNull($fresh->provider_order_id);
+        $this->assertSame(1, (int) $fresh->attempts);
+
+        $this->assertStringStartsWith(
+            '[confirmed_insufficient_balance]',
+            $fresh->provider_error
+        );
+
+        app(SocialOrderProviderService::class)->submit($fresh);
+
+        $fresh = $order->fresh();
+
+        $this->assertSame('processing', $fresh->status);
+        $this->assertSame('987658', $fresh->provider_order_id);
+        $this->assertSame(2, (int) $fresh->attempts);
+        $this->assertEquals(0, (float) $fresh->refunded_amount);
+
+        app(SocialOrderProviderService::class)->submit($fresh);
+
+        Http::assertSentCount(2);
     }
 
     public function test_cron_retries_confirmed_balance_rejection(): void
