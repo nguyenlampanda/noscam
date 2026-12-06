@@ -30,15 +30,28 @@ class AdminSocialOrderController extends Controller
         $balanceMarker = '[confirmed_insufficient_balance]';
 
         if ($status === 'waiting_balance') {
+            $preflightMarker = '[awaiting_provider_balance]';
+
             $query->where('status', 'pending')
                 ->whereNull('provider_order_id')
-                ->where('attempts', '>=', 1)
+                ->whereNull('submitted_at')
                 ->where('refunded_amount', '<=', 0)
                 ->where('admin_no_refund', false)
-                ->whereRaw(
-                    'SUBSTR(provider_error, 1, ?) = ?',
-                    [strlen($balanceMarker), $balanceMarker]
-                );
+                ->where(function ($q) use ($balanceMarker, $preflightMarker) {
+                    $q->where(function ($retry) use ($balanceMarker) {
+                        $retry->where('attempts', '>=', 1)
+                            ->whereRaw(
+                                'SUBSTR(provider_error, 1, ?) = ?',
+                                [strlen($balanceMarker), $balanceMarker]
+                            );
+                    })->orWhere(function ($waiting) use ($preflightMarker) {
+                        $waiting->where('attempts', 0)
+                            ->whereRaw(
+                                'SUBSTR(provider_error, 1, ?) = ?',
+                                [strlen($preflightMarker), $preflightMarker]
+                            );
+                    });
+                });
         } elseif ($status === 'api_reconciliation') {
             $query->where('status', 'pending')
                 ->whereNull('provider_order_id')
@@ -51,9 +64,18 @@ class AdminSocialOrderController extends Controller
                         );
                 });
         } elseif ($status === 'pending') {
+            $preflightMarker = '[awaiting_provider_balance]';
+
             $query->where('status', 'pending')
                 ->whereNull('provider_order_id')
-                ->where('attempts', 0);
+                ->where('attempts', 0)
+                ->where(function ($q) use ($preflightMarker) {
+                    $q->whereNull('provider_error')
+                        ->orWhereRaw(
+                            'SUBSTR(provider_error, 1, ?) <> ?',
+                            [strlen($preflightMarker), $preflightMarker]
+                        );
+                });
         } elseif ($status !== '') {
             $query->where('status', $status);
         }

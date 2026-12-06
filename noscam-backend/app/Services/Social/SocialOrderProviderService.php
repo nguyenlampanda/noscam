@@ -34,6 +34,9 @@ class SocialOrderProviderService
             );
         }
 
+        $fundingLock = null;
+        $submissionPriceLock = null;
+
         try {
             /*
              * Luôn đọc lại DB sau khi có lock.
@@ -117,6 +120,62 @@ class SocialOrderProviderService
                 throw new RuntimeException(
                     'Provider chưa hỗ trợ gửi đơn tự động.'
                 );
+            }
+
+            if (
+                config('social_funding.preflight_enabled')
+            ) {
+                $candidateLock = Cache::lock(
+                    'social-wallet-submit-'
+                    .SocialOrderFundingService::walletGroup($order),
+                    150
+                );
+
+                if (!$candidateLock->get()) {
+                    throw new RuntimeException(
+                        'Ví API đang xử lý đơn khác.'
+                    );
+                }
+
+                $fundingLock = $candidateLock;
+
+                $priceLock = Cache::lock(
+                    'social-mapped-price-sync-'
+                    .$order->social_provider_id,
+                    600
+                );
+
+                if (!$priceLock->get()) {
+                    throw new RuntimeException(
+                        'Giá API đang được đồng bộ.'
+                    );
+                }
+
+                $submissionPriceLock = $priceLock;
+            }
+
+            $order = app(
+                PendingSocialOrderPricingService::class
+            )->refresh($order);
+
+            if (
+                config('social_funding.preflight_enabled')
+            ) {
+                if (
+                    $order->status !== 'pending'
+                    || $order->provider_order_id
+                    || $order->submitted_at
+                    || (float) $order->refunded_amount > 0
+                    || $order->admin_no_refund
+                ) {
+                    throw new RuntimeException(
+                        'Đơn không còn đủ điều kiện gửi.'
+                    );
+                }
+
+                app(
+                    SocialOrderFundingService::class
+                )->verify($order);
             }
 
             /*
@@ -333,7 +392,15 @@ class SocialOrderProviderService
                     $order->id
                 );
         } finally {
-            $lock->release();
+            try {
+                try {
+                    $submissionPriceLock?->release();
+                } finally {
+                    $fundingLock?->release();
+                }
+            } finally {
+                $lock->release();
+            }
         }
     }
 

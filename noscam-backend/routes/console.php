@@ -43,6 +43,16 @@ Schedule::command('exchange:process-expired --limit=50')
 |--------------------------------------------------------------------------
 */
 
+Schedule::command('social:sync-mapped-prices')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10)
+    ->runInBackground();
+
+Schedule::command('social:reprice-pending-orders')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->runInBackground();
+
 Schedule::command('social:sync-wallet-balances')
     ->everyMinute()
     ->withoutOverlapping(5)

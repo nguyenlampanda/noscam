@@ -218,14 +218,26 @@ const statusMap = {
 
 // NOSCAM_WAITING_BALANCE_UI_V1
 function isWaitingBalance(order) {
-  return order?.status === 'pending' &&
-    !order?.provider_order_id &&
-    Number(order?.attempts || 0) >= 1 &&
-    Number(order?.refunded_amount || 0) <= 0 &&
-    !order?.admin_no_refund &&
-    String(order?.provider_error || '').startsWith(
-      '[confirmed_insufficient_balance]'
-    )
+  if (
+    !order ||
+    order.status !== 'pending' ||
+    order.provider_order_id ||
+    order.submitted_at ||
+    Number(order.refunded_amount || 0) > 0 ||
+    order.admin_no_refund
+  ) {
+    return false
+  }
+
+  const attempts = Number(order.attempts || 0)
+  const error = String(order.provider_error || '')
+
+  return (
+    (attempts >= 1 &&
+      error.startsWith('[confirmed_insufficient_balance]')) ||
+    (attempts === 0 &&
+      error.startsWith('[awaiting_provider_balance]'))
+  )
 }
 
 function displayOrderStatus(order, fallback) {

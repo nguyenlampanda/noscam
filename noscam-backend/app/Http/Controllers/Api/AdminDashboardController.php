@@ -164,6 +164,7 @@ class AdminDashboardController extends Controller
         $activeProviderIds = $activeProviders->pluck('id')->all();
 
         $unsentByProvider = [];
+        $unknownPriceByProvider = [];
         $unsentCountByProvider = [];
         $waitingBalanceCountByProvider = [];
         $confirmedByProvider = [];
@@ -171,12 +172,16 @@ class AdminDashboardController extends Controller
 
         if (!empty($activeProviderIds)) {
             $candidateOrders = SocialOrder::query()
+                ->with(['provider', 'providerService'])
                 ->whereIn('social_provider_id', $activeProviderIds)
                 ->whereNotIn('status', ['cancelled', 'refunded', 'failed'])
                 ->get([
                     'id',
                     'social_provider_id',
+                    'social_provider_service_id',
+                    'social_service_id',
                     'provider_order_id',
+                    'submitted_at',
                     'status',
                     'quantity',
                     'remains',
@@ -193,16 +198,28 @@ class AdminDashboardController extends Controller
                 // NOSCAM_PROVIDER_FUNDING_V2
                 $isPendingUnpaid =
                     !$hasOrderId
+                    && !$order->submitted_at
                     && $order->status === 'pending'
                     && (float) $order->refunded_amount <= 0
                     && !$order->admin_no_refund;
 
                 $waitingBalance =
                     $isPendingUnpaid
-                    && (int) $order->attempts >= 1
-                    && str_starts_with(
-                        (string) $order->provider_error,
-                        '[confirmed_insufficient_balance]'
+                    && (
+                        (
+                            (int) $order->attempts >= 1
+                            && str_starts_with(
+                                (string) $order->provider_error,
+                                '[confirmed_insufficient_balance]'
+                            )
+                        )
+                        || (
+                            (int) $order->attempts === 0
+                            && str_starts_with(
+                                (string) $order->provider_error,
+                                '[awaiting_provider_balance]'
+                            )
+                        )
                     );
 
                 $isUnsent = $isPendingUnpaid
@@ -212,6 +229,48 @@ class AdminDashboardController extends Controller
                     );
 
                 if ($isUnsent) {
+                    if (config('social_funding.preflight_enabled')) {
+                        $source = $order->providerService;
+                        $provider = $order->provider;
+
+                        $priceKnown = $source
+                            && $provider
+                            && (int) $source->social_provider_id === $pid
+                            && (int) $source->social_service_id
+                                === (int) $order->social_service_id
+                            && $source->price_checked_at
+                            && $source->price_checked_at->gte(
+                                now()->subMinutes(
+                                    (int) config(
+                                        'social_funding.price_max_age_minutes',
+                                        10
+                                    )
+                                )
+                            )
+                            && $source->price_checked_at->lte(now());
+
+                        if ($priceKnown) {
+                            $expectedCost = round(
+                                $source->costPriceVnd()
+                                * ($provider->driver === 'vietnamfb' ? 1000 : 1)
+                                * (int) $order->quantity / 1000,
+                                4
+                            );
+
+                            $priceKnown = is_finite($expectedCost)
+                                && $expectedCost > 0
+                                && abs(
+                                    $expectedCost
+                                    - (float) $order->cost_amount
+                                ) < 0.0001;
+                        }
+
+                        if (!$priceKnown) {
+                            $unknownPriceByProvider[$pid] =
+                                ($unknownPriceByProvider[$pid] ?? 0) + 1;
+                        }
+                    }
+
                     $unsentByProvider[$pid] =
                         ($unsentByProvider[$pid] ?? 0.0)
                         + max(0.0, (float) $order->cost_amount);
@@ -242,6 +301,7 @@ class AdminDashboardController extends Controller
             )
             ->map(function ($members, $group) use (
                 $unsentByProvider,
+                $unknownPriceByProvider,
                 $unsentCountByProvider,
                 $waitingBalanceCountByProvider,
                 $confirmedByProvider,
@@ -292,7 +352,11 @@ class AdminDashboardController extends Controller
                 $balanceUsable = $balanceNum !== null
                     && in_array($status, ['available', 'empty'], true);
 
-                $deficitVnd = !$balanceUsable
+                $unknownPriceCount = (int) $members->sum(
+                    fn ($m) => $unknownPriceByProvider[(int) $m->id] ?? 0
+                );
+
+                $deficitVnd = (!$balanceUsable || $unknownPriceCount > 0)
                     ? null
                     : round(max(0.0, $unsentPayable - $balanceNum), 4);
 
@@ -307,6 +371,7 @@ class AdminDashboardController extends Controller
                     'confirmed_payable_vnd' => $confirmedPayable,
                     'unconfirmed_payable_vnd' => $unconfirmedPayable,
                     'deficit_vnd' => $deficitVnd,
+                    'unknown_price_order_count' => $unknownPriceCount,
                     'checked_at' => $checkedAt?->toIso8601String(),
                     'status' => $status,
                 ];

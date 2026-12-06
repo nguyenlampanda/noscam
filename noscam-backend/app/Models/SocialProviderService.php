@@ -37,6 +37,8 @@ class SocialProviderService extends Model
 
             'last_synced_at' =>
                 'datetime',
+
+            'price_checked_at' => 'datetime',
         ];
     }
 

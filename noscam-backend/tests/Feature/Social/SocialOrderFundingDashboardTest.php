@@ -377,4 +377,264 @@ class SocialOrderFundingDashboardTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_preflight_waiting_balance_is_visible_in_admin(): void
+    {
+        [$user, $service] = $this->fixture();
+
+        $order = $this->placeOrder($user, $service);
+
+        $order->forceFill([
+            'attempts' => 0,
+            'provider_error' =>
+                '[awaiting_provider_balance] Insufficient funds',
+        ])->save();
+
+        $this->authenticateAdmin();
+
+        $summary = $this->dashboard()['wallet_summary'];
+
+        $this->assertEquals(
+            1,
+            $summary['waiting_balance_order_count']
+        );
+
+        $this->assertEquals(
+            1,
+            $summary['unsent_order_count']
+        );
+
+        $this->assertEquals(
+            30000,
+            $summary['deficit_total_vnd']
+        );
+
+        $base = '/api/admin/social/orders';
+
+        foreach ([
+            'waiting_balance' => true,
+            'pending' => false,
+            'api_reconciliation' => false,
+        ] as $status => $expected) {
+            $orders = $this->getJson(
+                $base.'?status='.$status
+            )->assertOk()->json('data');
+
+            $this->assertSame(
+                $expected,
+                in_array($order->id, array_column($orders, 'id'))
+            );
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_reprice_cron_updates_dashboard_without_submitting(): void
+    {
+        [$user, $service] = $this->fixture();
+
+        $order = $this->placeOrder($user, $service);
+
+        $source = $order->providerService;
+        $source->cost_price_per_1000 = 200000;
+        $source->price_checked_at = now();
+        $source->save();
+
+        $balanceBefore = $this->balance($user);
+
+        $this->artisan('social:reprice-pending-orders')
+            ->assertExitCode(0);
+
+        $order->refresh();
+
+        $this->assertEquals(
+            40000,
+            (float) $order->cost_amount
+        );
+
+        $this->assertEquals(
+            20000,
+            (float) $order->sell_amount
+        );
+
+        $this->assertEquals(
+            -20000,
+            (float) $order->profit_amount
+        );
+
+        $this->assertSame(0, (int) $order->attempts);
+        $this->assertNull($order->provider_order_id);
+        $this->assertSame('pending', $order->status);
+
+        $this->assertEquals(
+            $balanceBefore,
+            $this->balance($user)
+        );
+
+        $this->authenticateAdmin();
+
+        $summary = $this->dashboard()['wallet_summary'];
+
+        $this->assertEquals(
+            40000,
+            $summary['deficit_total_vnd']
+        );
+
+        Http::assertNothingSent();
+    }
+
+    public function test_reprice_cron_does_not_modify_uncertain_order(): void
+    {
+        [$user, $service] = $this->fixture();
+
+        $order = $this->placeOrder($user, $service);
+
+        $order->forceFill([
+            'attempts' => 2,
+            'provider_error' => '[unconfirmed_result] Unknown',
+        ])->save();
+
+        $source = $order->providerService;
+        $source->cost_price_per_1000 = 200000;
+        $source->price_checked_at = now();
+        $source->save();
+
+        $this->artisan('social:reprice-pending-orders')
+            ->assertExitCode(0);
+
+        $order->refresh();
+
+        $this->assertEquals(
+            30000,
+            (float) $order->cost_amount
+        );
+
+        $this->assertSame(2, (int) $order->attempts);
+
+        $this->assertSame(
+            '[unconfirmed_result] Unknown',
+            $order->provider_error
+        );
+
+        Http::assertNothingSent();
+    }
+
+    public function test_reprice_cron_respects_order_lock(): void
+    {
+        [$user, $service] = $this->fixture();
+
+        $order = $this->placeOrder($user, $service);
+
+        $source = $order->providerService;
+        $source->cost_price_per_1000 = 200000;
+        $source->price_checked_at = now();
+        $source->save();
+
+        $lock = \Illuminate\Support\Facades\Cache::lock(
+            'social-order-operation-'.$order->id,
+            180
+        );
+
+        $this->assertTrue($lock->get());
+
+        try {
+            $this->artisan('social:reprice-pending-orders')
+                ->assertExitCode(0);
+
+            $this->assertEquals(
+                30000,
+                (float) $order->fresh()->cost_amount
+            );
+
+            Http::assertNothingSent();
+        } finally {
+            $lock->release();
+        }
+    }
+
+
+    public function test_dashboard_unknown_price_does_not_estimate_deficit(): void
+    {
+        config([
+            'social_funding.preflight_enabled' => true,
+        ]);
+
+        [$user, $service] = $this->fixture();
+
+        $order = $this->placeOrder($user, $service);
+
+        $source = $order->providerService;
+        $source->price_checked_at = null;
+        $source->save();
+
+        $this->authenticateAdmin();
+
+        $summary = $this->dashboard()['wallet_summary'];
+
+        $this->assertEquals(
+            1,
+            $summary['unsent_order_count']
+        );
+
+        $this->assertNull(
+            $summary['deficit_total_vnd']
+        );
+
+        Http::assertNothingSent();
+    }
+
+    public function test_dashboard_stale_price_does_not_estimate_deficit(): void
+    {
+        config([
+            'social_funding.preflight_enabled' => true,
+        ]);
+
+        [$user, $service] = $this->fixture();
+
+        $order = $this->placeOrder($user, $service);
+
+        $source = $order->providerService;
+        $source->price_checked_at = now()->subHour();
+        $source->save();
+
+        $this->authenticateAdmin();
+
+        $summary = $this->dashboard()['wallet_summary'];
+
+        $this->assertNull(
+            $summary['deficit_total_vnd']
+        );
+
+        Http::assertNothingSent();
+    }
+
+    public function test_dashboard_fresh_price_restores_deficit(): void
+    {
+        config([
+            'social_funding.preflight_enabled' => true,
+        ]);
+
+        [$user, $service] = $this->fixture();
+
+        $order = $this->placeOrder($user, $service);
+
+        $source = $order->providerService;
+        $source->price_checked_at = now();
+        $source->save();
+
+        $this->artisan('social:reprice-pending-orders')
+            ->assertExitCode(0);
+
+        $this->authenticateAdmin();
+
+        $summary = $this->dashboard()['wallet_summary'];
+
+        $this->assertEquals(
+            30000,
+            $summary['deficit_total_vnd']
+        );
+
+        Http::assertNothingSent();
+    }
+
 }

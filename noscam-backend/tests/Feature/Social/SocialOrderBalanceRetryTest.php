@@ -478,4 +478,338 @@ class SocialOrderBalanceRetryTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_pending_order_uses_latest_price(): void
+    {
+        $order = $this->makeOrder('bufflikenhanh_v2');
+
+        $order->quantity = 500;
+        $order->sell_amount = 70000;
+        $order->cost_amount = 17000;
+        $order->profit_amount = 53000;
+        $order->save();
+
+        $source = $order->providerService;
+        $source->cost_price_per_1000 = 55000;
+        $source->price_checked_at = now();
+        $source->save();
+
+        Http::fakeSequence()->push(['order' => 123456]);
+
+        app(SocialOrderProviderService::class)->submit($order);
+
+        $order->refresh();
+
+        $this->assertSame('processing', $order->status);
+        $this->assertEquals(70000, (float) $order->sell_amount);
+        $this->assertEquals(27500, (float) $order->cost_amount);
+        $this->assertEquals(42500, (float) $order->profit_amount);
+        $this->assertEquals(0, (float) $order->refunded_amount);
+        $this->assertSame(1, (int) $order->attempts);
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_stale_price_does_not_overwrite_order(): void
+    {
+        $order = $this->makeOrder('bufflikenhanh_v2');
+
+        $source = $order->providerService;
+        $source->cost_price_per_1000 = 55000;
+        $source->price_checked_at = now()->subHour();
+        $source->save();
+
+        $result = app(
+            \App\Services\Social\PendingSocialOrderPricingService::class
+        )->refresh($order);
+
+        $this->assertEquals(500, (float) $result->cost_amount);
+        $this->assertEquals(19500, (float) $result->profit_amount);
+    }
+
+    public function test_confirmed_balance_order_can_be_repriced(): void
+    {
+        $order = $this->makeOrder('bufflikenhanh_v2');
+
+        $order->attempts = 1;
+        $order->provider_error =
+            '[confirmed_insufficient_balance] Insufficient balance';
+        $order->save();
+
+        $source = $order->providerService;
+        $source->cost_price_per_1000 = 55000;
+        $source->price_checked_at = now();
+        $source->save();
+
+        $result = app(
+            \App\Services\Social\PendingSocialOrderPricingService::class
+        )->refresh($order);
+
+        $this->assertEquals(11000, (float) $result->cost_amount);
+        $this->assertEquals(9000, (float) $result->profit_amount);
+        $this->assertSame(1, (int) $result->attempts);
+        $this->assertSame('pending', $result->status);
+    }
+
+    public function test_unconfirmed_order_is_not_repriced(): void
+    {
+        $order = $this->makeOrder('bufflikenhanh_v2');
+
+        $order->attempts = 1;
+        $order->provider_error = '[unconfirmed_result] Unknown';
+        $order->save();
+
+        $source = $order->providerService;
+        $source->cost_price_per_1000 = 55000;
+        $source->price_checked_at = now();
+        $source->save();
+
+        $result = app(
+            \App\Services\Social\PendingSocialOrderPricingService::class
+        )->refresh($order);
+
+        $this->assertEquals(500, (float) $result->cost_amount);
+        $this->assertSame(1, (int) $result->attempts);
+        $this->assertSame(
+            '[unconfirmed_result] Unknown',
+            $result->provider_error
+        );
+    }
+
+    public function test_submitted_order_preserves_historical_cost(): void
+    {
+        $order = $this->makeOrder('bufflikenhanh_v2');
+
+        $order->provider_order_id = '123456';
+        $order->status = 'processing';
+        $order->submitted_at = now();
+        $order->save();
+
+        $source = $order->providerService;
+        $source->cost_price_per_1000 = 55000;
+        $source->price_checked_at = now();
+        $source->save();
+
+        $result = app(
+            \App\Services\Social\PendingSocialOrderPricingService::class
+        )->refresh($order);
+
+        $this->assertEquals(500, (float) $result->cost_amount);
+        $this->assertEquals(19500, (float) $result->profit_amount);
+    }
+
+
+    private function makeFundingOrder(): SocialOrder
+    {
+        config([
+            'social_funding.preflight_enabled' => true,
+        ]);
+
+        $order = $this->makeOrder('bufflikenhanh_v2');
+
+        $order->quantity = 500;
+        $order->sell_amount = 70000;
+        $order->cost_amount = 17000;
+        $order->profit_amount = 53000;
+        $order->save();
+
+        $source = $order->providerService;
+        $source->cost_price_per_1000 = 55000;
+        $source->price_checked_at = now();
+        $source->save();
+
+        return $order->fresh();
+    }
+
+    public function test_preflight_waits_then_sends_after_topup(): void
+    {
+        $order = $this->makeFundingOrder();
+
+        Http::fakeSequence()
+            ->push([
+                'balance' => '23549.8',
+                'currency' => 'VND',
+            ])
+            ->push([
+                'balance' => '30000',
+                'currency' => 'VND',
+            ])
+            ->push(['order' => 987660]);
+
+        $this->submitExpectFailure($order);
+
+        $order->refresh();
+
+        $this->assertSame('pending', $order->status);
+        $this->assertSame(0, (int) $order->attempts);
+        $this->assertNull($order->provider_order_id);
+        $this->assertEquals(27500, (float) $order->cost_amount);
+        $this->assertEquals(42500, (float) $order->profit_amount);
+
+        $this->assertStringStartsWith(
+            '[awaiting_provider_balance]',
+            $order->provider_error
+        );
+
+        Http::assertSentCount(1);
+
+        Http::assertNotSent(
+            fn ($request) => $request['action'] === 'add'
+        );
+
+        app(SocialOrderProviderService::class)->submit($order);
+
+        $order->refresh();
+
+        $this->assertSame('processing', $order->status);
+        $this->assertSame('987660', $order->provider_order_id);
+        $this->assertSame(1, (int) $order->attempts);
+        $this->assertEquals(70000, (float) $order->sell_amount);
+        $this->assertEquals(0, (float) $order->refunded_amount);
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_preflight_blocks_stale_price(): void
+    {
+        $order = $this->makeFundingOrder();
+
+        $source = $order->providerService;
+        $source->price_checked_at = now()->subHour();
+        $source->save();
+
+        Http::fake();
+
+        $this->submitExpectFailure($order);
+
+        $order->refresh();
+
+        $this->assertSame(0, (int) $order->attempts);
+
+        $this->assertStringStartsWith(
+            '[awaiting_price_sync]',
+            $order->provider_error
+        );
+
+        Http::assertNothingSent();
+    }
+
+    public function test_preflight_blocks_invalid_balance(): void
+    {
+        $order = $this->makeFundingOrder();
+
+        Http::fakeSequence()->push([
+            'balance' => 'invalid',
+            'currency' => 'VND',
+        ]);
+
+        $this->submitExpectFailure($order);
+
+        $order->refresh();
+
+        $this->assertSame(0, (int) $order->attempts);
+
+        $this->assertStringStartsWith(
+            '[awaiting_wallet_sync]',
+            $order->provider_error
+        );
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_preflight_preserves_confirmed_rejection(): void
+    {
+        $order = $this->makeFundingOrder();
+
+        $order->attempts = 1;
+        $order->provider_error =
+            '[confirmed_insufficient_balance] Insufficient balance';
+        $order->save();
+
+        Http::fakeSequence()->push([
+            'balance' => '1000',
+            'currency' => 'VND',
+        ]);
+
+        $this->submitExpectFailure($order);
+
+        $order->refresh();
+
+        $this->assertSame(1, (int) $order->attempts);
+
+        $this->assertStringStartsWith(
+            '[confirmed_insufficient_balance]',
+            $order->provider_error
+        );
+
+        Http::assertSentCount(1);
+    }
+
+    public function test_preflight_never_retries_uncertain_order(): void
+    {
+        $order = $this->makeFundingOrder();
+
+        $order->attempts = 2;
+        $order->provider_error =
+            '[unconfirmed_result] Unknown';
+        $order->save();
+
+        Http::fake();
+
+        $this->submitExpectFailure($order);
+
+        $this->assertSame(
+            2,
+            (int) $order->fresh()->attempts
+        );
+
+        Http::assertNothingSent();
+    }
+
+    public function test_preflight_respects_wallet_lock(): void
+    {
+        $order = $this->makeFundingOrder();
+
+        $lock = \Illuminate\Support\Facades\Cache::lock(
+            'social-wallet-submit-provider-'
+            .$order->social_provider_id,
+            150
+        );
+
+        $this->assertTrue($lock->get());
+
+        Http::fake();
+
+        try {
+            $this->submitExpectFailure($order);
+
+            $this->assertSame(
+                0,
+                (int) $order->fresh()->attempts
+            );
+
+            Http::assertNothingSent();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function test_vietnamfb_drivers_share_submission_group(): void
+    {
+        $order = $this->makeFundingOrder();
+
+        foreach (['vietnamfb', 'vietnamfb_v2'] as $driver) {
+            $provider = $order->provider;
+            $provider->driver = $driver;
+            $provider->save();
+
+            $this->assertSame(
+                'vietnamfb',
+                \App\Services\Social\SocialOrderFundingService::walletGroup(
+                    $order->fresh()
+                )
+            );
+        }
+    }
+
 }

@@ -332,7 +332,23 @@ class AdminSocialProviderController extends Controller
             ], 422);
         }
 
+        $priceSyncLock = \Illuminate\Support\Facades\Cache::lock(
+            'social-mapped-price-sync-'.$provider->id,
+            600
+        );
+
+        if (!$priceSyncLock->get()) {
+            return response()->json([
+                'message' => 'Dịch vụ đang được đồng bộ. Vui lòng thử lại.',
+            ], 409);
+        }
+
         try {
+            // Invalidate previous verification before fetching prices.
+            SocialProviderService::query()
+                ->where('social_provider_id', $provider->id)
+                ->update(['price_checked_at' => null]);
+
             $result =
                 $manager
                     ->make($provider)
@@ -348,6 +364,39 @@ class AdminSocialProviderController extends Controller
                     'API không trả về danh sách dịch vụ.'
                 );
             }
+
+            $serviceIdCounts = [];
+
+            foreach ($services as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+
+                $id = (string) (
+                    $item['service'] ?? $item['id'] ?? ''
+                );
+
+                if ($id !== '') {
+                    $serviceIdCounts[$id] =
+                        ($serviceIdCounts[$id] ?? 0) + 1;
+                }
+            }
+
+            $services = array_values(array_filter(
+                $services,
+                function ($item) use ($serviceIdCounts) {
+                    if (!is_array($item)) {
+                        return false;
+                    }
+
+                    $id = (string) (
+                        $item['service'] ?? $item['id'] ?? ''
+                    );
+
+                    return $id !== ''
+                        && ($serviceIdCounts[$id] ?? 0) === 1;
+                }
+            ));
 
             $syncedIds = [];
 
@@ -391,8 +440,11 @@ class AdminSocialProviderController extends Controller
 
                         if (
                             !is_numeric($rate)
+                            || !is_finite((float) $rate)
+                            || (float) $rate <= 0
+                            || (float) $rate > 99999999999
                         ) {
-                            $rate = 0;
+                            continue;
                         }
 
                         $min =
@@ -507,6 +559,19 @@ class AdminSocialProviderController extends Controller
                                     ]
                                 );
 
+                        if (
+                            $providerActive
+                            && is_numeric($record->cost_price_per_1000)
+                            && is_finite((float) $record->cost_price_per_1000)
+                            && (float) $record->cost_price_per_1000 > 0
+                        ) {
+                            $record->price_checked_at = now();
+                            $record->save();
+                        } else {
+                            $record->price_checked_at = null;
+                            $record->save();
+                        }
+
                         $syncedIds[] =
                             $record->id;
                     }
@@ -537,6 +602,7 @@ class AdminSocialProviderController extends Controller
                         ->update([
                             'provider_availability' =>
                                 'unavailable',
+                            'price_checked_at' => null,
                         ]);
                 }
             );
@@ -585,38 +651,17 @@ class AdminSocialProviderController extends Controller
                 'error' =>
                     $e->getMessage(),
             ], 422);
+        } finally {
+            $priceSyncLock->release();
         }
     }
 
     private function normalizeServices(
         array $result
     ): array {
-        if (array_is_list($result)) {
-            return $result;
-        }
-
-        foreach (
-            [
-                'data',
-                'services',
-                'data.services',
-            ] as $path
-        ) {
-            $value =
-                data_get(
-                    $result,
-                    $path
-                );
-
-            if (
-                is_array($value)
-                && array_is_list($value)
-            ) {
-                return $value;
-            }
-        }
-
-        return [];
+        return \App\Services\Social\ProviderMappedPriceSyncService::normalizeServices(
+            $result
+        );
     }
 
     private function balanceExchangeRate(

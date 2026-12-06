@@ -50,6 +50,43 @@ class StandardSmmProvider implements SocialProviderInterface
 
         $json = $response->json();
 
+        if (
+            $isCreateOrder
+            && (
+                !$response->successful()
+                || !is_array($json)
+                || !empty($json['error'])
+                || (
+                    empty($json['order'])
+                    && empty($json['order_id'])
+                    && empty($json['id'])
+                )
+            )
+        ) {
+            \Illuminate\Support\Facades\Log::warning(
+                'social_provider_create_response_diagnostic',
+                [
+                    'driver_class' => static::class,
+                    'http_status' => $response->status(),
+                    'json_valid' => is_array($json),
+                    'has_error' => is_array($json)
+                        && array_key_exists('error', $json),
+                    'has_message' => is_array($json)
+                        && array_key_exists('message', $json),
+                    'has_order' => !empty($json['order']),
+                    'has_order_id' => !empty($json['order_id']),
+                    'has_id' => !empty($json['id']),
+                    'has_data' => !empty($json['data']),
+                    'known_balance_error' =>
+                        is_string($json['error'] ?? null)
+                        && \App\Services\Social\ProviderInsufficientBalanceException::matches(
+                            $json['error']
+                        ),
+                ]
+            );
+        }
+
+
         if (!is_array($json)) {
             throw new RuntimeException(
                 'Provider trả về dữ liệu không hợp lệ.'
