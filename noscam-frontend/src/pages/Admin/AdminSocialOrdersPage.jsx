@@ -499,6 +499,9 @@ export default function AdminSocialOrdersPage() {
   const [auditCount, setAuditCount] =
     useState(0)
 
+  const [waitingBalanceCount, setWaitingBalanceCount] =
+    useState(null)
+
   const [auditOrder, setAuditOrder] = useState(null)
 
   const [noRefundOrder, setNoRefundOrder] = useState(null)
@@ -516,18 +519,47 @@ export default function AdminSocialOrdersPage() {
   ] = useState(null)
 
   const loadAuditCount = useCallback(async () => {
-    try {
-      const response =
-        await adminService.getSocialAuditOrders()
+    await Promise.all([
+      (async () => {
+        try {
+          const response =
+            await adminService.getSocialAuditOrders()
 
-      const payload = response?.data?.data
-        ? response.data
-        : response
+          const payload = response?.data?.data
+            ? response.data
+            : response
 
-      setAuditCount(Number(payload?.total || 0))
-    } catch {
-      setAuditCount(0)
-    }
+          setAuditCount(Number(payload?.total || 0))
+        } catch {
+          setAuditCount(0)
+        }
+      })(),
+      (async () => {
+        try {
+          const response =
+            await adminService.getSocialOrders({
+              status: 'waiting_balance',
+              page: 1,
+            })
+
+          const payload = response?.data?.data
+            ? response.data
+            : response
+
+          const total = Number(payload?.total)
+
+          setWaitingBalanceCount(
+            payload?.total != null &&
+            Number.isFinite(total) &&
+            total >= 0
+              ? total
+              : null
+          )
+        } catch {
+          setWaitingBalanceCount(null)
+        }
+      })(),
+    ])
   }, [])
 
   const load = useCallback(
@@ -823,7 +855,7 @@ export default function AdminSocialOrdersPage() {
                 : 'border-amber-200 bg-amber-50 text-amber-800'
             }`}
           >
-            Chờ nạp API
+            Chờ nạp API ({waitingBalanceCount ?? '—'})
           </button>
 
           {!auditOnly && status === 'waiting_balance' && (
