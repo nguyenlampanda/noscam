@@ -1,3 +1,4 @@
+import { vietnamDateTime } from '../../utils/vietnamDateTime'
 import {
   useCallback,
   useEffect,
@@ -508,6 +509,9 @@ export default function AdminSocialCustomersPage() {
                             ? ` • ${item.email}`
                             : ''}
                         </div>
+                        <div className="mt-1 whitespace-nowrap text-xs font-medium text-slate-500">
+                          Đăng ký: {vietnamDateTime(item.created_at)}
+                        </div>
                       </td>
 
                       <td className="px-5 py-4 text-lg font-black text-blue-600">
@@ -763,6 +767,9 @@ export default function AdminSocialCustomersPage() {
 
                   <div className="mt-1 text-2xl font-black">
                     @{selected.username}
+                  </div>
+                  <div className="mt-2 text-xs font-medium text-slate-500">
+                    Đăng ký: {vietnamDateTime(detail?.user?.created_at ?? selected.created_at)}
                   </div>
                 </div>
 

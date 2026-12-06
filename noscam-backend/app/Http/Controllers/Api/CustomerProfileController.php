@@ -22,6 +22,7 @@ class CustomerProfileController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
+                'created_at' => $user->created_at?->toISOString(),
             ],
         ]);
     }
@@ -84,6 +85,7 @@ class CustomerProfileController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone,
+                'created_at' => $user->created_at?->toISOString(),
             ],
         ]);
     }

@@ -1,3 +1,4 @@
+import { vietnamDateTime } from '../utils/vietnamDateTime'
 import {
   useEffect,
   useState,
@@ -6,6 +7,7 @@ import { motion } from 'motion/react'
 import customerService from '../services/customerService'
 
 export default function ProfilePage() {
+  const [registeredAt, setRegisteredAt] = useState(null)
   const [form, setForm] = useState({
     username: '',
     name: '',
@@ -45,6 +47,8 @@ export default function ProfilePage() {
 
         const user =
           response?.data || {}
+
+        setRegisteredAt(user.created_at ?? null)
 
         setForm({
           username:
@@ -245,6 +249,15 @@ export default function ProfilePage() {
             <p className="mt-2 text-xs text-slate-400">
               Username hiện không thể thay đổi.
             </p>
+
+            <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <div className="text-xs font-semibold text-slate-500">
+                Ngày giờ đăng ký
+              </div>
+              <div className="mt-1 text-sm font-bold text-slate-800">
+                {vietnamDateTime(registeredAt)}
+              </div>
+            </div>
 
             <label className="mt-5 block text-sm font-bold">
               Tên hiển thị

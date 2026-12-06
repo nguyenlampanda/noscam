@@ -1,3 +1,5 @@
+import { ChatDayDivider, ChatTimestamp } from '../chat/ChatTimestamp'
+import { startsNewChatDay, vietnamDateTime } from '../../utils/vietnamDateTime'
 import ChatImageLightbox, { ChatImagePicker } from '../chat/ChatImageLightbox'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -157,7 +159,7 @@ export default function AdminFloatingChat() {
                         `Khách hàng #${conversation.customer_id}`}
                     </p>
                     <p className="text-xs text-slate-500">
-                      Cuộc trò chuyện #{conversation.id}
+                      Tin nhắn cuối: {vietnamDateTime(conversation.last_message_at)}
                     </p>
                   </div>
 
@@ -192,13 +194,16 @@ export default function AdminFloatingChat() {
               </div>
 
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-3">
-                {messages.map((message) => {
+                {messages.map((message, index) => {
                   const isCustomer =
                     Number(message.sender_id) === Number(selected.customer_id)
 
                   return (
-                    <div
-                      key={message.id}
+                    <div key={message.id}>
+  {startsNewChatDay(messages, index) && (
+    <ChatDayDivider value={message.created_at} />
+  )}
+  <div
                       className={`flex ${isCustomer ? 'justify-start' : 'justify-end'}`}
                     >
                       <div
@@ -214,7 +219,9 @@ export default function AdminFloatingChat() {
                             />
                           )}
                           {message.body && <div>{message.body}</div>}
+                          <ChatTimestamp value={message.created_at} mine={!isCustomer} />
                       </div>
+                    </div>
                     </div>
                   )
                 })}

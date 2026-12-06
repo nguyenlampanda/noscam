@@ -1,3 +1,5 @@
+import { ChatDayDivider, ChatTimestamp } from './ChatTimestamp'
+import { startsNewChatDay } from '../../utils/vietnamDateTime'
 import ChatImageLightbox, { ChatImagePicker } from './ChatImageLightbox'
 import './CustomerChat.css'
 import { useEffect, useRef, useState } from 'react'
@@ -246,11 +248,14 @@ export default function CustomerChat() {
                     Xin chào! Bạn cần NoScam.vn hỗ trợ vấn đề gì?
                   </p>
                 )}
-                {messages.map((message) => {
+                {messages.map((message, index) => {
                   const mine = Number(message.sender_id) === Number(currentUserId)
                   return (
-                    <div
-                      key={message.id}
+                    <div key={message.id}>
+  {startsNewChatDay(messages, index) && (
+    <ChatDayDivider value={message.created_at} />
+  )}
+  <div
                       className={`flex ${mine ? 'justify-end' : 'justify-start'}`}
                     >
                       <div
@@ -266,7 +271,9 @@ export default function CustomerChat() {
                             />
                           )}
                           {message.body && <div>{message.body}</div>}
+                          <ChatTimestamp value={message.created_at} mine={mine} />
                       </div>
+                    </div>
                     </div>
                   )
                 })}

@@ -1,3 +1,5 @@
+import { ChatDayDivider, ChatTimestamp } from '../../components/chat/ChatTimestamp'
+import { startsNewChatDay, vietnamDateTime } from '../../utils/vietnamDateTime'
 import ChatImageLightbox, { ChatImagePicker } from '../../components/chat/ChatImageLightbox'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminNav from '../../components/admin/AdminNav'
@@ -241,7 +243,7 @@ export default function AdminChatPage() {
                     )}
                   </div>
                   <p className="mt-1 text-xs text-slate-400">
-                    Cuộc trò chuyện #{conversation.id}
+                    Tin nhắn cuối: {vietnamDateTime(conversation.last_message_at)}
                   </p>
                 </button>
               ))}
@@ -279,11 +281,14 @@ export default function AdminChatPage() {
                     </p>
                   )}
 
-                  {messages.map((message) => {
+                  {messages.map((message, index) => {
                     const mine = Number(message.sender_id) === Number(currentUserId)
                     return (
-                      <div
-                        key={message.id}
+                      <div key={message.id}>
+  {startsNewChatDay(messages, index) && (
+    <ChatDayDivider value={message.created_at} />
+  )}
+  <div
                         className={`flex ${mine ? 'justify-end' : 'justify-start'}`}
                       >
                         <div
@@ -299,8 +304,10 @@ export default function AdminChatPage() {
                             />
                           )}
                           {message.body && <div>{message.body}</div>}
+                          <ChatTimestamp value={message.created_at} mine={mine} />
                         </div>
                       </div>
+                    </div>
                     )
                   })}
                   <div ref={bottomRef} />
