@@ -47,3 +47,41 @@ Schedule::command('social:sync-wallet-balances')
     ->everyMinute()
     ->withoutOverlapping(5)
     ->runInBackground();
+
+
+/*
+|--------------------------------------------------------------------------
+| NoScam Website Monitoring
+|--------------------------------------------------------------------------
+*/
+
+Schedule::command('monitoring:sync-traffic')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(5)
+    ->runInBackground();
+
+
+// NOSCAM_TRAFFIC_BACKFILL_V1
+Schedule::command(
+    'monitoring:backfill-traffic --hours=6 --limit=2'
+)->everyFifteenMinutes()
+    ->withoutOverlapping(30)
+    ->runInBackground();
+
+// NOSCAM_VISIT_RETENTION_V1
+Schedule::command('monitoring:prune-visits')
+    ->dailyAt('03:20')
+    ->withoutOverlapping(30);
+
+
+// NOSCAM_TRAFFIC_RETENTION_V1
+Schedule::command('monitoring:prune-traffic')
+    ->dailyAt('03:30')
+    ->withoutOverlapping(30);
+
+
+// NOSCAM_GSC_BACKGROUND_V1
+Schedule::command('monitoring:sync-gsc')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping(35)
+    ->runInBackground();

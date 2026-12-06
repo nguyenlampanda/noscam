@@ -34,6 +34,7 @@ function Icon({ name, className = 'h-5 w-5' }) {
 }
 
 const otherItems = [
+  { to: '/admin/control-center', label: 'Control Center' },
   { to: '/admin/seo', label: 'SEO & Blog' },
   { to: '/admin/social', label: 'Tăng tương tác' },
   { to: '/admin/exchange', label: 'Tương tác chéo' },

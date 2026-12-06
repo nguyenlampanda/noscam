@@ -48,6 +48,117 @@ async function adminRequest(
 }
 
 export const adminService = {
+  systemMonitoring() {
+    return adminRequest(() =>
+      apiClient.get(
+        '/admin/control-center/system',
+        authOptions(),
+      ),
+    )
+  },
+
+  customerAnalytics() {
+    return adminRequest(() =>
+      apiClient.get(
+        '/admin/control-center/customers',
+        authOptions(),
+      ),
+    )
+  },
+
+  internalBrowser() {
+    return adminRequest(() =>
+      apiClient.get(
+        '/admin/control-center/internal-browser',
+        authOptions(),
+      ),
+    )
+  },
+
+  excludeBrowser() {
+    return adminRequest(() =>
+      apiClient.post(
+        '/admin/control-center/internal-browser',
+        {},
+        authOptions(),
+      ),
+    )
+  },
+
+  includeBrowser() {
+    return adminRequest(() =>
+      apiClient.delete(
+        '/admin/control-center/internal-browser',
+        authOptions(),
+      ),
+    )
+  },
+
+  websiteHealth() {
+    return adminRequest(() =>
+      apiClient.get(
+        '/admin/control-center/health',
+        authOptions(),
+      ),
+    )
+  },
+
+  searchConsole(days = 28) {
+    return adminRequest(() =>
+      apiClient.get(
+        `/admin/control-center/search-console?days=${encodeURIComponent(days)}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  controlCenterTraffic(hours = 24) {
+    return adminRequest(() =>
+      apiClient.get(
+        `/admin/control-center/traffic?hours=${hours}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  internalTraffic() {
+    return adminRequest(() =>
+      apiClient.get(
+        '/admin/control-center/internal-traffic',
+        authOptions(),
+      ),
+    )
+  },
+
+  excludeCurrentIp() {
+    return adminRequest(() =>
+      apiClient.post(
+        '/admin/control-center/internal-traffic/exclude-current',
+        {},
+        authOptions(),
+      ),
+    )
+  },
+
+  addExcludedIp(data) {
+    return adminRequest(() =>
+      apiClient.post(
+        '/admin/control-center/internal-traffic/ips',
+        data,
+        authOptions(),
+      ),
+    )
+  },
+
+  deleteExcludedIp(id) {
+    return adminRequest(() =>
+      apiClient.delete(
+        `/admin/control-center/internal-traffic/ips/${encodeURIComponent(id)}`,
+        authOptions(),
+      ),
+    )
+  },
+
   seoArticles(query = {}) {
     const params = new URLSearchParams(query)
     return adminRequest(() =>

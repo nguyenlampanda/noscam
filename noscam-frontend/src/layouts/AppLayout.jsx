@@ -1,3 +1,4 @@
+import WebsiteVisitTracker from '../components/WebsiteVisitTracker'
 import { Outlet } from 'react-router-dom'
 
 import Header from '../components/layout/Header'
@@ -10,6 +11,7 @@ function AppLayout() {
       <Header />
 
       <main className="flex-1">
+        <WebsiteVisitTracker />
         <Outlet />
       </main>
 

@@ -215,6 +215,10 @@ const AdminPopupsPage = lazy(() =>
   import('../pages/Admin/AdminPopupsPage')
 )
 
+const AdminControlCenterPage = lazy(() =>
+  import('../pages/Admin/AdminControlCenterPage')
+)
+
 const AdminSeoPage = lazy(() =>
   import('../pages/Admin/AdminSeoPage')
 )
@@ -474,6 +478,15 @@ function AppRoutes() {
           element={
             <ProtectedAdminRoute>
               <AdminPopupsPage />
+            </ProtectedAdminRoute>
+          }
+        />
+
+        <Route
+          path="/admin/control-center"
+          element={
+            <ProtectedAdminRoute adminOnly>
+              <AdminControlCenterPage />
             </ProtectedAdminRoute>
           }
         />

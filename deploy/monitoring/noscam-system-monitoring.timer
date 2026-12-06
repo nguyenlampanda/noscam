@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect NoScam system status every minute
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=60s
+AccuracySec=10s
+Unit=noscam-system-monitoring.service
+
+[Install]
+WantedBy=timers.target

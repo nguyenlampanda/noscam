@@ -1,0 +1,14 @@
+[Unit]
+Description=NoScam public website audit
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 /usr/local/lib/noscam-monitoring/collect-website.py
+TimeoutStartSec=120
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/noscam-monitoring
+UMask=0022

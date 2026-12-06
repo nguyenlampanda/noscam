@@ -1291,3 +1291,112 @@ Route::prefix('seo-public')
             [\App\Http\Controllers\Api\PublicSeoController::class, 'article']
         )->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
     });
+
+
+Route::middleware([
+    'auth:sanctum',
+    'moderator',
+    'throttle:admin-api',
+])->get(
+    '/admin/control-center/traffic',
+    [\App\Http\Controllers\Api\AdminControlCenterController::class, 'traffic']
+);
+
+
+// NOSCAM_INTERNAL_TRAFFIC_V1
+Route::prefix('admin/control-center/internal-traffic')
+    ->middleware([
+        'auth:sanctum',
+        'moderator',
+        'throttle:admin-api',
+    ])->group(function () {
+        Route::get('/', [
+            \App\Http\Controllers\Api\AdminInternalTrafficController::class,
+            'index',
+        ]);
+        Route::post('/ips', [
+            \App\Http\Controllers\Api\AdminInternalTrafficController::class,
+            'store',
+        ]);
+        Route::post('/exclude-current', [
+            \App\Http\Controllers\Api\AdminInternalTrafficController::class,
+            'excludeCurrent',
+        ]);
+        Route::delete('/ips/{id}', [
+            \App\Http\Controllers\Api\AdminInternalTrafficController::class,
+            'destroy',
+        ])->whereNumber('id');
+    });
+
+
+// NOSCAM_WEBSITE_HEALTH_V1
+Route::get('/admin/control-center/health', [
+    \App\Http\Controllers\Api\AdminWebsiteHealthController::class,
+    'index',
+])->middleware([
+    'auth:sanctum',
+    'moderator',
+    'throttle:admin-api',
+]);
+
+
+// NOSCAM_INTERNAL_BROWSER_V1
+Route::prefix('admin/control-center/internal-browser')
+    ->middleware([
+        'auth:sanctum',
+        'moderator',
+        'throttle:admin-api',
+    ])->group(function () {
+        Route::get('/', [
+            \App\Http\Controllers\Api\AdminInternalBrowserController::class,
+            'index',
+        ]);
+
+        Route::post('/', [
+            \App\Http\Controllers\Api\AdminInternalBrowserController::class,
+            'store',
+        ]);
+
+        Route::delete('/', [
+            \App\Http\Controllers\Api\AdminInternalBrowserController::class,
+            'destroy',
+        ]);
+    });
+
+
+// NOSCAM_CUSTOMER_ANALYTICS_V1
+Route::post('/monitoring/visit', [
+    \App\Http\Controllers\Api\WebsiteVisitController::class,
+    'store',
+])->middleware('throttle:30,1');
+
+Route::get('/admin/control-center/customers', [
+    \App\Http\Controllers\Api\AdminCustomerAnalyticsController::class,
+    'index',
+])->middleware([
+    'auth:sanctum',
+    'moderator',
+    'throttle:admin-api',
+]);
+
+
+// NOSCAM_SYSTEM_MONITORING_V1
+Route::get('/admin/control-center/system', [
+    \App\Http\Controllers\Api\AdminSystemMonitoringController::class,
+    'index',
+])->middleware([
+    'auth:sanctum',
+    'moderator',
+    'throttle:admin-api',
+]);
+
+
+// NOSCAM_GSC_MONITORING_V1
+Route::get('/admin/control-center/search-console', [
+    \App\Http\Controllers\Api\AdminSearchConsoleController::class,
+    'index',
+])->middleware([
+    'auth:sanctum',
+    'moderator',
+    'throttle:admin-api',
+]);

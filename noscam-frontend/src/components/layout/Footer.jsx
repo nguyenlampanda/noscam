@@ -1,3 +1,4 @@
+import AnalyticsPrivacy from '../AnalyticsPrivacy'
 import { Link } from 'react-router-dom'
 import Container from './Container'
 
@@ -92,6 +93,9 @@ function Footer() {
           </div>
         </div>
       </Container>
+      <div className="mx-auto max-w-7xl px-4">
+        <AnalyticsPrivacy />
+      </div>
     </footer>
   )
 }

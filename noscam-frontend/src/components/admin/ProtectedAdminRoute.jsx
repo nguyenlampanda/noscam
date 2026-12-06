@@ -108,7 +108,7 @@ function ProtectedAdminRoute({
         <div className="rounded-2xl border bg-white p-6 text-center">
           <h1 className="text-xl font-bold">Không có quyền truy cập</h1>
           <p className="my-3 text-sm text-slate-600">
-            Chỉ Admin mới có quyền quản lý SEO và Blog.
+            Chỉ Admin mới có quyền truy cập chức năng này.
           </p>
           <button
             className="rounded-xl bg-blue-600 px-4 py-2 text-white"

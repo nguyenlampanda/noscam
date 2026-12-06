@@ -1,0 +1,14 @@
+[Unit]
+Description=NoScam system monitoring collector
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 /usr/local/lib/noscam-monitoring/collect-system.py
+TimeoutStartSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/noscam-monitoring
+UMask=0022

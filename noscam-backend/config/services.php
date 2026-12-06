@@ -35,4 +35,15 @@ return [
         ],
     ],
 
+    'cloudflare' => [
+        'token' => env('CLOUDFLARE_API_TOKEN'),
+        'zone_id' => env('CLOUDFLARE_ZONE_ID'),
+    ],
+
+
+    'gsc' => [
+        'property' => env('GSC_PROPERTY'),
+        'credentials_path' => env('GSC_CREDENTIALS_PATH'),
+    ],
+
 ];

@@ -1,0 +1,11 @@
+[Unit]
+Description=Audit NoScam website every 15 minutes
+
+[Timer]
+OnBootSec=120s
+OnUnitInactiveSec=15min
+AccuracySec=30s
+Unit=noscam-website-audit.service
+
+[Install]
+WantedBy=timers.target
