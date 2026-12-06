@@ -164,18 +164,10 @@ class AdminDashboardController extends Controller
         $activeProviderIds = $activeProviders->pluck('id')->all();
 
         $unsentByProvider = [];
+        $unsentCountByProvider = [];
+        $waitingBalanceCountByProvider = [];
         $confirmedByProvider = [];
         $unconfirmedByProvider = [];
-
-        $unsentExcludedStatuses = [
-            'cancelled',
-            'refunded',
-            'failed',
-            'completed',
-            'in_progress',
-            'processing',
-            'partial',
-        ];
 
         if (!empty($activeProviderIds)) {
             $candidateOrders = SocialOrder::query()
@@ -190,17 +182,48 @@ class AdminDashboardController extends Controller
                     'remains',
                     'cost_amount',
                     'attempts',
+                    'provider_error',
+                    'refunded_amount',
+                    'admin_no_refund',
                 ]);
 
             foreach ($candidateOrders as $order) {
                 $pid = (int) $order->social_provider_id;
                 $hasOrderId = trim((string) ($order->provider_order_id ?? '')) !== '';
-                $isUnsent = !$hasOrderId
-                    && !in_array((string) $order->status, $unsentExcludedStatuses, true);
+                // NOSCAM_PROVIDER_FUNDING_V2
+                $isPendingUnpaid =
+                    !$hasOrderId
+                    && $order->status === 'pending'
+                    && (float) $order->refunded_amount <= 0
+                    && !$order->admin_no_refund;
+
+                $waitingBalance =
+                    $isPendingUnpaid
+                    && (int) $order->attempts >= 1
+                    && str_starts_with(
+                        (string) $order->provider_error,
+                        '[confirmed_insufficient_balance]'
+                    );
+
+                $isUnsent = $isPendingUnpaid
+                    && (
+                        (int) $order->attempts === 0
+                        || $waitingBalance
+                    );
 
                 if ($isUnsent) {
-                    $unsentByProvider[$pid] = ($unsentByProvider[$pid] ?? 0.0)
-                        + max(0.0, (float) ($order->cost_amount ?? 0.0));
+                    $unsentByProvider[$pid] =
+                        ($unsentByProvider[$pid] ?? 0.0)
+                        + max(0.0, (float) $order->cost_amount);
+
+                    $unsentCountByProvider[$pid] =
+                        ($unsentCountByProvider[$pid] ?? 0) + 1;
+
+                    if ($waitingBalance) {
+                        $waitingBalanceCountByProvider[$pid] =
+                            ($waitingBalanceCountByProvider[$pid] ?? 0) + 1;
+                    }
+
                     continue;
                 }
 
@@ -217,7 +240,13 @@ class AdminDashboardController extends Controller
                     ? 'vietnamfb'
                     : 'provider-'.$provider->id
             )
-            ->map(function ($members, $group) use ($unsentByProvider, $confirmedByProvider, $unconfirmedByProvider) {
+            ->map(function ($members, $group) use (
+                $unsentByProvider,
+                $unsentCountByProvider,
+                $waitingBalanceCountByProvider,
+                $confirmedByProvider,
+                $unconfirmedByProvider
+            ) {
                 $source = $members->firstWhere('driver', 'vietnamfb')
                     ?? $members->first();
 
@@ -250,8 +279,20 @@ class AdminDashboardController extends Controller
                     4
                 );
 
+                $unsentCount = (int) $members->sum(
+                    fn ($m) => $unsentCountByProvider[(int) $m->id] ?? 0
+                );
+
+                $waitingBalanceCount = (int) $members->sum(
+                    fn ($m) => $waitingBalanceCountByProvider[(int) $m->id] ?? 0
+                );
+
                 $balanceNum = $balance === null ? null : (float) $balance;
-                $deficitVnd = $balanceNum === null
+
+                $balanceUsable = $balanceNum !== null
+                    && in_array($status, ['available', 'empty'], true);
+
+                $deficitVnd = !$balanceUsable
                     ? null
                     : round(max(0.0, $unsentPayable - $balanceNum), 4);
 
@@ -261,6 +302,8 @@ class AdminDashboardController extends Controller
                     'name' => $members->pluck('name')->implode(' / '),
                     'balance_vnd' => $balanceNum,
                     'unsent_payable_vnd' => $unsentPayable,
+                    'unsent_order_count' => $unsentCount,
+                    'waiting_balance_order_count' => $waitingBalanceCount,
                     'confirmed_payable_vnd' => $confirmedPayable,
                     'unconfirmed_payable_vnd' => $unconfirmedPayable,
                     'deficit_vnd' => $deficitVnd,
@@ -280,13 +323,22 @@ class AdminDashboardController extends Controller
         $unsentPayableTotal = round((float) $providerWallets->sum('unsent_payable_vnd'), 4);
         $confirmedPayableTotal = round((float) $providerWallets->sum('confirmed_payable_vnd'), 4);
         $unconfirmedPayableTotal = round((float) $providerWallets->sum('unconfirmed_payable_vnd'), 4);
-        $hasUnknownDeficit = $providerWallets->contains(fn ($w) => $w['deficit_vnd'] === null);
-        $walletDeficitTotal = round((float) $providerWallets->sum(fn ($w) => (float) ($w['deficit_vnd'] ?? 0.0)), 4);
+        $hasUnknownDeficit = $providerWallets->isEmpty()
+            || $providerWallets->contains(
+                fn ($w) => $w['deficit_vnd'] === null
+            );
+
+        $walletDeficitTotal = $hasUnknownDeficit
+            ? null
+            : round((float) $providerWallets->sum('deficit_vnd'), 4);
 
         return response()->json(['data' => [
             'provider_wallets' => $providerWallets,
             'wallet_summary' => [
                 'balance_total_vnd' => $walletBalanceTotal,
+                'unsent_payable_total_vnd' => $unsentPayableTotal,
+                'unsent_order_count' => (int) $providerWallets->sum('unsent_order_count'),
+                'waiting_balance_order_count' => (int) $providerWallets->sum('waiting_balance_order_count'),
                 'confirmed_payable_total_vnd' => $confirmedPayableTotal,
                 'unconfirmed_payable_total_vnd' => $unconfirmedPayableTotal,
                 'deficit_total_vnd' => $walletDeficitTotal,

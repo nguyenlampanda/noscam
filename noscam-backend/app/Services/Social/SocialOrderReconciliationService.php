@@ -43,7 +43,13 @@ class SocialOrderReconciliationService
                 if (
                     $locked->status !== 'pending' ||
                     $locked->provider_order_id ||
-                    (int) $locked->attempts < 1
+                    (int) $locked->attempts < 1 ||
+                    (float) $locked->refunded_amount > 0 ||
+                    $locked->admin_no_refund ||
+                    str_starts_with(
+                        (string) $locked->provider_error,
+                        '[confirmed_insufficient_balance]'
+                    )
                 ) {
                     throw new RuntimeException(
                         'Đơn không còn đủ điều kiện đối soát.'

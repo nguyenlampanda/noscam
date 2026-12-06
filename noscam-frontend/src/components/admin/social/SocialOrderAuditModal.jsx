@@ -39,7 +39,10 @@ export default function SocialOrderAuditModal({ order, onClose }) {
   const eligible =
     order?.status === 'pending' &&
     !order?.provider_order_id &&
-    Number(order?.attempts || 0) >= 1
+    Number(order?.attempts || 0) >= 1 &&
+    !String(order?.provider_error || '').startsWith(
+      '[confirmed_insufficient_balance]'
+    )
 
   useEffect(() => {
     let active = true

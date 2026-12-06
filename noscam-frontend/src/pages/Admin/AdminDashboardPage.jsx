@@ -162,19 +162,29 @@ export default function AdminDashboardPage() {
         ? validWallets.reduce((total, wallet) => total + Number(wallet.balance_vnd), 0)
         : null)
 
-  const walletDeficitTotal = walletSummary?.deficit_total_vnd != null
-    ? Number(walletSummary.deficit_total_vnd)
-    : providerWallets.reduce(
-        (total, wallet) => total + Math.max(0, Number(wallet.deficit_vnd ?? 0)),
-        0
-      )
+  // NOSCAM_PROVIDER_FUNDING_V2
+  const hasUnknownDeficit =
+    Boolean(walletSummary?.has_unknown_deficit) ||
+    providerWallets.length === 0 ||
+    providerWallets.some(wallet => wallet.deficit_vnd == null)
 
-  const confirmedPayableTotal = walletSummary?.confirmed_payable_total_vnd != null
-    ? Number(walletSummary.confirmed_payable_total_vnd)
-    : providerWallets.reduce(
-        (total, wallet) => total + Number(wallet.confirmed_payable_vnd ?? 0),
-        0
-      )
+  const walletDeficitTotal = hasUnknownDeficit
+    ? null
+    : walletSummary?.deficit_total_vnd != null
+      ? Number(walletSummary.deficit_total_vnd)
+      : providerWallets.reduce(
+          (total, wallet) => total + Math.max(0, Number(wallet.deficit_vnd)),
+          0
+        )
+
+  const unsentPayableTotal =
+    walletSummary?.unsent_payable_total_vnd ?? null
+
+  const unsentOrderCount =
+    walletSummary?.unsent_order_count ?? null
+
+  const waitingBalanceOrderCount =
+    walletSummary?.waiting_balance_order_count ?? null
 
   const walletWarningCount = walletSummary?.warning_count != null
     ? Number(walletSummary.warning_count)
@@ -350,13 +360,15 @@ export default function AdminDashboardPage() {
 
               <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                 <div className="text-xs font-semibold text-slate-600">
-                  Phải trả đã xác nhận
+                  Giá vốn đơn chờ gửi
                 </div>
                 <div className="mt-1 text-xl font-black tabular-nums text-slate-900">
-                  {money(confirmedPayableTotal)}
+                  {showMoney(unsentPayableTotal)}
                 </div>
                 <div className="mt-1 text-xs text-slate-500">
-                  Không tính trùng ví VietnamFB / V2
+                  {show(unsentOrderCount)} đơn chưa gửi API
+                  {' · '}
+                  {show(waitingBalanceOrderCount)} đơn chờ nạp
                 </div>
               </div>
 
@@ -366,15 +378,15 @@ export default function AdminDashboardPage() {
                   : 'border-slate-200 bg-slate-50'
               }`}>
                 <div className="text-xs font-semibold text-slate-600">
-                  Tổng thiếu hụt ví
+                  Tổng tiền dự kiến cần nạp
                 </div>
                 <div className={`mt-1 text-xl font-black tabular-nums ${
                   walletDeficitTotal > 0 ? 'text-red-700' : 'text-slate-900'
                 }`}>
-                  {money(walletDeficitTotal)}
+                  {showMoney(walletDeficitTotal)}
                 </div>
                 <div className="mt-1 text-xs text-slate-500">
-                  {walletSummary?.has_unknown_deficit
+                  {hasUnknownDeficit
                     ? 'Có ví chưa đủ dữ liệu số dư để tính thiếu hụt'
                     : 'Tính theo từng ví (không tính trùng)'}
                 </div>
@@ -432,12 +444,24 @@ export default function AdminDashboardPage() {
                     <div className="mt-1 text-[11px] text-slate-600">
                       Phải trả xác nhận: <span className="font-semibold tabular-nums">{money(wallet.confirmed_payable_vnd ?? 0)}</span>
                     </div>
+                    <div className="mt-1 text-[11px] text-slate-600">
+                      Đơn chưa gửi: <strong>{show(wallet.unsent_order_count)}</strong>
+                    </div>
+
+                    <div className="text-[11px] font-semibold text-amber-700">
+                      Chờ nạp API: {show(wallet.waiting_balance_order_count)} đơn
+                    </div>
+
+                    <div className="text-[11px] text-slate-600">
+                      Giá vốn chờ gửi: <strong>{showMoney(wallet.unsent_payable_vnd)}</strong>
+                    </div>
+
                     <div className={`text-[11px] ${
                       Number(wallet.deficit_vnd ?? 0) > 0
                         ? 'font-bold text-red-700'
                         : 'text-slate-600'
                     }`}>
-                      Thiếu hụt: <span className="tabular-nums">{wallet.deficit_vnd == null ? '—' : money(wallet.deficit_vnd)}</span>
+                      Cần nạp dự kiến: <span className="tabular-nums">{wallet.deficit_vnd == null ? '—' : money(wallet.deficit_vnd)}</span>
                     </div>
                     <div className="mt-1 text-[10px] text-slate-500">
                       {wallet.checked_at
@@ -456,7 +480,8 @@ export default function AdminDashboardPage() {
           )}
 
           <p className="mt-2 text-[10px] text-slate-500">
-            Tự cập nhật mỗi 60 giây. Số dư lấy từ dữ liệu đồng bộ gần nhất.
+            Tự cập nhật mỗi 60 giây. Số tiền cần nạp là ước tính theo giá vốn đã lưu.
+            Sau khi nạp API, hệ thống tự gửi lại các đơn đủ điều kiện.
           </p>
         </section>
 

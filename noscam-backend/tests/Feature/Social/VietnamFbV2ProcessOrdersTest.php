@@ -74,6 +74,8 @@ class VietnamFbV2ProcessOrdersTest extends TestCase
 
     public function test_command_submits_and_syncs_vietnamfb_v2_order_via_mock(): void
     {
+        Http::preventStrayRequests();
+
         Http::fake([
             '*' => Http::sequence()
                 ->push(['order' => 55501], 200)
@@ -88,16 +90,24 @@ class VietnamFbV2ProcessOrdersTest extends TestCase
 
         Artisan::call('social:process-orders', ['--limit' => 10]);
 
-        $submitted = $order->fresh();
-        $this->assertSame('processing', $submitted->status);
-        $this->assertSame('55501', $submitted->provider_order_id);
-        $this->assertSame(1, (int) $submitted->attempts);
+        $synced = $order->fresh();
+        $this->assertSame('completed', $synced->status);
+        $this->assertSame('55501', $synced->provider_order_id);
+        $this->assertSame(1, (int) $synced->attempts);
+        $this->assertSame(0, (int) $synced->remains);
+        $this->assertEquals(0, (float) $synced->refunded_amount);
+
+        Http::assertSentCount(2);
 
         Artisan::call('social:process-orders', ['--limit' => 10]);
 
-        $synced = $order->fresh();
-        $this->assertSame('completed', $synced->status);
-        $this->assertSame(0, (int) $synced->remains);
-        $this->assertEquals(0, (float) $synced->refunded_amount);
+        Http::assertSentCount(2);
+
+        $fresh = $order->fresh();
+
+        $this->assertSame('completed', $fresh->status);
+        $this->assertSame('55501', $fresh->provider_order_id);
+        $this->assertSame(1, (int) $fresh->attempts);
+        $this->assertEquals(0, (float) $fresh->refunded_amount);
     }
 }

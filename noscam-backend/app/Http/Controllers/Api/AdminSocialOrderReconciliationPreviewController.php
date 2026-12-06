@@ -27,6 +27,12 @@ class AdminSocialOrderReconciliationPreviewController extends Controller
             $order->status === 'pending' &&
             !$order->provider_order_id &&
             (int) $order->attempts >= 1 &&
+            (float) $order->refunded_amount <= 0 &&
+            !$order->admin_no_refund &&
+            !str_starts_with(
+                (string) $order->provider_error,
+                '[confirmed_insufficient_balance]'
+            ) &&
             !$resolved &&
             $audit !== null &&
             in_array($audit->result, [

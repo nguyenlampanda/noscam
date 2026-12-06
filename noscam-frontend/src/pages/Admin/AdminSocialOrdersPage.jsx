@@ -178,6 +178,10 @@ function safeTarget(target) {
 // NOSCAM_API_RECONCILIATION_BADGE_V1
 // NOSCAM_SOCIAL_ORDER_FILTER_V3
 const statusMap = {
+  waiting_balance: [
+    'Chờ nạp API',
+    'bg-amber-100 text-amber-800',
+  ],
   api_reconciliation: [
     'Chờ đối soát API',
     'bg-orange-100 text-orange-800',
@@ -210,6 +214,32 @@ const statusMap = {
     'Thất bại',
     'bg-red-50 text-red-600',
   ],
+}
+
+// NOSCAM_WAITING_BALANCE_UI_V1
+function isWaitingBalance(order) {
+  return order?.status === 'pending' &&
+    !order?.provider_order_id &&
+    Number(order?.attempts || 0) >= 1 &&
+    Number(order?.refunded_amount || 0) <= 0 &&
+    !order?.admin_no_refund &&
+    String(order?.provider_error || '').startsWith(
+      '[confirmed_insufficient_balance]'
+    )
+}
+
+function displayOrderStatus(order, fallback) {
+  if (isWaitingBalance(order)) return 'waiting_balance'
+
+  if (
+    order?.status === 'pending' &&
+    !order?.provider_order_id &&
+    Number(order?.attempts || 0) >= 1
+  ) {
+    return 'api_reconciliation'
+  }
+
+  return fallback
 }
 
 function refundStatusLabel(order) {
@@ -245,7 +275,7 @@ function StatusBadge({ status, order }) {
     label,
     className,
   ] =
-    statusMap[status] || [
+    statusMap[displayOrderStatus(order, status)] || [
       status || '—',
       'bg-slate-100 text-slate-600',
     ]
@@ -260,6 +290,14 @@ function StatusBadge({ status, order }) {
 }
 
 function ApiBadge({ item }) {
+  if (isWaitingBalance(item)) {
+    return (
+      <span className="inline-flex whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-black text-amber-800">
+        Chờ nạp API
+      </span>
+    )
+  }
+
   if (item.status === 'completed' && !item.provider_order_id) {
     return (
       <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
@@ -717,6 +755,7 @@ export default function AdminSocialOrdersPage() {
             value={status}
             onChange={(e) => {
               setStatus(e.target.value)
+              setAuditOnly(false)
               setPage(1)
             }}
             className="rounded-2xl border border-slate-200 bg-white px-4 py-3 font-bold outline-none"
@@ -758,6 +797,28 @@ export default function AdminSocialOrdersPage() {
           >
             Cần đối soát ({auditCount})
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setAuditOnly(false)
+              setStatus(status === 'waiting_balance' ? '' : 'waiting_balance')
+              setPage(1)
+            }}
+            className={`rounded-2xl border px-5 py-3 text-sm font-black transition ${
+              !auditOnly && status === 'waiting_balance'
+                ? 'border-amber-500 bg-amber-500 text-white'
+                : 'border-amber-200 bg-amber-50 text-amber-800'
+            }`}
+          >
+            Chờ nạp API
+          </button>
+
+          {!auditOnly && status === 'waiting_balance' && (
+            <span className="text-xs font-semibold text-amber-700">
+              Hệ thống tự gửi lại sau khi API có đủ số dư.
+            </span>
+          )}
 
           {auditOnly && (
             <span className="text-xs font-semibold text-amber-700">
@@ -997,7 +1058,9 @@ export default function AdminSocialOrdersPage() {
                         )}
                         {item.provider_error && (
                           <div className="mt-1 break-words text-xs font-semibold text-red-600">
-                            {item.provider_error}
+                            {isWaitingBalance(item)
+                              ? 'API thiếu số dư. Hệ thống đang chờ nạp và sẽ tự gửi lại.'
+                              : item.provider_error}
                           </div>
                         )}
                       </div>

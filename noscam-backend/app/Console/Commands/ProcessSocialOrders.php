@@ -30,7 +30,7 @@ class ProcessSocialOrders extends Command
         /*
 - SUBMIT
          *
-- Chỉ retry tối đa 3 lần.
+- Retry khi provider xac nhan thieu so du.
 - Chỉ provider đã xác nhận chuẩn SMM V2.
          */
         $pendingOrders =
@@ -46,11 +46,21 @@ class ProcessSocialOrders extends Command
                 ->whereNull(
                     'provider_order_id'
                 )
-                ->where(
-                    'attempts',
-                    '=',
-                    0
-                )
+                ->where('refunded_amount', '<=', 0)
+                ->where('admin_no_refund', false)
+                ->where(function ($query) {
+                    $query->where('attempts', 0)
+                        ->orWhere(function ($retry) {
+                            $retry->where('attempts', '>=', 1)
+                                ->whereRaw(
+                                    'SUBSTR(provider_error, 1, ?) = ?',
+                                    [
+                                        strlen('[confirmed_insufficient_balance]'),
+                                        '[confirmed_insufficient_balance]',
+                                    ]
+                                );
+                        });
+                })
                 ->whereHas(
                     'provider',
                     function ($query) {
@@ -71,6 +81,7 @@ class ProcessSocialOrders extends Command
                             );
                     }
                 )
+                ->orderBy('updated_at')
                 ->orderBy('id')
                 ->limit($limit)
                 ->get();

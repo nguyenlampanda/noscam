@@ -93,6 +93,16 @@ class VietnamFbProvider implements SocialProviderInterface
             ) {
                 $message = mb_strtolower(trim($json['message']));
 
+                if (
+                    empty($json['order'])
+                    && \App\Services\Social\ProviderInsufficientBalanceException::matches($json['message'])
+                ) {
+                    throw new \App\Services\Social\ProviderInsufficientBalanceException(
+                        $json['message']
+                    );
+                }
+
+
                 if (in_array(rtrim($message, '.'), [
                     'url không hợp lệ',
                     'link không hợp lệ',

@@ -25,7 +25,7 @@ class SocialOrderProviderService
     ): SocialOrder {
         $lock = Cache::lock(
             'social-order-operation-'.$order->id,
-            60
+            180
         );
 
         if (!$lock->get()) {
@@ -63,14 +63,36 @@ class SocialOrderProviderService
                 );
             }
 
+            if ($order->provider->status !== 'active') {
+                throw new RuntimeException(
+                    'Provider hien khong hoat dong.'
+                );
+            }
+
             if (!$order->providerService) {
                 throw new RuntimeException(
                     'Đơn chưa có dịch vụ API.'
                 );
             }
 
+            // NOSCAM_SAFE_BALANCE_RETRY_V1
+            if (
+                (float) $order->refunded_amount > 0
+                || $order->admin_no_refund
+            ) {
+                throw new RuntimeException(
+                    'Don da hoan tien hoac da dong.'
+                );
+            }
+
+            $confirmedBalanceRejection = str_starts_with(
+                (string) $order->provider_error,
+                '[confirmed_insufficient_balance]'
+            );
+
             if (
                 (int) $order->attempts >= 1
+                && !$confirmedBalanceRejection
             ) {
                 throw new RuntimeException(
                     'Đơn đã vượt quá số lần thử gửi API.'
@@ -185,6 +207,41 @@ class SocialOrderProviderService
                     3
                 );
             } catch (Throwable $e) {
+                // NOSCAM_CONFIRMED_BALANCE_RETRY_V1
+                if ($e instanceof ProviderInsufficientBalanceException) {
+                    DB::transaction(function () use ($order, $e) {
+                        $locked = SocialOrder::query()
+                            ->lockForUpdate()
+                            ->findOrFail($order->id);
+
+                        if (
+                            $locked->status !== 'pending'
+                            || $locked->provider_order_id
+                            || (float) $locked->refunded_amount > 0
+                            || $locked->admin_no_refund
+                        ) {
+                            return;
+                        }
+
+                        $locked->provider_error = mb_substr(
+                            '[confirmed_insufficient_balance] '
+                            .$e->getMessage(),
+                            0,
+                            2000
+                        );
+
+                        $locked->save();
+                    }, 3);
+
+                    Log::notice('social_order_waiting_provider_balance', [
+                        'social_order_id' => $order->id,
+                        'code' => $order->code,
+                        'attempts' => $order->attempts,
+                    ]);
+
+                    throw $e;
+                }
+
                 // NOSCAM_PROVIDER_REJECTION_V2
                 if ($e instanceof ProviderOrderRejectedException) {
                     DB::transaction(function () use ($order, $e) {
@@ -534,24 +591,60 @@ class SocialOrderProviderService
             if (
                 !$order->provider_order_id
             ) {
-                if ((int) $order->attempts >= 1) {
+                if (
+                    (int) $order->attempts >= 1
+                    && !str_starts_with(
+                        (string) $order->provider_error,
+                        '[confirmed_insufficient_balance]'
+                    )
+                ) {
                     throw new RuntimeException(
                         'Đơn đã gửi yêu cầu tới Provider nhưng chưa xác định kết quả. '
                         .'Vui lòng đối soát trước khi hủy hoặc hoàn tiền.'
                     );
                 }
 
-                $order->status =
-                    'cancelled';
+                return DB::transaction(function () use (
+                    $order,
+                    $createdBy,
+                    $refundReason
+                ) {
+                    $locked = SocialOrder::query()
+                        ->lockForUpdate()
+                        ->findOrFail($order->id);
 
-                $order->save();
+                    if (
+                        $locked->status !== 'pending'
+                        || $locked->provider_order_id
+                        || $locked->admin_no_refund
+                    ) {
+                        throw new RuntimeException(
+                            'Trang thai don da thay doi.'
+                        );
+                    }
 
-                return $this->orders
-                    ->refund(
-                        $order,
+                    if (
+                        (int) $locked->attempts >= 1
+                        && !str_starts_with(
+                            (string) $locked->provider_error,
+                            '[confirmed_insufficient_balance]'
+                        )
+                    ) {
+                        throw new RuntimeException(
+                            'Don can doi soat truoc khi huy.'
+                        );
+                    }
+
+                    $locked->status = 'cancelled';
+                    $locked->provider_error = null;
+                    $locked->save();
+
+                    return $this->orders->refund(
+                        $locked,
                         $createdBy,
                         $refundReason
                     );
+                }, 3);
             }
 
             if (!$order->provider) {

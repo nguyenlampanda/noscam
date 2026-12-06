@@ -107,6 +107,13 @@ class SocialOrderErrorClassifier
             return $prefix;
         }
 
+        if (str_starts_with(
+            mb_strtolower($cleanMsg),
+            '[confirmed_insufficient_balance]'
+        )) {
+            return mb_substr($prefix . ' ' . $cleanMsg, 0, 2000);
+        }
+
         if (str_starts_with($cleanMsg, '[')) {
             return mb_substr($cleanMsg, 0, 2000);
         }
@@ -161,6 +168,17 @@ class SocialOrderErrorClassifier
 
         $status = (string) $order->status;
         $hasProviderOrder = trim((string) $order->provider_order_id) !== '';
+
+        if (
+            (float) $order->refunded_amount > 0
+            || $order->admin_no_refund
+            || str_starts_with(
+                (string) $order->provider_error,
+                '[confirmed_insufficient_balance]'
+            )
+        ) {
+            return 0.0;
+        }
 
         if ($status === 'pending' && !$hasProviderOrder && (int) $order->attempts >= 1) {
             return round($cost, 4);

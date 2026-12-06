@@ -270,11 +270,6 @@ class SocialOrderService
         }
 
         /*
-         * Kiểm tra lại giá vốn tại thời điểm đặt.
-         * Không cho tạo đơn bán hòa vốn hoặc bán lỗ.
-         * Không tự chuyển sang Provider khác.
-         */
-        /*
          * Validate actual provider limits before charging wallet.
          * VietnamFB legacy channels may not publish numeric limits.
          * Never treat their fallback 1/1000000 as verified.
@@ -350,70 +345,11 @@ class SocialOrderService
             );
         }
 
-        // SOCIAL_API_BALANCE_GUARD_V1
-        // Kiểm tra số dư thực tế trước khi tạo đơn và trừ xu.
-        try {
-            $api = app(SocialProviderManager::class)
-                ->make($providerService->provider);
-
-            $balanceResponse = $api->balance();
-
-            $balance = null;
-
-            foreach ([
-                'balance',
-                'data.balance',
-                'data.user.balance',
-                'money',
-            ] as $path) {
-                $value = data_get($balanceResponse, $path);
-
-                if ($value !== null && is_numeric($value)) {
-                    $balance = (float) $value;
-                    break;
-                }
-            }
-
-            if ($balance === null || !is_finite($balance) || $balance < 0) {
-                throw new RuntimeException('Không xác minh được số dư API.');
-            }
-
-            $exchangeRate = (float) (
-                $providerService->provider->exchange_rate_to_vnd ?: 1
-            );
-
-            if (!is_finite($exchangeRate) || $exchangeRate <= 0) {
-                throw new RuntimeException('Tỷ giá API không hợp lệ.');
-            }
-
-            $balanceRate = strtolower((string) $providerService->provider->driver) === 'vietnamfb_v2'
-                ? 26000
-                : $exchangeRate;
-
-            $availableVnd = $balance * $balanceRate;
-
-            $requiredVnd = ($providerService->costPriceVnd() * ($isVietnamFbLegacy ? 1000 : 1))
-                * $quantity / 1000;
-
-            if ($availableVnd < $requiredVnd) {
-                throw new RuntimeException('API không đủ số dư.');
-            }
-        } catch (\Throwable $e) {
-            throw new RuntimeException(
-                'Dịch vụ hiện chưa thể xử lý. Vui lòng liên hệ Admin để được hỗ trợ.'
-            );
-        }
-
+        // NOSCAM_ACCEPT_ORDERS_WITHOUT_PROVIDER_BALANCE_V1
+        // Provider balance must not block customer orders.
+        // Accept orders even when provider cost exceeds selling price.
+        // Preserve cost calculation for accounting.
         $costPer1000 = ($providerService->costPriceVnd() * ($isVietnamFbLegacy ? 1000 : 1));
-
-        if (
-            (float) $service->sell_price_per_1000
-            <= $costPer1000
-        ) {
-            throw new RuntimeException(
-                'Dịch vụ hiện chưa thể xử lý. Vui lòng liên hệ Admin để được hỗ trợ.'
-            );
-        }
 
         $sellAmount = round(
             (
@@ -426,7 +362,7 @@ class SocialOrderService
         );
 
         $costAmount = round(
-            ($providerService->costPriceVnd() * ($isVietnamFbLegacy ? 1000 : 1))
+            $costPer1000
             * $quantity /
             1000,
             4

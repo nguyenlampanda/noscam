@@ -27,10 +27,29 @@ class AdminSocialOrderController extends Controller
         // NOSCAM_SOCIAL_ORDER_FILTER_V3
         $status = trim((string) $request->input('status', ''));
 
-        if ($status === 'api_reconciliation') {
+        $balanceMarker = '[confirmed_insufficient_balance]';
+
+        if ($status === 'waiting_balance') {
             $query->where('status', 'pending')
                 ->whereNull('provider_order_id')
-                ->where('attempts', '>=', 1);
+                ->where('attempts', '>=', 1)
+                ->where('refunded_amount', '<=', 0)
+                ->where('admin_no_refund', false)
+                ->whereRaw(
+                    'SUBSTR(provider_error, 1, ?) = ?',
+                    [strlen($balanceMarker), $balanceMarker]
+                );
+        } elseif ($status === 'api_reconciliation') {
+            $query->where('status', 'pending')
+                ->whereNull('provider_order_id')
+                ->where('attempts', '>=', 1)
+                ->where(function ($q) use ($balanceMarker) {
+                    $q->whereNull('provider_error')
+                        ->orWhereRaw(
+                            'SUBSTR(provider_error, 1, ?) <> ?',
+                            [strlen($balanceMarker), $balanceMarker]
+                        );
+                });
         } elseif ($status === 'pending') {
             $query->where('status', 'pending')
                 ->whereNull('provider_order_id')
@@ -85,6 +104,15 @@ class AdminSocialOrderController extends Controller
             ->where('status', 'pending')
             ->whereNull('provider_order_id')
             ->where('attempts', '>=', 1)
+            ->where(function ($q) {
+                $marker = '[confirmed_insufficient_balance]';
+
+                $q->whereNull('provider_error')
+                    ->orWhereRaw(
+                        'SUBSTR(provider_error, 1, ?) <> ?',
+                        [strlen($marker), $marker]
+                    );
+            })
             ->orderBy('id')
             ->paginate(50);
 

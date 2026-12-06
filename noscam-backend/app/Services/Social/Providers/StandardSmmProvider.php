@@ -56,6 +56,22 @@ class StandardSmmProvider implements SocialProviderInterface
             );
         }
 
+        // NOSCAM_CONFIRMED_INSUFFICIENT_BALANCE_V1
+        if (
+            $isCreateOrder
+            && $response->successful()
+            && is_string($json['error'] ?? null)
+            && empty($json['order'])
+            && empty($json['order_id'])
+            && empty($json['id'])
+            && empty($json['data'])
+            && \App\Services\Social\ProviderInsufficientBalanceException::matches($json['error'])
+        ) {
+            throw new \App\Services\Social\ProviderInsufficientBalanceException(
+                $json['error']
+            );
+        }
+
         if (!$response->successful()) {
             throw new RuntimeException(
                 $json['error']
