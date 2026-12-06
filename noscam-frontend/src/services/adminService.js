@@ -48,6 +48,74 @@ async function adminRequest(
 }
 
 export const adminService = {
+  seoArticles(query = {}) {
+    const params = new URLSearchParams(query)
+    return adminRequest(() =>
+      apiClient.get(
+        `/admin/seo/articles?${params}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  seoArticle(id) {
+    return adminRequest(() =>
+      apiClient.get(
+        `/admin/seo/articles/${encodeURIComponent(id)}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  createSeoArticle(data) {
+    return adminRequest(() =>
+      apiClient.post(
+        '/admin/seo/articles',
+        data,
+        authOptions(),
+      ),
+    )
+  },
+
+  updateSeoArticle(id, data) {
+    return adminRequest(() =>
+      apiClient.put(
+        `/admin/seo/articles/${encodeURIComponent(id)}`,
+        data,
+        authOptions(),
+      ),
+    )
+  },
+
+  deleteSeoArticle(id, version) {
+    return adminRequest(() =>
+      apiClient.delete(
+        `/admin/seo/articles/${encodeURIComponent(id)}?version=${encodeURIComponent(version)}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  publishSeoArticle(id, version) {
+    return adminRequest(() =>
+      apiClient.post(
+        `/admin/seo/articles/${encodeURIComponent(id)}/publish`,
+        { version },
+        authOptions(),
+      ),
+    )
+  },
+
+  unpublishSeoArticle(id, version) {
+    return adminRequest(() =>
+      apiClient.post(
+        `/admin/seo/articles/${encodeURIComponent(id)}/unpublish`,
+        { version },
+        authOptions(),
+      ),
+    )
+  },
+
 
   async getCustomServices(platform = '') {
     const query = platform

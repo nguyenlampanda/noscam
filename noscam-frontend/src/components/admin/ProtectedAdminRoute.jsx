@@ -15,6 +15,7 @@ import {
 
 function ProtectedAdminRoute({
   children,
+  adminOnly = false,
 }) {
   const [status, setStatus] =
     useState(
@@ -37,7 +38,14 @@ function ProtectedAdminRoute({
 
     async function verify() {
       try {
-        await adminService.me()
+        const result = await adminService.me()
+
+        if (!active) return
+
+        if (adminOnly && result?.data?.user?.role !== 'admin') {
+          setStatus('forbidden')
+          return
+        }
 
         if (active) {
           setStatus(
@@ -56,7 +64,7 @@ function ProtectedAdminRoute({
     return () => {
       active = false
     }
-  }, [])
+  }, [adminOnly])
 
   // NOSCAM_AUTH_48H_ADMIN_ROUTE
   useEffect(() => {
@@ -91,6 +99,25 @@ function ProtectedAdminRoute({
         to="/admin/login"
         replace
       />
+    )
+  }
+
+  if (status === 'forbidden') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+        <div className="rounded-2xl border bg-white p-6 text-center">
+          <h1 className="text-xl font-bold">Không có quyền truy cập</h1>
+          <p className="my-3 text-sm text-slate-600">
+            Chỉ Admin mới có quyền quản lý SEO và Blog.
+          </p>
+          <button
+            className="rounded-xl bg-blue-600 px-4 py-2 text-white"
+            onClick={() => window.history.back()}
+          >
+            Quay lại
+          </button>
+        </div>
+      </div>
     )
   }
 

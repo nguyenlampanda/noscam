@@ -1245,3 +1245,49 @@ Route::post(
     '/webhooks/sepay',
     [\App\Http\Controllers\Api\SePayWebhookController::class, 'receive']
 )->middleware('throttle:60,1');
+
+
+// NOSCAM_ADMIN_SEO_V1
+Route::prefix('admin/seo')
+    ->middleware([
+        'auth:sanctum',
+        'moderator',
+        'throttle:admin-api',
+    ])->group(function () {
+        Route::apiResource(
+            'articles',
+            \App\Http\Controllers\Api\AdminSeoArticleController::class
+        );
+
+        Route::post(
+            'articles/{article}/publish',
+            [\App\Http\Controllers\Api\AdminSeoArticleController::class, 'publish']
+        );
+
+        Route::post(
+            'articles/{article}/unpublish',
+            [\App\Http\Controllers\Api\AdminSeoArticleController::class, 'unpublish']
+        );
+
+    });
+
+
+// NOSCAM_PUBLIC_SEO_V1
+Route::prefix('seo-public')
+    ->middleware('throttle:public-search')
+    ->group(function () {
+        Route::get(
+            'sitemap',
+            [\App\Http\Controllers\Api\PublicSeoController::class, 'sitemap']
+        );
+
+        Route::get(
+            'blog',
+            [\App\Http\Controllers\Api\PublicSeoController::class, 'blog']
+        );
+
+        Route::get(
+            'articles/{slug}',
+            [\App\Http\Controllers\Api\PublicSeoController::class, 'article']
+        )->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+    });

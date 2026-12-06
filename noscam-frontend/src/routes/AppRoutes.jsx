@@ -7,7 +7,15 @@ import { Route, Routes, Navigate } from 'react-router-dom'
 import ProtectedAdminRoute from '../components/admin/ProtectedAdminRoute'
 import { PageLoading } from '../components/ui/NoScamUI'
 import AppLayout from '../layouts/AppLayout'
+import SeoManager from '../seo/SeoManager'
+
+import { SEO_PAGES, getPublishedSeoPages } from '../seo/pages.mjs'
+
 import SitePopupViewer from '../components/popups/SitePopupViewer'
+
+const SeoLandingPage = lazy(() =>
+  import('../seo/SeoLandingPage')
+)
 
 const CommunityPage = lazy(() =>
   import('../pages/Community/CommunityPage')
@@ -203,6 +211,10 @@ const AdminPopupsPage = lazy(() =>
   import('../pages/Admin/AdminPopupsPage')
 )
 
+const AdminSeoPage = lazy(() =>
+  import('../pages/Admin/AdminSeoPage')
+)
+
 function PublicLayout() {
   return (
     <>
@@ -217,10 +229,22 @@ function AppRoutes() {
     <Suspense
       fallback={<RouteLoading />}
     >
+      <SeoManager />
       <Routes>
         <Route
           element={<PublicLayout />}
         >
+          {(import.meta.env.DEV
+            ? SEO_PAGES
+            : getPublishedSeoPages()
+          ).map(page => (
+            <Route
+              key={page.path}
+              path={page.path}
+              element={<SeoLandingPage page={page} />}
+            />
+          ))}
+
           <Route
             path="/"
             element={<SocialServicesPage />}
@@ -446,6 +470,15 @@ function AppRoutes() {
           element={
             <ProtectedAdminRoute>
               <AdminPopupsPage />
+            </ProtectedAdminRoute>
+          }
+        />
+
+        <Route
+          path="/admin/seo"
+          element={
+            <ProtectedAdminRoute adminOnly>
+              <AdminSeoPage />
             </ProtectedAdminRoute>
           }
         />

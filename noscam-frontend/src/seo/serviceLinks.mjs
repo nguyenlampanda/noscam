@@ -1,0 +1,86 @@
+const platforms = new Set([
+  'facebook',
+  'instagram',
+  'tiktok',
+  'threads',
+  'youtube',
+  'twitter',
+  'sms',
+  'news',
+])
+
+const categories = new Set([
+  'follow',
+  'like',
+  'view',
+  'comment',
+  'share',
+  'repost',
+  'reaction',
+  'member',
+  'save',
+])
+
+const landingFilters = {
+  '/tang-follow-facebook': ['facebook', 'follow'],
+  '/tang-follow-tiktok': ['tiktok', 'follow'],
+  '/tang-follow-instagram': ['instagram', 'follow'],
+  '/tang-like-facebook': ['facebook', 'like'],
+  '/tang-like-tiktok': ['tiktok', 'like'],
+  '/tang-like-instagram': ['instagram', 'like'],
+  '/tang-view-facebook': ['facebook', 'view'],
+  '/tang-view-tiktok': ['tiktok', 'view'],
+  '/tang-view-instagram': ['instagram', 'view'],
+  '/tang-sub-youtube': ['youtube', 'follow'],
+  '/tang-follow-threads': ['threads', 'follow'],
+  '/tang-follow-twitter': ['twitter', 'follow'],
+  '/dich-vu-sms': ['sms', ''],
+}
+
+export function readServiceFilters(search = '') {
+  const params = new URLSearchParams(search)
+
+  const rawPlatform = String(
+    params.get('platform') || ''
+  ).trim().toLowerCase()
+
+  const rawCategory = String(
+    params.get('category') || ''
+  ).trim().toLowerCase()
+
+  const platform = platforms.has(rawPlatform)
+    ? rawPlatform
+    : ''
+
+  const category =
+    platform &&
+    platform !== 'sms' &&
+    platform !== 'news' &&
+    categories.has(rawCategory)
+      ? rawCategory
+      : ''
+
+  return { platform, category }
+}
+
+export function getServiceLink(page) {
+  const filter = landingFilters[page.path]
+
+  if (!filter) {
+    return page.group === 'social'
+      ? '/'
+      : page.group === 'guide'
+        ? '/guide'
+        : '/digital-services'
+  }
+
+  const [platform, category] = filter
+
+  const params = new URLSearchParams({ platform })
+
+  if (category) {
+    params.set('category', category)
+  }
+
+  return `/?${params.toString()}`
+}

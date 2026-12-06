@@ -1,4 +1,7 @@
 import CustomServiceOrderForm from '../components/social/CustomServiceOrderForm'
+import HomeSeoContent from '../seo/HomeSeoContent'
+import { readServiceFilters } from '../seo/serviceLinks.mjs'
+import { useLocation } from 'react-router-dom'
 import {
   useEffect,
   useMemo,
@@ -305,6 +308,7 @@ export default function SocialServicesPage() {
   // NOSCAM_SOCIAL_GUIDE_V2
   const [guideOpen, setGuideOpen] = useState(false)
   const navigate = useNavigate()
+  const location = useLocation()
   // NOSCAM_SOCIAL_MOTION_V3
   const reduceMotion = useReducedMotion()
   const rise = (delay = 0) => reduceMotion
@@ -322,10 +326,10 @@ export default function SocialServicesPage() {
     useState([])
 
   const [platform, setPlatform] =
-    useState('')
+    useState(() => readServiceFilters(location.search).platform)
 
   const [category, setCategory] =
-    useState('')
+    useState(() => readServiceFilters(location.search).category)
 
   const [categoryOpen, setCategoryOpen] =
     useState(false)
@@ -1054,6 +1058,65 @@ export default function SocialServicesPage() {
   const [orderResult, setOrderResult] = useState(null)
   const orderSubmittingRef = useRef(false)
 
+  // NOSCAM_SEO_FILTER_SYNC_V1
+  const appliedUrlFiltersRef = useRef(
+    readServiceFilters(location.search)
+  )
+
+  useEffect(() => {
+    const next = readServiceFilters(location.search)
+    const previous = appliedUrlFiltersRef.current
+
+    if (
+      previous.platform === next.platform &&
+      previous.category === next.category
+    ) {
+      return
+    }
+
+    // Never reset an order during confirmation,
+    // submission or an open deposit QR dialog.
+    if (
+      submitting ||
+      orderSubmittingRef.current ||
+      confirmOpen ||
+      depositQrOpen
+    ) {
+      return
+    }
+
+    appliedUrlFiltersRef.current = next
+
+    // Preserve the current form when its filters
+    // already match the requested URL.
+    if (
+      platform === next.platform &&
+      category === next.category
+    ) {
+      return
+    }
+
+    setPlatform(next.platform)
+    setCategory(next.category)
+    setCategoryOpen(false)
+    setServiceOpen(false)
+    setSelectedId('')
+    setTarget('')
+    setComments('')
+    setReaction('LIKE')
+    setQuantity('')
+    setError('')
+    setInvalidFields([])
+  }, [
+    location.search,
+    platform,
+    category,
+    submitting,
+    confirmOpen,
+    depositQrOpen,
+  ])
+
+
   async function confirmOrder() {
     if (
       orderSubmittingRef.current ||
@@ -1176,7 +1239,7 @@ export default function SocialServicesPage() {
           <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-lg font-black tracking-tight text-slate-900 sm:text-xl">
-                Tăng tương tác
+                Tăng tương tác mạng xã hội
               </h1>
 
               <button
@@ -2146,6 +2209,7 @@ export default function SocialServicesPage() {
       )}
 
       </main>
+      {location.pathname === '/' && <HomeSeoContent />}
 
       <AnimatePresence>
         {confirmOpen &&

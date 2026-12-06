@@ -1,0 +1,41 @@
+export const SITE_URL = 'https://noscam.vn'
+
+export const SITE_NAME = 'NoScam.vn'
+
+export const SITE_IMAGE = `${SITE_URL}/avatar.png`
+
+export const HOME_SEO = {
+  title: 'NoScam.vn – Tăng Follow, Like, View & Dịch Vụ Mạng Xã Hội',
+  description: 'NoScam.vn cung cấp dịch vụ tăng follow, like, view Facebook, TikTok, Instagram, YouTube và các giải pháp mạng xã hội. Bảng giá minh bạch, đặt hàng trực tuyến.',
+  path: '/',
+}
+
+export const ORGANIZATION_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  '@id': `${SITE_URL}/#organization`,
+  name: SITE_NAME,
+  url: `${SITE_URL}/`,
+  logo: SITE_IMAGE,
+  description: HOME_SEO.description,
+}
+
+export const WEBSITE_SCHEMA = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${SITE_URL}/#website`,
+  name: SITE_NAME,
+  alternateName: 'NoScam',
+  url: `${SITE_URL}/`,
+  inLanguage: 'vi-VN',
+  publisher: {
+    '@id': `${SITE_URL}/#organization`,
+  },
+}
+
+export const SITE_CONTACT = {
+  phone: '0909172556',
+  displayPhone: '0909.172.556',
+  zaloUrl: 'https://zalo.me/0909172556',
+  website: 'https://noscam.vn',
+}

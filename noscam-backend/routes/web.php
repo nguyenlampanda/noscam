@@ -5,3 +5,20 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+
+// NOSCAM_PUBLIC_WEB_SEO_V1
+Route::get(
+    '/sitemap.xml',
+    [\App\Http\Controllers\Api\PublicSeoController::class, 'sitemap']
+);
+
+Route::get(
+    '/blog',
+    [\App\Http\Controllers\Api\PublicSeoController::class, 'blog']
+);
+
+Route::get(
+    '/{slug}',
+    [\App\Http\Controllers\Api\PublicSeoController::class, 'article']
+)->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
