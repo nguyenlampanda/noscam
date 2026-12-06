@@ -2,6 +2,10 @@ import { SITE_URL, SITE_NAME, HOME_SEO } from './site.mjs'
 import { getSeoPage } from './pages.mjs'
 
 export const publicPages = {
+  '/social-services': {
+    title: 'Tăng tương tác mạng xã hội – Bảng giá và đặt dịch vụ',
+    description: 'Xem bảng giá và đặt dịch vụ tăng follow, like, view Facebook, TikTok, Instagram và các nền tảng tại NoScam.vn.',
+  },
   '/digital-services': {
     title: 'Dịch vụ số và hỗ trợ tài khoản',
     description: 'Khám phá danh mục dịch vụ số và hỗ trợ tài khoản tại NoScam.vn.',
@@ -39,7 +43,7 @@ export const publicPages = {
 export function resolveSeo(pathname) {
   const path = pathname.replace(/\/+$/, '') || '/'
 
-  if (path === '/' || path === '/social-services') {
+  if (path === '/') {
     return {
       ...HOME_SEO,
       canonical: `${SITE_URL}/`,

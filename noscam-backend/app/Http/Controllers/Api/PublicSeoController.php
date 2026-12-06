@@ -116,7 +116,7 @@ class PublicSeoController extends Controller
         $serviceLink = match ($article->category) {
             'guide' => '/guide',
             'digital' => '/digital-services',
-            default => '/',
+            default => '/social-services',
         };
 
         if (isset($filters[$article->slug])) {
@@ -128,7 +128,7 @@ class PublicSeoController extends Controller
                 $params['category'] = $category;
             }
 
-            $serviceLink = '/?'.http_build_query($params);
+            $serviceLink = '/social-services?'.http_build_query($params);
         }
 
         return $this->html('seo.article', compact(
@@ -167,6 +167,7 @@ class PublicSeoController extends Controller
 
         $paths = [
             '/',
+            '/social-services',
             '/digital-services',
             '/search',
             '/report',

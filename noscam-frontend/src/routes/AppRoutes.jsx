@@ -154,6 +154,10 @@ const RegisterPage = lazy(() =>
   import('../pages/RegisterPage')
 )
 
+const MarketingHomePage = lazy(() =>
+  import('../pages/MarketingHomePage')
+)
+
 const SocialServicesPage = lazy(() =>
   import('../pages/SocialServicesPage')
 )
@@ -247,7 +251,7 @@ function AppRoutes() {
 
           <Route
             path="/"
-            element={<SocialServicesPage />}
+            element={<MarketingHomePage />}
           />
 
           <Route

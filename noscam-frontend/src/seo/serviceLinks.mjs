@@ -68,7 +68,7 @@ export function getServiceLink(page) {
 
   if (!filter) {
     return page.group === 'social'
-      ? '/'
+      ? '/social-services'
       : page.group === 'guide'
         ? '/guide'
         : '/digital-services'
@@ -82,5 +82,5 @@ export function getServiceLink(page) {
     params.set('category', category)
   }
 
-  return `/?${params.toString()}`
+  return `/social-services?${params.toString()}`
 }

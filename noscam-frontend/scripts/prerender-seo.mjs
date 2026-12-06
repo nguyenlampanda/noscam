@@ -343,3 +343,31 @@ if (!preview) {
 console.log(`Mode: ${preview ? 'PREVIEW' : 'PRODUCTION'}`)
 console.log(`Generated SEO pages: ${pages.length}`)
 console.log('PRERENDER SUCCESS')
+
+
+// NOSCAM_HOMEPAGE_INITIAL_CSS_V1
+if (!preview) {
+  const { readdirSync } = await import('node:fs')
+
+  const styles = readdirSync(join(dist, 'assets'))
+    .filter(name => /^MarketingHomePage-.*\.css$/.test(name))
+
+  assert.equal(styles.length, 1, 'Homepage CSS asset missing or duplicated')
+
+  const homeFile = join(dist, 'index.html')
+  let html = readFileSync(homeFile, 'utf8')
+
+  for (const style of styles) {
+    if (!html.includes(`/assets/${style}`)) {
+      assert(html.includes('</head>'))
+
+      html = html.replace(
+        '</head>',
+        `  <link rel="stylesheet" href="/assets/${style}">\n</head>`
+      )
+    }
+  }
+
+  writeFileSync(homeFile, html, 'utf8')
+  console.log('Homepage initial stylesheet: PASS')
+}

@@ -23,7 +23,7 @@ import Container from './Container'
 const defaultNavigation = [
 {
     name: 'Tăng tương tác',
-    path: '/',
+    path: '/social-services',
   },
 {
     name: 'Dịch vụ số',
@@ -81,6 +81,10 @@ function Header() {
         const allowed = new Map(defaultNavigation.map(item => [item.path, item]))
         const visiblePaths = new Set(
           response.data
+            .map(item => ({
+              ...item,
+              path: item.path === '/' ? '/social-services' : item.path,
+            }))
             .filter(item => item.visible !== false && allowed.has(item.path))
             .map(item => item.path)
         )

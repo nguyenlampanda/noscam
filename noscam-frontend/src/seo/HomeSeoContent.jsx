@@ -3,39 +3,6 @@ import { getPublishedSeoPages } from './pages.mjs'
 import SeoContact from './SeoContact'
 
 
-const platforms = [
-  {
-    name: 'Facebook',
-    description:
-      'Tăng follow Facebook, tăng lượt thích, lượt xem, bình luận và chia sẻ. Hỗ trợ phát triển trang cá nhân và Fanpage.',
-  },
-  {
-    name: 'TikTok',
-    description:
-      'Dịch vụ tăng follow TikTok, tăng tim, lượt xem video và các hình thức tương tác trên TikTok.',
-  },
-  {
-    name: 'Instagram',
-    description:
-      'Tăng follow Instagram (IG), lượt thích, lượt xem và tương tác nội dung Instagram.',
-  },
-  {
-    name: 'YouTube',
-    description:
-      'Dịch vụ tăng người đăng ký YouTube và hỗ trợ phát triển kênh.',
-  },
-  {
-    name: 'Threads',
-    description:
-      'Hỗ trợ tăng người theo dõi và tương tác nội dung trên Threads.',
-  },
-  {
-    name: 'X (Twitter)',
-    description:
-      'Dịch vụ tăng follow Twitter và tương tác trên nền tảng X.',
-  },
-]
-
 const questions = [
   {
     question: 'NoScam.vn cung cấp những dịch vụ gì?',
@@ -99,27 +66,6 @@ export default function HomeSeoContent() {
           với bảng giá được hiển thị trực tiếp và quy trình
           đặt hàng trực tuyến.
         </p>
-
-        <h2 className="mt-8 text-lg font-black text-slate-900">
-          Dịch vụ mạng xã hội tại NoScam.vn
-        </h2>
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {platforms.map((platform) => (
-            <article
-              key={platform.name}
-              className="rounded-xl border border-slate-200 p-4"
-            >
-              <h3 className="font-bold text-slate-900">
-                Dịch vụ {platform.name}
-              </h3>
-
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                {platform.description}
-              </p>
-            </article>
-          ))}
-        </div>
 
         <h2 className="mt-8 text-lg font-black text-slate-900">
           Hỗ trợ tài khoản và bảo vệ thương hiệu

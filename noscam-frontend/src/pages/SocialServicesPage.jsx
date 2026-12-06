@@ -1,5 +1,4 @@
 import CustomServiceOrderForm from '../components/social/CustomServiceOrderForm'
-import HomeSeoContent from '../seo/HomeSeoContent'
 import { readServiceFilters } from '../seo/serviceLinks.mjs'
 import { useLocation } from 'react-router-dom'
 import {
@@ -2209,7 +2208,6 @@ export default function SocialServicesPage() {
       )}
 
       </main>
-      {location.pathname === '/' && <HomeSeoContent />}
 
       <AnimatePresence>
         {confirmOpen &&

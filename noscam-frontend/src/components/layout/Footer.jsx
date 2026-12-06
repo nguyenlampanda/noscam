@@ -5,7 +5,7 @@ const footerGroups = [
   {
     title: 'Tăng tương tác',
     links: [
-      { name: 'Tạo đơn mới', path: '/' },
+      { name: 'Tạo đơn mới', path: '/social-services' },
       { name: 'Đơn hàng của tôi', path: '/my-orders' },
       { name: 'Ví của tôi', path: '/wallet' },
       { name: 'Tương tác chéo', path: '/exchange' },
@@ -50,7 +50,7 @@ function Footer() {
               </p>
 
               <Link
-                to="/"
+                to="/social-services"
                 className="mt-6 inline-flex rounded-2xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
               >
                 Tạo đơn ngay →
