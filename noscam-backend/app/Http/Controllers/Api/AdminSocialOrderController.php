@@ -235,6 +235,109 @@ class AdminSocialOrderController extends Controller
         ]);
     }
 
+
+    public function cancelManually(
+        Request $request,
+        SocialOrder $order
+    ): JsonResponse {
+        $data = $request->validate([
+            'reason' => 'required|string|min:10|max:2000',
+            'confirmation' => 'required|in:CONFIRM_MANUAL_REFUND',
+        ]);
+
+        $reason = trim($data['reason']);
+
+        if (mb_strlen($reason) < 10) {
+            return response()->json([
+                'message' => 'Vui lòng nhập lý do đầy đủ.'
+            ], 422);
+        }
+
+        if (!Schema::hasTable('social_order_admin_closures')) {
+            return response()->json([
+                'message' => 'Thiếu bảng nhật ký quản trị.'
+            ], 503);
+        }
+
+        $lock = Cache::lock(
+            'social-order-operation-'.$order->id,
+            120
+        );
+
+        if (!$lock->get()) {
+            return response()->json([
+                'message' => 'Đơn đang được xử lý.'
+            ], 409);
+        }
+
+        try {
+            $result = DB::transaction(function () use (
+                $order, $request, $reason
+            ) {
+                $locked = SocialOrder::query()
+                    ->lockForUpdate()
+                    ->findOrFail($order->id);
+
+                if (
+                    !in_array($locked->status, [
+                        'pending',
+                        'processing',
+                        'in_progress',
+                    ], true) ||
+                    $locked->admin_no_refund ||
+                    (float) $locked->sell_amount <= 0 ||
+                    (float) $locked->refunded_amount >=
+                        (float) $locked->sell_amount
+                ) {
+                    throw new \RuntimeException(
+                        'Đơn không đủ điều kiện hủy hoàn thủ công.'
+                    );
+                }
+
+                if (DB::table('social_order_admin_closures')
+                    ->where('social_order_id', $locked->id)
+                    ->exists()) {
+                    throw new \RuntimeException(
+                        'Đơn đã được đóng thủ công.'
+                    );
+                }
+
+                DB::table('social_order_admin_closures')->insert([
+                    'social_order_id' => $locked->id,
+                    'admin_id' => $request->user()->id,
+                    'status_before' => $locked->status,
+                    'status_after' => 'cancelled',
+                    'refunded_before' => $locked->refunded_amount,
+                    'reason' => 'Hủy hoàn thủ công: '.$reason,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $locked->status = 'cancelled';
+                $locked->save();
+
+                return app(
+                    \App\Services\Social\SocialOrderService::class
+                )->refund(
+                    $locked,
+                    $request->user()->id,
+                    'Admin hủy hoàn thủ công: '.$reason
+                );
+            }, 3);
+
+            return response()->json([
+                'message' => 'Đã hủy và hoàn tiền thủ công.',
+                'data' => $result,
+            ]);
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 409);
+        } finally {
+            $lock->release();
+        }
+    }
+
     public function cancelWithoutRefund(Request $request, SocialOrder $order): JsonResponse
     {
         $data = $request->validate([

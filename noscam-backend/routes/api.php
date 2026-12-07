@@ -937,6 +937,11 @@ Route::prefix('admin')
         );
 
         Route::post(
+            '/social/orders/{order}/cancel-manual',
+            [AdminSocialOrderController::class, 'cancelManually']
+        );
+
+        Route::post(
             '/social/orders/{order}/cancel-no-refund',
             [AdminSocialOrderController::class, 'cancelWithoutRefund']
         );

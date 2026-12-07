@@ -915,6 +915,14 @@ export const adminService = {
     )
   },
 
+  async cancelSocialOrderManually(id, reason) {
+    return adminRequest(() => apiClient.post(
+      `/admin/social/orders/${id}/cancel-manual`,
+      { reason, confirmation: 'CONFIRM_MANUAL_REFUND' },
+      authOptions(),
+    ))
+  },
+
   async cancelSocialOrderWithoutRefund(id, reason) {
     return adminRequest(() => apiClient.post(
       `/admin/social/orders/${id}/cancel-no-refund`,

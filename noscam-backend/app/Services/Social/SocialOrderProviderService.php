@@ -522,6 +522,16 @@ class SocialOrderProviderService
                                     $order->id
                                 );
 
+                        if (
+                            !in_array($locked->status, [
+                                'processing',
+                                'in_progress',
+                            ], true) ||
+                            $locked->admin_no_refund
+                        ) {
+                            return $locked;
+                        }
+
                         $locked
                             ->provider_response =
                             $response;

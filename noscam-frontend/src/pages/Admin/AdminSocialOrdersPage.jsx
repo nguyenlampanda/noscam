@@ -709,6 +709,54 @@ export default function AdminSocialOrdersPage() {
     }
   }
 
+
+  async function cancelManually(item) {
+    if (busyId !== null) return
+
+    const remaining = Math.max(
+      0,
+      Number(item.sell_amount || 0) -
+      Number(item.refunded_amount || 0)
+    )
+
+    const reason = window.prompt(
+      `Nhập lý do hủy và hoàn tiền đơn ${item.code}:`
+    )?.trim()
+
+    if (!reason) return
+
+    if (reason.length < 10 || reason.length > 2000) {
+      window.alert('Lý do phải từ 10 đến 2000 ký tự.')
+      return
+    }
+
+    if (!window.confirm(
+      `Hủy đơn ${item.code} và hoàn ${money(remaining)} vào ví khách? ` +
+      'Không gọi API nhà cung cấp. Nhà cung cấp có thể vẫn chạy đơn và tính phí.'
+    )) return
+
+    setBusyId(item.id)
+
+    try {
+      await adminService.cancelSocialOrderManually(
+        item.id,
+        reason
+      )
+
+      await load()
+      await loadAuditCount()
+    } catch (err) {
+      window.alert(
+        err?.response?.data?.message ||
+        err?.data?.message ||
+        err?.message ||
+        'Không thể hủy hoàn thủ công.'
+      )
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function confirmCancel() {
     if (!cancelOrder?.id) return
 
@@ -1144,6 +1192,39 @@ export default function AdminSocialOrdersPage() {
     >
       Hủy &amp; hoàn tiền
     </button>
+
+    {['pending', 'processing', 'in_progress'].includes(
+      String(item.status || '').toLowerCase()
+    ) && !item.admin_no_refund && (
+      <>
+        {Number(item.sell_amount || 0) >
+          Number(item.refunded_amount || 0) && (
+          <button
+            type="button"
+            disabled={busyId !== null}
+            onClick={() => cancelManually(item)}
+            className="flex-1 rounded-xl border border-red-300 bg-red-600 px-4 py-2.5 text-xs font-black text-white hover:bg-red-700 disabled:opacity-50 sm:flex-none"
+          >
+            Hủy &amp; hoàn tiền thủ công
+          </button>
+        )}
+
+        <button
+          type="button"
+          disabled={busyId !== null}
+          onClick={() => {
+            setNoRefundReason('')
+            setNoRefundConfirm(false)
+            setNoRefundError('')
+            setNoRefundOrder(item)
+          }}
+          className="flex-1 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-black text-amber-800 hover:bg-amber-100 disabled:opacity-50 sm:flex-none"
+        >
+          Hủy không hoàn tiền
+        </button>
+      </>
+    )}
+
   </>
 )}
 </div>

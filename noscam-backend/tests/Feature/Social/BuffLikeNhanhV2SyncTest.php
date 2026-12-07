@@ -251,4 +251,42 @@ class BuffLikeNhanhV2SyncTest extends TestCase
         $this->assertRefund($order, 4000, 1);
     }
 
+
+    public function test_stale_provider_response_cannot_reopen_refunded_order(): void
+    {
+        $order = $this->makeOrder();
+
+        Http::preventStrayRequests();
+
+        Http::fake(function () use ($order) {
+            DB::transaction(function () use ($order) {
+                $locked = SocialOrder::query()
+                    ->lockForUpdate()
+                    ->findOrFail($order->id);
+
+                $locked->status = 'cancelled';
+                $locked->save();
+
+                app(\App\Services\Social\SocialOrderService::class)
+                    ->refund($locked);
+            });
+
+            return Http::response([
+                'status' => 'In progress',
+                'start_count' => 0,
+                'remains' => 70,
+                'currency' => 'VND',
+            ]);
+        });
+
+        $result = app(SocialOrderProviderService::class)
+            ->sync($order);
+
+        $this->assertSame('cancelled', $result->status);
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertRefund($order, 10000, 1);
+
+        Http::assertSentCount(1);
+    }
+
 }
