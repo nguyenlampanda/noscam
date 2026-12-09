@@ -1,3 +1,4 @@
+import CustomerNotificationBell from '../customer-care/CustomerNotificationBell'
 import { showAuthSuccess } from './AuthSuccessPopup'
 import {
   useCallback,
@@ -341,6 +342,11 @@ function Header() {
           </nav>
 
           <div className="hidden items-center gap-2 lg:flex">
+
+            {user?.id && (
+              <CustomerNotificationBell userId={user.id} />
+            )}
+
             {!user ? (
               <>
                 <Link
@@ -520,6 +526,13 @@ function Header() {
               NoScam<span className="text-blue-600">.vn</span>
             </Link>
 
+            <div className="flex items-center gap-1">
+              {user?.id && (
+                <CustomerNotificationBell
+                  userId={user.id}
+                  mobile
+                />
+              )}
             {user ? (
               <button
                 type="button"
@@ -545,6 +558,7 @@ function Header() {
                 Đăng nhập
               </Link>
             )}
+            </div>
           </div>
         </div>
 

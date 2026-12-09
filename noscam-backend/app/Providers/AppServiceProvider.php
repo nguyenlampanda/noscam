@@ -22,6 +22,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+
+        // NOSCAM_CUSTOMER_CARE_V1
+        \App\Models\SocialOrder::observe(
+            \App\Observers\CustomerSocialOrderObserver::class
+        );
+
+        \App\Models\WalletTransaction::observe(
+            \App\Observers\CustomerWalletTransactionObserver::class
+        );
+
         RateLimiter::for(
             'public-search',
             function (Request $request) {

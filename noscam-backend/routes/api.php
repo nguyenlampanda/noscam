@@ -1405,3 +1405,35 @@ Route::get('/admin/control-center/search-console', [
     'moderator',
     'throttle:admin-api',
 ]);
+
+
+// NOSCAM_CUSTOMER_CARE_API_V1
+Route::middleware([
+    'auth:sanctum',
+    'throttle:customer-api',
+])->group(function () {
+    Route::get('/customer-care/notifications', [
+        \App\Http\Controllers\Api\CustomerCareController::class,
+        'index',
+    ]);
+
+    Route::get('/customer-care/unread-count', [
+        \App\Http\Controllers\Api\CustomerCareController::class,
+        'unreadCount',
+    ]);
+
+    Route::post('/customer-care/notifications/read-all', [
+        \App\Http\Controllers\Api\CustomerCareController::class,
+        'markAllRead',
+    ]);
+
+    Route::post('/customer-care/notifications/{id}/read', [
+        \App\Http\Controllers\Api\CustomerCareController::class,
+        'markRead',
+    ])->whereNumber('id');
+
+    Route::get('/social/orders/{order}/timeline', [
+        \App\Http\Controllers\Api\CustomerCareController::class,
+        'orderTimeline',
+    ])->whereNumber('order');
+});

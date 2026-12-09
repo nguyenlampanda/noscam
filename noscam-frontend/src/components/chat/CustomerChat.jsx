@@ -24,6 +24,39 @@ export default function CustomerChat() {
   const loggedIn = Boolean(getCustomerToken())
 
   useEffect(() => {
+    const openSupport = (event) => {
+      if (!getCustomerToken()) return
+
+      const code = String(event.detail?.orderCode || '')
+
+      if (/^NS-[A-Za-z0-9-]{1,40}$/.test(code)) {
+        setBody(previous => {
+          const prefix = `Xin hỗ trợ đơn hàng ${code}.`
+
+          if (previous.includes(prefix)) return previous
+
+          return previous.trim()
+            ? `${prefix}\n${previous}`
+            : `${prefix} `
+        })
+      }
+
+      setOpen(true)
+    }
+
+    window.addEventListener(
+      'noscam-open-customer-chat',
+      openSupport,
+    )
+
+    return () => window.removeEventListener(
+      'noscam-open-customer-chat',
+      openSupport,
+    )
+  }, [])
+
+
+  useEffect(() => {
     if (!loggedIn) {
       setUnread(0)
       return

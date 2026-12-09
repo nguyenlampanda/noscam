@@ -1,3 +1,6 @@
+import { useLocation as useCareLocation } from 'react-router-dom'
+import { useRef as useCareRef } from 'react'
+import CustomerOrderTimeline from '../components/customer-care/CustomerOrderTimeline'
 import { useNavigate as useReorderNavigate } from 'react-router-dom'
 import { draftFromOrder } from '../utils/customerOrderDraft.mjs'
 import { customerOrderProgress, customerProgressLabel } from '../utils/customerOrderProgress.mjs'
@@ -228,6 +231,11 @@ export default function MyOrdersPage() {
 }
 
 function SocialOrderHistory() {
+
+  const careLocation = useCareLocation()
+  const careOpenedRef = useCareRef(null)
+
+
   // NOSCAM_CUSTOMER_REORDER_V2
   const reorderNavigate = useReorderNavigate()
 
@@ -570,6 +578,60 @@ async function handleCancelOrder(item) {
   useEffect(() => {
     setCurrentPage(1)
   }, [status, search, platformFilter])
+
+
+  // NOSCAM_CARE_ORDER_DEEP_LINK
+  useEffect(() => {
+    const requested = new URLSearchParams(
+      careLocation.search
+    ).get('order')
+
+    if (!requested || !/^[1-9]\d*$/.test(requested)) {
+      return
+    }
+
+    const key = `${careLocation.key}:${requested}`
+
+    if (careOpenedRef.current === key) return
+
+    const order = orders.find(
+      item => String(item.id) === requested
+    )
+
+    if (!order) return
+
+    setStatus('all')
+    setPlatformFilter('all')
+    setSearch(String(order.code || ''))
+    setCurrentPage(1)
+
+    const timer = window.setTimeout(() => {
+      const detail = document.querySelector(
+        `details[data-customer-order-id="${requested}"]`
+      )
+
+      if (!detail) return
+
+      detail.open = true
+
+      detail.scrollIntoView({
+        block: 'center',
+        behavior: 'auto',
+      })
+
+      careOpenedRef.current = key
+    }, 150)
+
+    return () => window.clearTimeout(timer)
+  }, [
+    careLocation.key,
+    careLocation.search,
+    orders,
+    status,
+    search,
+    platformFilter,
+    safePage,
+  ])
 
   function goToPage(page) {
     const nextPage = Math.max(1, Math.min(page, totalPages))
@@ -982,7 +1044,10 @@ async function handleCancelOrder(item) {
                     }}
                     className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm has-[details[open]]:border-blue-400 has-[details[open]]:ring-2 has-[details[open]]:ring-blue-100 has-[details[open]]:shadow-lg has-[details[open]]:shadow-blue-100/60"
                   >
-                    <details className="group/order">
+                    <details
+                      className="group/order"
+                      data-customer-order-id={item.id}
+                    >
                       <summary className="flex cursor-pointer list-none items-center gap-2.5 p-3 transition-colors hover:bg-blue-50/40 group-open/order:bg-blue-50 [&::-webkit-details-marker]:hidden">
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100">
                           <PlatformIcon platform={item.service?.platform || 'other'} className="h-5 w-5" />
@@ -1171,6 +1236,25 @@ async function handleCancelOrder(item) {
                           </p>
                         </div>
                       )}
+
+                      <CustomerOrderTimeline
+                        key={item.id}
+                        orderId={item.id}
+                      />
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          window.dispatchEvent(
+                            new CustomEvent('noscam-open-customer-chat', {
+                              detail: { orderCode: item.code },
+                            }),
+                          )
+                        }}
+                        className="mt-4 min-h-11 w-full rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-50 sm:w-auto"
+                      >
+                        Hỗ trợ đơn hàng
+                      </button>
 
                       {orderError && (
                         <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3">

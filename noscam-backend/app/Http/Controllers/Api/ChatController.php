@@ -234,6 +234,27 @@ class ChatController extends Controller
             $message->image_path = $imagePath;
             $message->save();
 
+            // NOSCAM_CARE_FAILURE_ISOLATION
+            try {
+                \Illuminate\Support\Facades\DB::transaction(fn () =>
+                    app(
+                        \App\Services\CustomerCare\CustomerCareEventService::class
+                    )->record(
+                        (int) $conversation->customer_id,
+                        'support-reply:'.$message->id,
+                        'support_reply_received',
+                        'Bạn có phản hồi hỗ trợ mới',
+                        'Bộ phận hỗ trợ đã gửi tin nhắn cho bạn.',
+                        'chat_message',
+                        (int) $message->id,
+                        true
+                    )
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
+
+
             $conversation->last_message_at = now();
             $conversation->save();
 

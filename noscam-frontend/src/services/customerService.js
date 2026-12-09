@@ -26,10 +26,15 @@ function authOptions() {
 }
 
 async function customerRequest(callback) {
+  const requestToken = getCustomerToken()
+
   try {
     return await callback()
   } catch (error) {
-    if (error?.status === 401) {
+    if (
+      error?.status === 401 &&
+      requestToken === getCustomerToken()
+    ) {
       removeCustomerToken()
     }
 
@@ -38,6 +43,55 @@ async function customerRequest(callback) {
 }
 
 const customerService = {
+
+  async careNotifications(page = 1, signal) {
+    return customerRequest(() =>
+      apiClient.get(
+        `/customer-care/notifications?page=${encodeURIComponent(page)}`,
+        { ...authOptions(), signal },
+      ),
+    )
+  },
+
+  async careUnreadCount(signal) {
+    return customerRequest(() =>
+      apiClient.get(
+        '/customer-care/unread-count',
+        { ...authOptions(), signal },
+      ),
+    )
+  },
+
+  async careMarkRead(id) {
+    return customerRequest(() =>
+      apiClient.post(
+        `/customer-care/notifications/${encodeURIComponent(id)}/read`,
+        {},
+        authOptions(),
+      ),
+    )
+  },
+
+  async careMarkAllRead() {
+    return customerRequest(() =>
+      apiClient.post(
+        '/customer-care/notifications/read-all',
+        {},
+        authOptions(),
+      ),
+    )
+  },
+
+  async careOrderTimeline(id, page = 1, signal) {
+    return customerRequest(() =>
+      apiClient.get(
+        `/social/orders/${encodeURIComponent(id)}/timeline?page=${encodeURIComponent(page)}`,
+        { ...authOptions(), signal },
+      ),
+    )
+  },
+
+
 
   async cancelSocialOrder(orderId) {
     return customerRequest(() =>

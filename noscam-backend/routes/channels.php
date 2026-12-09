@@ -22,3 +22,8 @@ Broadcast::channel('chat.{conversationId}', function ($user, $conversationId) {
     return $user->role === 'user'
         && (int) $conversation->customer_id === (int) $user->id;
 }, ['guards' => ['sanctum']]);
+
+
+Broadcast::channel('customer-care.{id}', function ($user, $id) {
+    return (int) $user->id === (int) $id;
+}, ['guards' => ['sanctum']]);
