@@ -43,6 +43,11 @@ Schedule::command('exchange:process-expired --limit=50')
 |--------------------------------------------------------------------------
 */
 
+Schedule::command('social:sync-provider-catalogs')
+    ->cron('2,17,32,47 * * * *')
+    ->withoutOverlapping(15)
+    ->runInBackground();
+
 Schedule::command('social:sync-mapped-prices')
     ->everyFiveMinutes()
     ->withoutOverlapping(10)
