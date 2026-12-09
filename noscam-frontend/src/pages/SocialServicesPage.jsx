@@ -1,3 +1,11 @@
+import {
+  saveOrderDraft,
+  readOrderDraft,
+  clearOrderDraft,
+} from '../utils/customerOrderDraft.mjs'
+import CustomerServiceTools from '../components/social/CustomerServiceTools'
+import { filterCustomerServices } from '../utils/customerServiceFilters.mjs'
+import { validateCustomerTarget } from '../utils/customerTargetValidation.mjs'
 import CustomServiceOrderForm from '../components/social/CustomServiceOrderForm'
 import { readServiceFilters } from '../seo/serviceLinks.mjs'
 import { useLocation } from 'react-router-dom'
@@ -544,6 +552,28 @@ export default function SocialServicesPage() {
       category,
     ])
 
+  // NOSCAM_CUSTOMER_SERVICE_TOOLS_V2
+  const [serviceSearch, setServiceSearch] = useState('')
+  const [serviceSort, setServiceSort] = useState('default')
+  const [serviceBudget, setServiceBudget] = useState('')
+  const [compareIds, setCompareIds] = useState([])
+
+  useEffect(() => {
+    setServiceSearch('')
+    setServiceSort('default')
+    setServiceBudget('')
+    setCompareIds([])
+  }, [platform, category])
+
+  const visibleCategoryServices = useMemo(
+    () => filterCustomerServices(categoryServices, {
+      search: serviceSearch,
+      sort: serviceSort,
+      budget: serviceBudget,
+    }),
+    [categoryServices, serviceSearch, serviceSort, serviceBudget]
+  )
+
   const selected = useMemo(
     () =>
       services.find(
@@ -553,6 +583,86 @@ export default function SocialServicesPage() {
       ),
     [services, selectedId],
   )
+
+  // NOSCAM_CUSTOMER_DRAFT_V2
+  const draftUserId = isLoggedIn ? depositUser?.id : null
+  const [draftNotice, setDraftNotice] = useState('')
+  const [availableDraft, setAvailableDraft] = useState(null)
+
+  useEffect(() => {
+    setAvailableDraft(
+      draftUserId ? readOrderDraft(draftUserId) : null
+    )
+    setDraftNotice('')
+  }, [draftUserId])
+
+  function persistCurrentDraft() {
+    if (!draftUserId || !selected) return
+
+    const saved = saveOrderDraft(draftUserId, {
+      serviceId: selected.id,
+      platform,
+      category,
+      target,
+      quantity,
+      comments,
+      reaction,
+    })
+
+    setDraftNotice(saved
+      ? 'Đã lưu đơn nháp trong phiên trình duyệt.'
+      : 'Không thể lưu đơn nháp trên trình duyệt này.'
+    )
+
+    if (saved) {
+      setAvailableDraft(readOrderDraft(draftUserId))
+    }
+  }
+
+  // NOSCAM_RESTORE_URL_GUARD_V1
+  function restoreCurrentDraft() {
+    if (
+      submitting ||
+      orderSubmittingRef.current ||
+      confirmOpen ||
+      depositQrOpen
+    ) return
+
+    const draft = readOrderDraft(draftUserId)
+
+    if (!draft) {
+      setAvailableDraft(null)
+      setDraftNotice('Không còn đơn nháp khả dụng.')
+      return
+    }
+
+    const service = services.find(
+      item => String(item.id) === draft.serviceId
+    )
+
+    if (!service) {
+      setDraftNotice('Dịch vụ đã lưu hiện không còn khả dụng.')
+      return
+    }
+
+    appliedUrlFiltersRef.current =
+      readServiceFilters(location.search)
+
+    setPlatform(service.platform)
+    setCategory(service.category)
+    setSelectedId(String(service.id))
+    setServiceOpen(false)
+    setCategoryOpen(false)
+    setTarget(draft.target)
+    setQuantity(draft.quantity)
+    setComments(draft.comments)
+    setReaction(draft.reaction)
+    setError('')
+    setInvalidFields([])
+    setDraftNotice(
+      'Đã khôi phục. Vui lòng kiểm tra giá và số lượng hiện tại.'
+    )
+  }
 
   const requiresComments =
     String(selected?.category || '')
@@ -950,6 +1060,14 @@ export default function SocialServicesPage() {
     return 'lượt'
   }
 
+
+  // NOSCAM_CUSTOMER_TARGET_VALIDATION_V2
+  const targetValidation = validateCustomerTarget(
+    target,
+    platform,
+    category,
+  )
+
   function prepareOrder(event) {
     if (platform === 'sms' || platform === 'news') {
       event.preventDefault()
@@ -969,7 +1087,7 @@ export default function SocialServicesPage() {
     if (!selected) invalid.push('service')
     if (
       !target.trim() ||
-      !/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(target.trim())
+      !targetValidation.valid
     ) invalid.push('target')
     if (requiresComments && commentLines.length === 0) {
       invalid.push('comments')
@@ -1042,10 +1160,10 @@ export default function SocialServicesPage() {
     }
 
     if (
-      !/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(target.trim())
+      !targetValidation.valid
     ) {
       highlightInvalid(['target'])
-      setError('Link không hợp lệ. Vui lòng nhập đường dẫn đầy đủ.')
+      setError(targetValidation.message)
       return
     }
 
@@ -1110,6 +1228,82 @@ export default function SocialServicesPage() {
     location.search,
     platform,
     category,
+    submitting,
+    confirmOpen,
+    depositQrOpen,
+  ])
+
+
+  // NOSCAM_CUSTOMER_REORDER_RESTORE_V2
+  const consumedReorderRef = useRef(null)
+
+  useEffect(() => {
+    const draft = location.state?.customerReorderDraft
+
+    if (!draft || loading || !draftUserId) return
+
+    if (
+      submitting ||
+      orderSubmittingRef.current ||
+      confirmOpen ||
+      depositQrOpen
+    ) return
+
+    if (consumedReorderRef.current === location.key) return
+
+    consumedReorderRef.current = location.key
+
+    const service = services.find(
+      item => String(item.id) === String(draft.serviceId)
+    )
+
+    if (!service) {
+      setDraftNotice(
+        'Dịch vụ của đơn cũ hiện không còn khả dụng.'
+      )
+      setError(
+        'Vui lòng chọn một dịch vụ khác để tiếp tục.'
+      )
+    } else {
+      appliedUrlFiltersRef.current =
+        readServiceFilters(location.search)
+
+      setPlatform(service.platform)
+      setCategory(service.category)
+      setSelectedId(String(service.id))
+      setServiceOpen(false)
+      setCategoryOpen(false)
+      setTarget(String(draft.target || ''))
+      setQuantity(String(draft.quantity || ''))
+      setComments(String(draft.comments || ''))
+      setReaction(draft.reaction || 'LIKE')
+      setError('')
+      setInvalidFields([])
+      setDraftNotice(
+        'Đã điền thông tin đơn cũ. Vui lòng kiểm tra giá, số lượng và xác nhận lại.'
+      )
+    }
+
+    const nextState = { ...location.state }
+    delete nextState.customerReorderDraft
+
+    navigate(
+      location.pathname + location.search + location.hash,
+      {
+        replace: true,
+        state: nextState,
+      }
+    )
+  }, [
+    location.key,
+    location.state,
+    location.pathname,
+    location.search,
+    location.hash,
+    loading,
+    draftUserId,
+    services,
+    navigate,
     submitting,
     confirmOpen,
     depositQrOpen,
@@ -1185,6 +1379,10 @@ export default function SocialServicesPage() {
       } catch {
         // Không suy đoán số dư nếu API ví lỗi.
       }
+
+      clearOrderDraft(draftUserId)
+      setAvailableDraft(null)
+      setDraftNotice('')
 
       setOrderResult({
         type: 'success',
@@ -1694,6 +1892,53 @@ export default function SocialServicesPage() {
                 
                 <div className="relative z-20">
                   {/* NOSCAM_VISIBLE_SERVICE_CARDS_V2 */}
+                  {draftUserId && (availableDraft || draftNotice) && (
+                    <div className="mb-3 rounded-xl border border-blue-100 bg-blue-50 p-3">
+                      {availableDraft && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            disabled={loading || submitting}
+                            onClick={restoreCurrentDraft}
+                            className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+                          >
+                            Khôi phục đơn nháp
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              clearOrderDraft(draftUserId)
+                              setAvailableDraft(null)
+                              setDraftNotice('Đã xóa đơn nháp.')
+                            }}
+                            className="text-xs font-bold text-slate-500"
+                          >
+                            Xóa đơn nháp
+                          </button>
+                        </div>
+                      )}
+                      {draftNotice && (
+                        <p role="status" className="mt-2 text-xs text-blue-800">
+                          {draftNotice}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {category && categoryServices.length > 0 && (
+                    <CustomerServiceTools
+                      search={serviceSearch}
+                      setSearch={setServiceSearch}
+                      sort={serviceSort}
+                      setSort={setServiceSort}
+                      budget={serviceBudget}
+                      setBudget={setServiceBudget}
+                      services={categoryServices}
+                      compareIds={compareIds}
+                      setCompareIds={setCompareIds}
+                      onSelect={changeService}
+                    />
+                  )}
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <label className="text-sm font-black text-slate-700">
                       3. Dịch vụ
@@ -1701,7 +1946,7 @@ export default function SocialServicesPage() {
 
                     {category && (
                       <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                        {categoryServices.length} dịch vụ khả dụng
+                        {visibleCategoryServices.length}/{categoryServices.length} dịch vụ
                       </span>
                     )}
                   </div>
@@ -1719,10 +1964,15 @@ export default function SocialServicesPage() {
                       <p className="px-1 pb-1 text-xs font-medium text-slate-500">
                         Chọn một dịch vụ để tiếp tục đặt hàng.
                       </p>
+                      {visibleCategoryServices.length === 0 && (
+                        <div className="rounded-xl bg-white p-4 text-center text-sm text-slate-500">
+                          Không tìm thấy dịch vụ phù hợp. Hãy thử thay đổi bộ lọc.
+                        </div>
+                      )}
                       <ScrollableList
-                        key={JSON.stringify(categoryServices.map(item => item.id))}
+                        key={JSON.stringify(visibleCategoryServices.map(item => item.id))}
                       >
-                        {categoryServices.map(
+                        {visibleCategoryServices.map(
                               (item) => {
                                 const active =
                                   String(
@@ -1824,7 +2074,7 @@ export default function SocialServicesPage() {
                                       </div>
 
                                       <div className="text-[10px] font-bold text-slate-400">
-                                        / {getServiceUnit(selected)}
+                                        / {getServiceUnit(item)}
                                       </div>
 
                                       {active && (
@@ -1866,8 +2116,32 @@ export default function SocialServicesPage() {
                           )
                         }
                         placeholder="Nhập đường dẫn https://..."
+                        aria-describedby="customer-target-feedback"
+
                         className={`w-full rounded-2xl border px-4 py-4 outline-none transition ${invalidFields.includes("target") ? 'border-red-500 bg-red-50 ring-2 ring-red-200' : 'border-slate-200 focus:border-blue-500'}`}
                       />
+                      {target.trim() && (
+                        <div
+                          id="customer-target-feedback"
+                          aria-live="polite"
+                          className={`mt-2 rounded-lg px-3 py-2 text-xs font-semibold ${
+                            !targetValidation.valid
+                              ? 'bg-red-50 text-red-700'
+                              : targetValidation.warning
+                                ? 'bg-amber-50 text-amber-700'
+                                : 'bg-emerald-50 text-emerald-700'
+                          }`}
+                        >
+                          {targetValidation.message}
+                          {targetValidation.valid &&
+                            !targetValidation.warning && (
+                            <span className="mt-1 block font-normal">
+                              Chưa xác minh tài khoản hoặc nội dung có công khai hay không.
+                            </span>
+                          )}
+                        </div>
+                      )}
+
                         {invalidFields.includes('target') && (
                           <p className="mt-2 text-sm font-semibold text-red-600">
                             {!target.trim()
@@ -2061,6 +2335,18 @@ export default function SocialServicesPage() {
                         )}
                     </div>
 
+
+                    {draftUserId && (
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={persistCurrentDraft}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                      >
+                        Lưu đơn nháp
+                      </button>
+                    )}
+
                     {insufficient && (
                       <div className="rounded-2xl border border-red-100 bg-red-50 p-5">
                         <div className="font-black text-red-600">
@@ -2082,8 +2368,14 @@ export default function SocialServicesPage() {
                           onClick={() => setDepositQrOpen(true)}
                           className="mt-3 inline-flex rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white"
                         >
-                          Nạp tiền
+                          Nạp {money(depositAmount)}
                         </button>
+                        {missingAmount < 10000 && (
+                          <p className="mt-2 text-xs text-red-500">
+                            Mức nạp tối thiểu là 10.000 đ.
+                            Số tiền dư sau khi đặt đơn vẫn được giữ trong ví.
+                          </p>
+                        )}
                       </div>
                     )}
 
@@ -2101,7 +2393,7 @@ export default function SocialServicesPage() {
                         className="flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-4 font-black text-white"
                       >
                         Nạp thêm{' '}
-                        {money(missingAmount)}
+                        {money(depositAmount)}
                       </button>
                     ) : (
                       <button

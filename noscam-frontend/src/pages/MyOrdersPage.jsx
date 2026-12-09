@@ -1,3 +1,6 @@
+import { useNavigate as useReorderNavigate } from 'react-router-dom'
+import { draftFromOrder } from '../utils/customerOrderDraft.mjs'
+import { customerOrderProgress, customerProgressLabel } from '../utils/customerOrderProgress.mjs'
 import CustomOrderHistory from '../components/social/CustomOrderHistory'
 import {
   useEffect,
@@ -152,94 +155,37 @@ function getStatus(order) {
 
 // NOSCAM_CUSTOMER_ORDER_ERROR_V1
 function customerOrderError(order) {
-  const raw = String(order?.provider_error || '')
-    .normalize('NFC')
-    .trim()
-    .toLowerCase()
+  const code = order?.customer_error_code
 
-  if (!raw) return null
-
-  if (['url không hợp lệ', 'link không hợp lệ',
-       'invalid url', 'invalid link',
-       'liên kết không hợp lệ'].some(value =>
-         raw === value || raw === value + '.'
-       )) {
+  if (code === 'invalid_target') {
     return {
       title: 'Liên kết không hợp lệ',
-      message: 'Vui lòng kiểm tra lại liên kết đã nhập.'
+      message: 'Vui lòng kiểm tra lại liên kết đã nhập.',
     }
   }
 
-  if (['cancelled', 'canceled', 'failed'].includes(order.status)) {
+  if (code === 'order_failed') {
     return {
       title: 'Đơn hàng không thực hiện được',
-      message: 'Vui lòng liên hệ hỗ trợ nếu cần thêm thông tin.'
+      message: 'Vui lòng liên hệ hỗ trợ nếu cần thêm thông tin.',
     }
   }
 
-  return {
-    title: 'Đơn hàng cần kiểm tra',
-    message: 'Hệ thống đang kiểm tra kết quả xử lý đơn hàng.'
+  if (code === 'order_review') {
+    return {
+      title: 'Đơn hàng cần kiểm tra',
+      message: 'Hệ thống đang kiểm tra kết quả xử lý đơn hàng.',
+    }
   }
+
+  return null
 }
 
+// NOSCAM_CUSTOMER_PROGRESS_V2
 function progressOf(order) {
-  if (
-    order.status ===
-    'completed'
-  ) {
-    return 100
-  }
-
-  if (
-    order.status ===
-      'cancelled' ||
-    order.status ===
-      'failed'
-  ) {
-    return 0
-  }
-
-  const quantity =
-    Number(order.quantity) || 0
-
-  const remains =
-    Number(order.remains)
-
-  if (
-    quantity > 0 &&
-    Number.isFinite(remains) &&
-    remains >= 0
-  ) {
-    return Math.max(
-      0,
-      Math.min(
-        100,
-        Math.round(
-          ((quantity - remains) /
-            quantity) *
-            100,
-        ),
-      ),
-    )
-  }
-
-  if (
-    order.status ===
-    'in_progress'
-  ) {
-    return 50
-  }
-
-  if (
-    order.status ===
-    'processing'
-  ) {
-    return 20
-  }
-
-  return 0
+  return customerOrderProgress(order)
 }
+
 
 export default function MyOrdersPage() {
   const [orderGroup, setOrderGroup] = useState('social')
@@ -282,6 +228,19 @@ export default function MyOrdersPage() {
 }
 
 function SocialOrderHistory() {
+  // NOSCAM_CUSTOMER_REORDER_V2
+  const reorderNavigate = useReorderNavigate()
+
+  function reorderCustomerOrder(item) {
+    const draft = draftFromOrder(item)
+
+    if (!draft) return
+
+    reorderNavigate('/social-services', {
+      state: { customerReorderDraft: draft },
+    })
+  }
+
   // NOSCAM_ORDER_PLATFORM_COMMENT_V1
   const [platformFilter, setPlatformFilter] = useState('all')
   const [filtersOpen, setFiltersOpen] = useState(false)
@@ -479,60 +438,16 @@ async function handleCancelOrder(item) {
   }
 
   const getOrderComments = (item) => {
-    // NOSCAM_COMMENT_DEMO_V1 - Chỉ dùng để thử giao diện.
-    if (String(item?.code || '').trim() === 'NS-000002') {
-      return [
-        ...Array.from(
-          { length: 20 },
-          (_, index) =>
-            `Bình luận mẫu số ${index + 1}: Đây là nội dung bình luận để kiểm tra chức năng cuộn trong popup NoScam.vn.`
-        ),
-      ]
-    }
+    const value = item?.order_options?.comments
 
-    const paths = [
-      item?.comments,
-      item?.comment_lines,
-      item?.custom_comments,
-      item?.comments_text,
-      item?.comment_text,
-      item?.comment_content,
-      item?.options?.comments,
-      item?.parameters?.comments,
-      item?.provider_data?.comments,
-      item?.provider_response?.comments,
-      item?.provider_response?.data?.comments,
-      item?.provider_response?.payload?.comments,
-      item?.provider_response?.request?.comments,
-      item?.provider_response?.data?.comment,
-    ]
+    if (typeof value !== 'string') return []
 
-    const parse = (value) => {
-      if (Array.isArray(value)) {
-        return value.flatMap(parse)
-      }
-
-      if (typeof value === 'string') {
-        return value
-          .split(/\\r?\\n/)
-          .map((line) => line.trim())
-          .filter(Boolean)
-      }
-
-      if (value && typeof value === 'object') {
-        return parse(value.text ?? value.content ?? value.comment)
-      }
-
-      return []
-    }
-
-    for (const value of paths) {
-      const lines = parse(value)
-      if (lines.length) return lines
-    }
-
-    return []
+    return value
+      .split(/\r?\n/)
+      .map(line => line.trim())
+      .filter(Boolean)
   }
+
 
   const filteredOrders =
     useMemo(() => {
@@ -1075,7 +990,7 @@ async function handleCancelOrder(item) {
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-black text-slate-950">{item.code}</div>
                           <div className="truncate text-xs text-slate-500">{item.service?.name || 'Dịch vụ'}</div>
-                          <div className="mt-1 text-[11px] text-slate-400">{number(item.quantity)} lượt · {progress}%</div>
+                          <div className="mt-1 text-[11px] text-slate-400">{number(item.quantity)} lượt · {customerProgressLabel(item)}</div>
                         </div>
                         <div className="shrink-0 text-right">
                           <div className="text-sm font-black text-blue-600">{money(item.sell_amount)}</div>
@@ -1206,7 +1121,7 @@ async function handleCancelOrder(item) {
                           </span>
 
                           <span className="text-xs font-black text-slate-700">
-                            {progress}%
+                            {customerProgressLabel(item)}
                           </span>
                         </div>
 
@@ -1216,7 +1131,7 @@ async function handleCancelOrder(item) {
                               width: 0,
                             }}
                             animate={{
-                              width: `${progress}%`,
+                              width: `${progress ?? 0}%`,
                             }}
                             transition={{
                               duration: 0.6,
@@ -1241,6 +1156,22 @@ async function handleCancelOrder(item) {
                         </div>
                       )}
 
+
+                      {(item.social_service_id || item.service?.id) && (
+                        <div className="mt-4">
+                          <button
+                            type="button"
+                            onClick={() => reorderCustomerOrder(item)}
+                            className="min-h-11 w-full rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-black text-blue-700 transition hover:bg-blue-100 sm:w-auto"
+                          >
+                            Đặt lại đơn này
+                          </button>
+                          <p className="mt-1 text-xs text-slate-500">
+                            Kiểm tra lại thông tin và giá hiện tại trước khi đặt.
+                          </p>
+                        </div>
+                      )}
+
                       {orderError && (
                         <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
                           <div className="text-sm font-black text-red-700">
@@ -1253,17 +1184,10 @@ async function handleCancelOrder(item) {
                       )}
 
                       {['pending', 'processing', 'in_progress'].includes(item.status) && (
-                        <div className="mt-4 flex justify-stretch sm:justify-end">
-                          <button
-                            type="button"
-                            disabled={cancelBusyId !== null}
-                            onClick={() => { setCancelNotice(null); setCancelDialogOrder(item) }}
-                            className="min-h-11 w-full rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-black text-red-600 transition hover:border-red-400 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-                          >
-                            {cancelBusyId === item.id
-                              ? 'Đang gửi yêu cầu...'
-                              : 'Hủy đơn'}
-                          </button>
+                        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                          <p className="text-xs font-medium leading-5 text-slate-600">
+                            Nếu cần hủy đơn hoặc kiểm tra kết quả xử lý, vui lòng liên hệ bộ phận hỗ trợ và cung cấp mã đơn {item.code}.
+                          </p>
                         </div>
                       )}
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\CustomerSocialOrderResource;
 use App\Models\SocialOrder;
 use App\Models\SocialService;
 use App\Services\Social\SocialOrderService;
@@ -25,6 +26,11 @@ class SocialOrderController extends Controller
             ->latest()
             ->paginate(30);
 
+        $orders->through(
+            fn ($order) => (new CustomerSocialOrderResource($order))
+                ->resolve($request)
+        );
+
         return response()->json($orders);
     }
 
@@ -43,7 +49,7 @@ class SocialOrderController extends Controller
         ]);
 
         return response()->json([
-            'data' => $order,
+            'data' => (new CustomerSocialOrderResource($order))->resolve($request),
         ]);
     }
 
@@ -66,11 +72,11 @@ class SocialOrderController extends Controller
                     ? 'Đơn đã được hủy và xử lý hoàn tiền.'
                     : 'Đã gửi yêu cầu hủy tới nhà cung cấp. '
                       .'Vui lòng chờ xác nhận.',
-                'data' => $order,
+                'data' => (new CustomerSocialOrderResource($order))->resolve($request),
             ]);
         } catch (\RuntimeException $e) {
             return response()->json([
-                'message' => $e->getMessage(),
+                'message' => 'Chưa thể hủy đơn. Vui lòng thử lại sau hoặc liên hệ hỗ trợ.',
             ], 409);
         }
     }
@@ -119,24 +125,53 @@ class SocialOrderController extends Controller
                 $data['service_id']
             );
 
-        $order = $orderService->create(
-            user: $request->user(),
-            service: $service,
-            target: $data['target'],
-            quantity: (int) $data['quantity'],
-            idempotencyKey:
-                $data['idempotency_key'],
-            options: array_filter([
-                'reaction' => $data['reaction'] ?? null,
-                'comments' => $data['comments'] ?? null,
-            ], fn ($value) => $value !== null)
-        );
+        // NOSCAM_SAFE_CREATE_ERROR_V1
+        try {
+            $order = $orderService->create(
+                user: $request->user(),
+                service: $service,
+                target: $data['target'],
+                quantity: (int) $data['quantity'],
+                idempotencyKey:
+                    $data['idempotency_key'],
+                options: array_filter([
+                    'reaction' => $data['reaction'] ?? null,
+                    'comments' => $data['comments'] ?? null,
+                ], fn ($value) => $value !== null)
+            );
+        } catch (\RuntimeException $e) {
+            $message = $e->getMessage();
+
+            $allowed = [
+                'Dịch vụ hiện đang tạm ngưng.',
+                'Số lượng không nằm trong giới hạn dịch vụ.',
+                'Vui lòng nhập nội dung bình luận hợp lệ.',
+                'Số dòng bình luận phải bằng số lượng đặt.',
+                'Tùy chọn Reaction không hợp lệ.',
+                'Cảm xúc Facebook không hợp lệ.',
+                'Dịch vụ này không hỗ trợ Comment/Reaction.',
+                'Khóa đặt đơn đã được sử dụng cho nội dung khác.',
+            ];
+
+            if (in_array($message, $allowed, true)) {
+                return response()->json([
+                    'message' => $message,
+                ], 422);
+            }
+
+            report($e);
+
+            return response()->json([
+                'message' => 'Chưa xác định được kết quả đặt đơn. Vui lòng kiểm tra lịch sử đơn hàng hoặc liên hệ hỗ trợ trước khi thử lại.',
+            ], 503);
+        }
+
 
         return response()->json([
             'message' =>
                 'Đặt đơn thành công.',
             'data' =>
-                $order,
+                (new CustomerSocialOrderResource($order))->resolve($request),
         ], 201);
     }
 }
