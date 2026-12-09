@@ -1,3 +1,5 @@
+import CustomerHomepage from '../components/customer-homepage/CustomerHomepage'
+import useCustomerSession from '../components/customer-homepage/useCustomerSession'
 import {
   saveOrderDraft,
   readOrderDraft,
@@ -277,6 +279,17 @@ function supportsChannelReaction(service) {
 }
 
 export default function SocialServicesPage() {
+  const token = useCustomerSession()
+
+  return (
+    <SocialServicesContent
+      key={token || 'guest'}
+      customerSessionToken={token}
+    />
+  )
+}
+
+function SocialServicesContent({ customerSessionToken }) {
   const [customServices, setCustomServices] = useState([])
   const [customLoading, setCustomLoading] = useState(true)
   const [customLoadError, setCustomLoadError] = useState('')
@@ -391,8 +404,7 @@ export default function SocialServicesPage() {
     })
   }
 
-  const isLoggedIn =
-    Boolean(getCustomerToken())
+  const isLoggedIn = Boolean(customerSessionToken)
 
   const [depositUser, setDepositUser] = useState(null)
 
@@ -416,7 +428,7 @@ export default function SocialServicesPage() {
     return () => {
       active = false
     }
-  }, [isLoggedIn])
+  }, [customerSessionToken])
 
   useEffect(() => {
     let active = true
@@ -479,7 +491,7 @@ export default function SocialServicesPage() {
     return () => {
       active = false
     }
-  }, [isLoggedIn])
+  }, [customerSessionToken])
 
   const availablePlatforms =
     useMemo(() => {
@@ -564,6 +576,33 @@ export default function SocialServicesPage() {
       ),
     [services, selectedId],
   )
+
+
+  // NOSCAM_CUSTOMER_RECENT_SERVICE_V1
+  useEffect(() => {
+    if (!customerSessionToken || !selected?.id) return
+
+    const token = customerSessionToken
+    const id = selected.id
+
+    const timer = window.setTimeout(async () => {
+      if (getCustomerToken() !== token) return
+
+      try {
+        await customerService.recordRecentService(id)
+
+        if (getCustomerToken() === token) {
+          window.dispatchEvent(
+            new Event('noscam-customer-preferences-updated')
+          )
+        }
+      } catch {
+        // Optional personalization must not block ordering.
+      }
+    }, 800)
+
+    return () => window.clearTimeout(timer)
+  }, [customerSessionToken, selected?.id])
 
   // NOSCAM_CUSTOMER_DRAFT_V2
   const draftUserId = isLoggedIn ? depositUser?.id : null
@@ -1292,6 +1331,13 @@ export default function SocialServicesPage() {
 
 
   async function confirmOrder() {
+    const requestToken = customerSessionToken
+    const sameOrderAccount = () =>
+      Boolean(requestToken) &&
+      getCustomerToken() === requestToken
+
+    if (!sameOrderAccount()) return
+
     if (
       orderSubmittingRef.current ||
       submitting ||
@@ -1318,6 +1364,8 @@ export default function SocialServicesPage() {
           : {}),
       }
 
+      if (!sameOrderAccount()) return
+
       await customerService.createOrder({
         service_id: selected.id,
         ...orderOptions,
@@ -1332,6 +1380,8 @@ export default function SocialServicesPage() {
             orderOptions,
           ),
       })
+
+      if (!sameOrderAccount()) return
 
       try {
         sessionStorage.removeItem(
@@ -1351,7 +1401,12 @@ export default function SocialServicesPage() {
 
       let updatedBalance = null
       try {
+        if (!sameOrderAccount()) return
+
         const walletResponse = await customerService.wallet()
+
+        if (!sameOrderAccount()) return
+
         const walletValue = readWalletBalance(walletResponse)
         if (walletValue !== null) {
           updatedBalance = walletValue
@@ -1360,6 +1415,8 @@ export default function SocialServicesPage() {
       } catch {
         // Không suy đoán số dư nếu API ví lỗi.
       }
+
+      if (!sameOrderAccount()) return
 
       clearOrderDraft(draftUserId)
       setAvailableDraft(null)
@@ -1370,6 +1427,8 @@ export default function SocialServicesPage() {
         balance: updatedBalance,
       })
     } catch (err) {
+      if (!sameOrderAccount()) return
+
       setConfirmOpen(false)
 
       const message =
@@ -1395,8 +1454,12 @@ export default function SocialServicesPage() {
       }
 
       try {
+        if (!sameOrderAccount()) return
+
         const response =
           await customerService.wallet()
+
+        if (!sameOrderAccount()) return
 
         setBalance(readWalletBalance(response))
       } catch {
@@ -1412,6 +1475,83 @@ export default function SocialServicesPage() {
     <>
       <main className="bg-white min-h-screen px-3 py-3 sm:px-5 sm:py-4">
         <div className="mx-auto max-w-6xl">
+
+
+          {customerSessionToken && (
+            <CustomerHomepage
+              key={customerSessionToken}
+              token={customerSessionToken}
+              services={services}
+              selected={selected}
+              target={target}
+              platform={platform}
+              locked={submitting || confirmOpen || depositQrOpen}
+              onSelectService={(id) => {
+                if (
+                  submitting ||
+                  orderSubmittingRef.current ||
+                  confirmOpen ||
+                  depositQrOpen
+                ) return
+
+                const service = services.find(
+                  item => String(item.id) === String(id)
+                )
+
+                if (!service) return
+
+                if (String(selected?.id) === String(service.id)) {
+                  document.getElementById('tao-don')
+                    ?.scrollIntoView({ block: 'start' })
+                  return
+                }
+
+                if (
+                  (target.trim() || comments.trim() || String(quantity || '').trim()) &&
+                  !window.confirm('Chọn dịch vụ khác sẽ xóa nội dung đơn đang nhập. Tiếp tục?')
+                ) return
+
+                appliedUrlFiltersRef.current =
+                  readServiceFilters(location.search)
+
+                setPlatform(service.platform)
+                setCategory(service.category)
+                setSelectedId(String(service.id))
+                setServiceOpen(false)
+                setCategoryOpen(false)
+                setTarget('')
+                setQuantity('')
+                setComments('')
+                setReaction('LIKE')
+                setError('')
+                setInvalidFields([])
+
+                document.getElementById('tao-don')
+                  ?.scrollIntoView({ block: 'start' })
+              }}
+              onUseLink={(value) => {
+                if (
+                  submitting ||
+                  orderSubmittingRef.current ||
+                  confirmOpen ||
+                  depositQrOpen ||
+                  !selected
+                ) return
+
+                if (
+                  target.trim() &&
+                  target !== value &&
+                  !window.confirm('Thay link đang nhập bằng link đã lưu?')
+                ) return
+
+                setTarget(String(value))
+                setInvalidFields([])
+
+                document.querySelector('[data-order-field="target"]')
+                  ?.scrollIntoView({ block: 'center' })
+              }}
+            />
+          )}
 
   {/* NOSCAM SOCIAL COMPACT HEADER V1 */}
           <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">

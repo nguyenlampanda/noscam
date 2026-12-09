@@ -1455,3 +1455,29 @@ Route::get('/customer/spending-analytics/export', [
     'auth:sanctum',
     'throttle:customer-api',
 ]);
+
+Route::get('/customer/homepage', [
+    \App\Http\Controllers\Api\CustomerHomepageController::class,
+    'index',
+])->middleware([
+    'auth:sanctum',
+    'throttle:customer-api',
+]);
+
+
+Route::prefix('/customer/preferences')
+    ->middleware(['auth:sanctum', 'throttle:customer-api'])
+    ->controller(\App\Http\Controllers\Api\CustomerPreferenceController::class)
+    ->group(function () {
+        Route::get('/', 'index');
+        Route::put('/favorites/{serviceId}', 'favorite')
+            ->whereNumber('serviceId');
+        Route::delete('/favorites/{serviceId}', 'unfavorite')
+            ->whereNumber('serviceId');
+        Route::post('/links', 'saveLink');
+        Route::delete('/links/{linkId}', 'deleteLink')
+            ->whereNumber('linkId');
+        Route::put('/recent/{serviceId}', 'recent')
+            ->whereNumber('serviceId');
+        Route::delete('/recent', 'clearRecent');
+    });

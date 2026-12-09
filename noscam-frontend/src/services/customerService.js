@@ -9,10 +9,20 @@ export function getCustomerToken() {
 
 export function setCustomerToken(token) {
   saveAuthToken(TOKEN_KEY, token)
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new Event('noscam-customer-session-changed')
+    )
+  }
 }
 
 export function removeCustomerToken() {
   clearAuthToken(TOKEN_KEY)
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new Event('noscam-customer-session-changed')
+    )
+  }
 }
 
 function authOptions() {
@@ -43,6 +53,81 @@ async function customerRequest(callback) {
 }
 
 const customerService = {
+
+  async homepage(signal) {
+    return customerRequest(() =>
+      apiClient.get('/customer/homepage', {
+        ...authOptions(), signal,
+      }),
+    )
+  },
+
+  async preferences(signal) {
+    return customerRequest(() =>
+      apiClient.get('/customer/preferences', {
+        ...authOptions(), signal,
+      }),
+    )
+  },
+
+  async favoriteService(id) {
+    return customerRequest(() =>
+      apiClient.put(
+        `/customer/preferences/favorites/${encodeURIComponent(id)}`,
+        {},
+        authOptions(),
+      ),
+    )
+  },
+
+  async unfavoriteService(id) {
+    return customerRequest(() =>
+      apiClient.delete(
+        `/customer/preferences/favorites/${encodeURIComponent(id)}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  async saveCustomerLink(data) {
+    return customerRequest(() =>
+      apiClient.post(
+        '/customer/preferences/links',
+        data,
+        authOptions(),
+      ),
+    )
+  },
+
+  async deleteCustomerLink(id) {
+    return customerRequest(() =>
+      apiClient.delete(
+        `/customer/preferences/links/${encodeURIComponent(id)}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  async recordRecentService(id) {
+    return customerRequest(() =>
+      apiClient.put(
+        `/customer/preferences/recent/${encodeURIComponent(id)}`,
+        {},
+        authOptions(),
+      ),
+    )
+  },
+
+  async clearRecentServices() {
+    return customerRequest(() =>
+      apiClient.delete(
+        '/customer/preferences/recent',
+        authOptions(),
+      ),
+    )
+  },
+
+
   async spendingAnalytics(filters = {}, signal) {
     const query = new URLSearchParams(filters)
 
