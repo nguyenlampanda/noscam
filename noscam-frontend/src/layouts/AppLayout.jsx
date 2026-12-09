@@ -1,3 +1,4 @@
+import PwaStatus from '../pwa/PwaStatus'
 import WebsiteVisitTracker from '../components/WebsiteVisitTracker'
 import { Outlet } from 'react-router-dom'
 
@@ -9,6 +10,7 @@ function AppLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
       <Header />
+      <PwaStatus />
 
       <main className="flex-1">
         <WebsiteVisitTracker />

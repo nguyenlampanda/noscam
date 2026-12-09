@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <title>NoScam.vn - Mất kết nối</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #f8fafc;
+      color: #0f172a;
+      font-family: system-ui, sans-serif;
+    }
+    main {
+      width: 100%;
+      max-width: 420px;
+      padding: 32px;
+      border: 1px solid #e2e8f0;
+      border-radius: 24px;
+      background: white;
+      text-align: center;
+    }
+    img {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+    }
+    h1 { font-size: 23px; }
+    p {
+      font-size: 15px;
+      line-height: 1.7;
+      color: #475569;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      border: 0;
+      border-radius: 12px;
+      background: #0f172a;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <img src="/pwa/icon-192.png" alt="NoScam">
+    <h1>Bạn đang mất kết nối</h1>
+    <p>
+      Vui lòng kiểm tra Wi-Fi hoặc dữ liệu di động
+      để tiếp tục sử dụng NoScam.vn.
+    </p>
+    <p>
+      Nếu vừa gửi đơn hàng hoặc thanh toán,
+      hãy kiểm tra lịch sử giao dịch sau khi
+      kết nối trở lại trước khi thực hiện lại.
+    </p>
+    <button id="retry">Thử kết nối lại</button>
+  </main>
+  <script src="/pwa/offline.js" defer></script>
+</body>
+</html>

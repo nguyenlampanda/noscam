@@ -40,6 +40,8 @@ try {
 
   run(['scripts/check-production-build.mjs'])
 
+  run(['scripts/version-pwa.mjs'])
+
   console.log('AUTOMATIC SEO BUILD SUCCESS')
 } finally {
   rmSync(temporary, {

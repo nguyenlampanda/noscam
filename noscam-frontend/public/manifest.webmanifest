@@ -1,0 +1,40 @@
+{
+  "id": "/",
+  "name": "NoScam.vn",
+  "short_name": "NoScam",
+  "description": "Dịch vụ mạng xã hội NoScam.vn",
+  "lang": "vi",
+  "start_url": "/social-services",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/pwa/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Dịch vụ mạng xã hội",
+      "url": "/social-services"
+    },
+    {
+      "name": "Đơn hàng của tôi",
+      "url": "/my-orders"
+    },
+    {
+      "name": "Ví của tôi",
+      "url": "/wallet"
+    }
+  ]
+}

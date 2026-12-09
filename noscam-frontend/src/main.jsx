@@ -1,3 +1,5 @@
+import './pwa/installPrompt'
+import { registerPwa } from './pwa/registerPwa'
 import WalletDepositSuccessPopup from './components/layout/WalletDepositSuccessPopup'
 import AuthSuccessPopup from './components/layout/AuthSuccessPopup'
 import './styles/noscam-final-ui.css'
@@ -20,3 +22,5 @@ createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </StrictMode>,
 )
+
+registerPwa()
