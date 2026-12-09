@@ -27,6 +27,8 @@ class ChatMessageSent implements ShouldBroadcastNow
             'sender_id' => $chatMessage->sender_id,
             'body' => $chatMessage->body,
             'has_image' => $chatMessage->has_image,
+            'social_order_id' => $chatMessage->social_order_id,
+            'order_attachment' => $chatMessage->order_attachment,
             'created_at' => $chatMessage->created_at?->toISOString(),
         ];
     }

@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import NoScamSelect from '../../components/ui/NoScamSelect'
 import {
@@ -503,6 +504,88 @@ export default function AdminSocialOrdersPage() {
     useState(null)
 
   const [auditOrder, setAuditOrder] = useState(null)
+
+  const chatOrderLocation = useLocation()
+  const chatOrderNavigate = useNavigate()
+  const [chatOrderNotice, setChatOrderNotice] = useState('')
+  const chatOrderRequestRef = useRef(0)
+
+  useEffect(() => {
+    const params = new URLSearchParams(chatOrderLocation.search)
+    const rawId = params.get('chat_order')
+
+    if (rawId === null) return
+
+    const id = Number(rawId)
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      setAuditOrder(null)
+      setChatOrderNotice('Mã đơn hàng không hợp lệ.')
+      return
+    }
+
+    let active = true
+    const requestId = ++chatOrderRequestRef.current
+
+    setAuditOrder(null)
+    setChatOrderNotice('Đang tải đơn hàng từ cuộc trò chuyện...')
+
+    async function openChatOrder() {
+      try {
+        const response = await adminService.getSocialOrders({
+          orderId: id,
+          page: 1,
+        })
+
+        if (!active || requestId !== chatOrderRequestRef.current) return
+
+        const payload = response?.data?.data
+          ? response.data
+          : response
+
+        const rows = Array.isArray(payload?.data)
+          ? payload.data
+          : []
+
+        const order = rows.find(item => Number(item.id) === id)
+
+        if (!order) {
+          setChatOrderNotice('Đơn hàng không còn khả dụng.')
+          return
+        }
+
+        setAuditOrder(order)
+        setChatOrderNotice('')
+      } catch {
+        if (active && requestId === chatOrderRequestRef.current) {
+          setChatOrderNotice('Không tải được chi tiết đơn hàng.')
+        }
+      }
+    }
+
+    openChatOrder()
+
+    return () => {
+      active = false
+    }
+  }, [chatOrderLocation.key, chatOrderLocation.search])
+
+  function closeChatOrder() {
+    chatOrderRequestRef.current += 1
+    setAuditOrder(null)
+    setChatOrderNotice('')
+
+    const params = new URLSearchParams(chatOrderLocation.search)
+
+    if (params.has('chat_order')) {
+      params.delete('chat_order')
+
+      chatOrderNavigate({
+        pathname: chatOrderLocation.pathname,
+        search: params.toString(),
+      }, { replace: true })
+    }
+  }
 
   const [noRefundOrder, setNoRefundOrder] = useState(null)
   const [noRefundReason, setNoRefundReason] = useState('')
@@ -1283,10 +1366,26 @@ export default function AdminSocialOrdersPage() {
         </div>
       </main>
 
+      {chatOrderNotice && (
+        <div
+          role="status"
+          className="fixed bottom-24 left-4 z-[80] max-w-[calc(100vw-32px)] rounded-xl border border-blue-200 bg-white p-3 text-sm text-slate-700 shadow-lg"
+        >
+          {chatOrderNotice}
+          <button
+            type="button"
+            onClick={closeChatOrder}
+            className="ml-3 font-bold text-blue-700"
+          >
+            Đóng
+          </button>
+        </div>
+      )}
+
       {auditOrder && (
         <SocialOrderAuditModal
           order={auditOrder}
-          onClose={() => setAuditOrder(null)}
+          onClose={closeChatOrder}
         />
       )}
 

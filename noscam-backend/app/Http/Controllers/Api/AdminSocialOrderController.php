@@ -24,6 +24,14 @@ class AdminSocialOrderController extends Controller
                 'providerService:id,social_provider_id,provider_service_id,provider_service_name,cost_price_per_1000,priority,is_active',
             ]);
 
+        $filter = $request->validate([
+            'order_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        if (isset($filter['order_id'])) {
+            $query->whereKey((int) $filter['order_id']);
+        }
+
         // NOSCAM_SOCIAL_ORDER_FILTER_V3
         $status = trim((string) $request->input('status', ''));
 

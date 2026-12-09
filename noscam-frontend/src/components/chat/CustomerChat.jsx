@@ -1,3 +1,5 @@
+import ChatOrderCard from './ChatOrderCard'
+import useCustomerSession from '../customer-homepage/useCustomerSession'
 import { ChatDayDivider, ChatTimestamp } from './ChatTimestamp'
 import { startsNewChatDay } from '../../utils/vietnamDateTime'
 import ChatImageLightbox, { ChatImagePicker } from './ChatImageLightbox'
@@ -9,23 +11,59 @@ import { createChatEcho, subscribeToConversation, disconnectChatEcho } from '../
 import customerService, { getCustomerToken } from '../../services/customerService'
 
 export default function CustomerChat() {
+  const token = useCustomerSession()
+
+  return (
+    <CustomerChatSession
+      key={token || 'guest'}
+      sessionToken={token}
+    />
+  )
+}
+
+function CustomerChatSession({ sessionToken }) {
   const [open, setOpen] = useState(false)
   const [unread, setUnread] = useState(0)
   const [messages, setMessages] = useState([])
   const [conversationId, setConversationId] = useState(null)
   const [currentUserId, setCurrentUserId] = useState(null)
   const [body, setBody] = useState('')
+  const [attachedOrder, setAttachedOrder] = useState(null)
+  const sendingRef = useRef(false)
   const [image, setImage] = useState(null)
   const [loading, setLoading] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const bottomRef = useRef(null)
 
-  const loggedIn = Boolean(getCustomerToken())
+  const loggedIn = Boolean(sessionToken)
 
   useEffect(() => {
     const openSupport = (event) => {
-      if (!getCustomerToken()) return
+      if (!sessionToken || getCustomerToken() !== sessionToken) {
+        return
+      }
+
+      setOpen(true)
+
+      if (sendingRef.current) return
+
+      const order = event.detail?.order
+      const id = Number(order?.id)
+
+      if (Number.isSafeInteger(id) && id > 0) {
+        setAttachedOrder({
+          id,
+          code: String(order.code || ''),
+          service_name: String(order.service_name || ''),
+          platform: String(order.platform || ''),
+          quantity: order.quantity,
+          sell_amount: order.sell_amount,
+          status: String(order.status || ''),
+        })
+
+        return
+      }
 
       const code = String(event.detail?.orderCode || '')
 
@@ -40,8 +78,6 @@ export default function CustomerChat() {
             : `${prefix} `
         })
       }
-
-      setOpen(true)
     }
 
     window.addEventListener(
@@ -53,7 +89,7 @@ export default function CustomerChat() {
       'noscam-open-customer-chat',
       openSupport,
     )
-  }, [])
+  }, [sessionToken])
 
 
   useEffect(() => {
@@ -102,13 +138,17 @@ export default function CustomerChat() {
   }, [loggedIn, open])
 
   async function loadMessages() {
-    if (!getCustomerToken()) return
+    if (!sessionToken || getCustomerToken() !== sessionToken) return
 
     try {
       const response = await chatService.customer.messages()
+
+      if (getCustomerToken() !== sessionToken) return
+
       const data = response?.data ?? response
       const items = data?.messages?.data ?? data?.messages ?? []
       setMessages(Array.isArray(items) ? items : [])
+      setConversationId(data?.conversation_id ?? null)
       setError('')
     } catch (err) {
       setError('Không tải được tin nhắn.')
@@ -142,7 +182,7 @@ export default function CustomerChat() {
       setLoading(true)
       try {
         const response = await chatService.customer.messages()
-        if (!active) return
+        if (!active || getCustomerToken() !== sessionToken) return
         const data = response?.data ?? response
         const items = data?.messages?.data ?? data?.messages ?? []
         setMessages(Array.isArray(items) ? items : [])
@@ -150,7 +190,9 @@ export default function CustomerChat() {
 
         try {
           await chatService.customer.markRead()
-          if (active) setUnread(0)
+          if (active && getCustomerToken() === sessionToken) {
+            setUnread(0)
+          }
         } catch {
           // Giữ badge nếu đánh dấu đã đọc thất bại.
         }
@@ -177,6 +219,7 @@ export default function CustomerChat() {
     let echo
 
     try {
+      if (token !== sessionToken) return
       echo = createChatEcho(token)
     } catch (error) {
       console.warn('Chat realtime:', error.message)
@@ -187,6 +230,8 @@ export default function CustomerChat() {
       echo,
       conversationId,
       (incoming) => {
+        if (getCustomerToken() !== sessionToken) return
+
         setMessages((previous) => {
           if (previous.some((item) => item.id === incoming.id)) {
             return previous
@@ -219,19 +264,40 @@ export default function CustomerChat() {
   async function sendMessage(event) {
     event.preventDefault()
     const text = body.trim()
-    if ((!text && !image) || sending) return
+    if (
+      !sessionToken ||
+      getCustomerToken() !== sessionToken ||
+      sendingRef.current ||
+      (!text && !image && !attachedOrder)
+    ) return
+
+    sendingRef.current = true
 
     setSending(true)
     setError('')
 
     try {
-      await chatService.customer.send(text, image)
+      await chatService.customer.send(
+        text,
+        image,
+        attachedOrder?.id ?? null,
+      )
+
+      if (getCustomerToken() !== sessionToken) return
+
+      setAttachedOrder(null)
       setBody('')
       setImage(null)
       await loadMessages()
     } catch (err) {
-      setError('Không gửi được tin nhắn.')
+      if (getCustomerToken() === sessionToken) {
+        setError(
+          err?.data?.errors?.social_order_id?.[0]
+          || 'Không gửi được tin nhắn.'
+        )
+      }
     } finally {
+      sendingRef.current = false
       setSending(false)
     }
   }
@@ -303,6 +369,12 @@ export default function CustomerChat() {
                               messageId={message.id}
                             />
                           )}
+                          {message.order_attachment && (
+                            <ChatOrderCard
+                              order={message.order_attachment}
+                              unavailable={message.social_order_id === null}
+                            />
+                          )}
                           {message.body && <div>{message.body}</div>}
                           <ChatTimestamp value={message.created_at} mine={mine} />
                       </div>
@@ -319,6 +391,17 @@ export default function CustomerChat() {
                 </p>
               )}
 
+              {attachedOrder && (
+                <div className="max-h-52 shrink-0 overflow-y-auto px-3">
+                  <ChatOrderCard
+                    order={attachedOrder}
+                    draft
+                    disabled={sending}
+                    onRemove={() => setAttachedOrder(null)}
+                  />
+                </div>
+              )}
+
               <form onSubmit={sendMessage} className="noscam-chat-form flex gap-2">
                 <ChatImagePicker
                     image={image}
@@ -327,6 +410,7 @@ export default function CustomerChat() {
                     disabled={sending}
                   />
                   <input
+                  disabled={sending}
                   value={body}
                   onChange={(event) => setBody(event.target.value)}
                   maxLength={5000}
@@ -336,7 +420,7 @@ export default function CustomerChat() {
                 />
                 <button
                   type="submit"
-                  disabled={sending || (!body.trim() && !image)}
+                  disabled={sending || (!body.trim() && !image && !attachedOrder)}
                   className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
                 >
                   Gửi

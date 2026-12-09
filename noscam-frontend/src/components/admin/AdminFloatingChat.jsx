@@ -1,3 +1,4 @@
+import ChatOrderCard from '../chat/ChatOrderCard'
 import { ChatDayDivider, ChatTimestamp } from '../chat/ChatTimestamp'
 import { startsNewChatDay, vietnamDateTime } from '../../utils/vietnamDateTime'
 import ChatImageLightbox, { ChatImagePicker } from '../chat/ChatImageLightbox'
@@ -216,6 +217,13 @@ export default function AdminFloatingChat() {
                         {message.has_image && (
                             <ChatImageLightbox
                               messageId={message.id} admin
+                            />
+                          )}
+                          {message.order_attachment && (
+                            <ChatOrderCard
+                              order={message.order_attachment}
+                              unavailable={message.social_order_id === null}
+                              admin
                             />
                           )}
                           {message.body && <div>{message.body}</div>}

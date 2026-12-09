@@ -9,6 +9,7 @@ use App\Events\ChatMessageSent;
 use App\Http\Controllers\Controller;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
+use App\Services\Chat\ChatOrderAttachment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -102,10 +103,20 @@ class ChatController extends Controller
         }
 
         $data = $request->validate([
-            'body' => ['nullable', 'required_without:image', 'string', 'max:5000'],
+            'body' => [
+                'nullable',
+                'required_without_all:image,social_order_id',
+                'string',
+                'max:5000',
+            ],
+            'social_order_id' => [
+                'nullable',
+                'integer',
+                'min:1',
+            ],
             'image' => [
                 'nullable',
-                'required_without:body',
+                'required_without_all:body,social_order_id',
                 'file',
                 'image',
                 'mimes:jpg,jpeg,png,webp',
@@ -114,10 +125,21 @@ class ChatController extends Controller
             ],
         ]);
 
+        $orderId = isset($data['social_order_id'])
+            ? (int) $data['social_order_id']
+            : null;
+
+        if ($orderId !== null) {
+            ChatOrderAttachment::ownedOrder(
+                $orderId,
+                (int) $request->user()->id
+            );
+        }
+
         $imagePath = $this->storeChatImage($request);
 
         try {
-            $message = DB::transaction(function () use ($request, $data, $imagePath) {
+            $message = DB::transaction(function () use ($request, $data, $imagePath, $orderId) {
             $conversation = ChatConversation::firstOrCreate([
                 'customer_id' => $request->user()->id,
             ]);
@@ -127,6 +149,18 @@ class ChatController extends Controller
             $message->sender_id = $request->user()->id;
             $message->body = $data['body'] ?? '';
             $message->image_path = $imagePath;
+
+            if ($orderId !== null) {
+                $order = ChatOrderAttachment::ownedOrder(
+                    $orderId,
+                    (int) $request->user()->id,
+                    true
+                );
+
+                $message->social_order_id = $order->id;
+                $message->order_attachment =
+                    ChatOrderAttachment::snapshot($order);
+            }
             $message->save();
 
             $conversation->last_message_at = now();

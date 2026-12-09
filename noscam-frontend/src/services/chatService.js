@@ -31,12 +31,24 @@ function adminAuth() {
 }
 
 
-function messagePayload(body, image) {
-  if (!image) return { body }
+function messagePayload(body, image, socialOrderId = null) {
+  if (!image) {
+    return {
+      body: body || '',
+      ...(socialOrderId !== null
+        ? { social_order_id: socialOrderId }
+        : {}),
+    }
+  }
 
   const data = new FormData()
   data.append('body', body || '')
   data.append('image', image)
+
+  if (socialOrderId !== null) {
+    data.append('social_order_id', String(socialOrderId))
+  }
+
   return data
 }
 
@@ -80,10 +92,10 @@ const chatService = {
       return apiClient.get('/chat/messages', customerAuth())
     },
 
-    send(body, image = null) {
+    send(body, image = null, socialOrderId = null) {
       return apiClient.post(
         '/chat/messages',
-        messagePayload(body, image),
+        messagePayload(body, image, socialOrderId),
         customerAuth(),
       )
     },

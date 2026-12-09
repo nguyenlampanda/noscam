@@ -1247,7 +1247,18 @@ async function handleCancelOrder(item) {
                         onClick={() => {
                           window.dispatchEvent(
                             new CustomEvent('noscam-open-customer-chat', {
-                              detail: { orderCode: item.code },
+                              detail: {
+                                orderCode: item.code,
+                                order: {
+                                  id: item.id,
+                                  code: item.code,
+                                  service_name: item.service?.name || 'Dịch vụ mạng xã hội',
+                                  platform: item.service?.platform || '',
+                                  quantity: item.quantity,
+                                  sell_amount: item.sell_amount,
+                                  status: item.status,
+                                },
+                              },
                             }),
                           )
                         }}

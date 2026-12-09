@@ -893,8 +893,13 @@ export const adminService = {
     status = '',
     search = '',
     page = 1,
+    orderId = null,
   } = {}) {
     const params = new URLSearchParams()
+
+    if (orderId !== null) {
+      params.set('order_id', String(orderId))
+    }
 
     if (status) {
       params.set('status', status)
