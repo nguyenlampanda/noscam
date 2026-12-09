@@ -50,6 +50,150 @@
             Xem dịch vụ và bảng giá
         </a>
 
+        @if($socialPrices->isNotEmpty())
+            <section class="seo-pricing" id="bang-gia">
+                <h2>Bảng giá dịch vụ tại NoScam.vn</h2>
+
+                <p>
+                    Tham khảo giá bán của các gói dịch vụ
+                    đang được niêm yết trên hệ thống.
+                    Đơn giá tính trên 1.000 lượt.
+                </p>
+
+                <div class="seo-table-wrap"
+                     role="region"
+                     aria-label="Bảng giá dịch vụ"
+                     tabindex="0">
+                    <table class="seo-price-table">
+                        <caption>Danh sách gói dịch vụ tham khảo</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Dịch vụ</th>
+                                <th scope="col">Giá / 1.000 lượt</th>
+                                <th scope="col">Tối thiểu</th>
+                                <th scope="col">Tối đa</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($socialPrices as $service)
+                                <tr>
+                                    <td>{{ $service->name }}</td>
+                                    <td class="seo-price">
+                                        {{ rtrim(rtrim(number_format(
+                                            (float) $service->sell_price_per_1000,
+                                            4, ',', '.'
+                                        ), '0'), ',') }} đ
+                                    </td>
+                                    <td>{{ number_format(
+                                        $service->min_quantity, 0, ',', '.'
+                                    ) }}</td>
+                                    <td>{{ number_format(
+                                        $service->max_quantity, 0, ',', '.'
+                                    ) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                <p class="muted">
+                    Tổng chi phí phụ thuộc số lượng và gói
+                    dịch vụ bạn chọn. Giá và khả năng xử lý
+                    được xác nhận tại thời điểm đặt hàng.
+                    Vui lòng kiểm tra điều kiện dịch vụ
+                    trước khi thanh toán.
+                </p>
+
+                <a class="button" href="{{ $serviceLink }}">
+                    Xem toàn bộ dịch vụ và đặt hàng
+                </a>
+            </section>
+        @endif
+
+        @if($customPrices->isNotEmpty())
+            @php
+                $isNewsPricing =
+                    $article->slug === 'dich-vu-dang-bao';
+            @endphp
+
+            <section class="seo-pricing" id="bang-gia-custom">
+                <h2>
+                    {{ $isNewsPricing
+                        ? 'Bảng giá dịch vụ đăng báo'
+                        : 'Bảng giá dịch vụ SMS' }}
+                </h2>
+
+                <p>
+                    Giá bán của các dịch vụ đang mở bán
+                    tại NoScam.vn.
+                </p>
+
+                <div class="seo-table-wrap"
+                     role="region"
+                     aria-label="Bảng giá dịch vụ"
+                     tabindex="0">
+                    <table class="seo-price-table">
+                        <caption>
+                            Danh mục dịch vụ và giá bán
+                        </caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Dịch vụ</th>
+                                @if($isNewsPricing)
+                                    <th scope="col">Website</th>
+                                @endif
+                                <th scope="col">
+                                    {{ $isNewsPricing
+                                        ? 'Giá / bài'
+                                        : 'Giá / gói' }}
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($customPrices as $service)
+                                <tr>
+                                    <td>{{ $service->name }}</td>
+
+                                    @if($isNewsPricing)
+                                        <td>
+                                            {{ $service->website_domain }}
+                                        </td>
+                                    @endif
+
+                                    <td class="seo-price">
+                                        {{ rtrim(rtrim(number_format(
+                                            (float) $service->sell_price,
+                                            4, ',', '.'
+                                        ), '0'), ',') }} đ
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+
+                @if($isNewsPricing)
+                    <p class="muted">
+                        Giá áp dụng cho một bài đăng.
+                        Nội dung cần đáp ứng quy định biên tập
+                        của từng website. Việc đăng bài không
+                        bảo đảm tài khoản được cấp tích xanh.
+                    </p>
+                @else
+                    <p class="muted">
+                        Giá áp dụng cho một gói SMS.
+                        Người nhận cần đồng ý nhận tin nhắn.
+                    </p>
+                @endif
+
+                <a class="button" href="{{ $serviceLink }}">
+                    {{ $isNewsPricing
+                        ? 'Xem dịch vụ đăng báo'
+                        : 'Xem dịch vụ SMS' }}
+                </a>
+            </section>
+        @endif
+
         <nav class="toc" aria-label="Mục lục">
             <strong>Mục lục</strong>
             <ol>

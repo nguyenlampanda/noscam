@@ -35,6 +35,7 @@ const landingFilters = {
   '/tang-follow-threads': ['threads', 'follow'],
   '/tang-follow-twitter': ['twitter', 'follow'],
   '/dich-vu-sms': ['sms', ''],
+  '/dich-vu-dang-bao': ['news', ''],
 }
 
 export function readServiceFilters(search = '') {

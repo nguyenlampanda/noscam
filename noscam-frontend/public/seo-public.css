@@ -24,3 +24,20 @@ summary{cursor:pointer;font-weight:700}
 .pagination{display:flex;justify-content:center;gap:20px;padding:24px}
 .footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:14px}
 @media(max-width:640px){.article-grid{grid-template-columns:1fr}.navigation{gap:12px}.brand{width:100%}.main{padding-top:18px}}
+
+
+/* NOSCAM_SEO_PRICING_V2 */
+.seo-pricing{margin:28px 0}
+.seo-table-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px}
+.seo-price-table{width:100%;min-width:540px;border-collapse:collapse;font-size:14px}
+.seo-price-table caption{text-align:left;padding:12px;color:#475569}
+.seo-price-table th{background:#eff6ff;text-align:left;color:#0f172a}
+.seo-price-table td,.seo-price-table th{padding:12px;border-bottom:1px solid #e2e8f0;vertical-align:top}
+.seo-price-table tbody tr:nth-child(even){background:#f8fafc}
+.seo-price-table tbody tr:last-child td{border-bottom:0}
+.seo-price{color:#1d4ed8;font-weight:700;white-space:nowrap}
+.seo-price-table td:first-child{min-width:180px}
+@media(max-width:640px){
+    .seo-price-table td,.seo-price-table th{padding:10px}
+    .seo-pricing .button{display:block;text-align:center}
+}

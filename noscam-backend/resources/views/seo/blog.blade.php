@@ -5,6 +5,62 @@
 @section('robots', $articles->total() > 0 ? 'index, follow' : 'noindex, follow')
 
 @section('metadata')
+    @php
+        $blogCanonical = $site.'/blog'.(
+            $articles->currentPage() > 1
+                ? '?page='.$articles->currentPage()
+                : ''
+        );
+
+        $blogSchema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'CollectionPage',
+            '@id' => $blogCanonical.'#webpage',
+            'url' => $blogCanonical,
+            'name' => 'Blog và hướng dẫn | NoScam.vn',
+            'inLanguage' => 'vi-VN',
+            'publisher' => [
+                '@type' => 'Organization',
+                '@id' => $site.'/#organization',
+                'name' => 'NoScam.vn',
+                'url' => $site.'/',
+            ],
+            'mainEntity' => [
+                '@type' => 'ItemList',
+                'itemListElement' => $articles->getCollection()
+                    ->values()
+                    ->map(fn ($item, $index) => [
+                        '@type' => 'ListItem',
+                        'position' => $index + 1,
+                        'url' => $site.'/'.$item->slug,
+                        'name' => $item->heading,
+                    ])->all(),
+            ],
+        ];
+    @endphp
+
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:site_name" content="NoScam.vn">
+    <meta property="og:title" content="Blog và hướng dẫn | NoScam.vn">
+    <meta property="og:description" content="Kiến thức mạng xã hội, hướng dẫn sử dụng dịch vụ và bảo mật tài khoản.">
+    <meta property="og:url" content="{{ $blogCanonical }}">
+    <meta property="og:image" content="{{ $site }}/avatar.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Blog và hướng dẫn | NoScam.vn">
+    <meta name="twitter:description" content="Kiến thức mạng xã hội và bảo mật tài khoản.">
+    <meta name="twitter:image" content="{{ $site }}/avatar.png">
+
+    <script type="application/ld+json">{!! json_encode(
+        $blogSchema,
+        JSON_UNESCAPED_UNICODE |
+        JSON_UNESCAPED_SLASHES |
+        JSON_HEX_TAG |
+        JSON_HEX_AMP |
+        JSON_HEX_APOS |
+        JSON_HEX_QUOT |
+        JSON_THROW_ON_ERROR
+    ) !!}</script>
     <meta name="description" content="Bài viết, kiến thức và hướng dẫn sử dụng dịch vụ mạng xã hội tại NoScam.vn.">
     <link rel="canonical" href="{{ $site }}/blog{{ $articles->currentPage() > 1 ? '?page='.$articles->currentPage() : '' }}">
 @endsection

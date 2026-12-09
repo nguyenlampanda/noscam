@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\SeoArticle;
+use App\Models\SocialService;
+use App\Models\CustomService;
 
 class PublicSeoController extends Controller
 {
@@ -28,6 +30,193 @@ class PublicSeoController extends Controller
             ->header('Cache-Control', 'no-store');
     }
 
+    private function socialPrices(
+        string $slug,
+        array $filters
+    ) {
+        $query = SocialService::query()
+            ->where('is_active', true)
+            ->whereNotNull('sell_price_per_1000')
+            ->where('sell_price_per_1000', '>', 0)
+            ->whereHas('providerServices', function ($q) {
+                $q->where('is_active', true)
+                    ->whereHas('provider', function ($provider) {
+                        $provider->where('status', 'active');
+                    });
+            });
+
+        if ($slug === 'tang-follow') {
+            $query->where('category', 'follow');
+        } elseif (
+            isset($filters[$slug]) &&
+            $slug !== 'dich-vu-sms'
+        ) {
+            [$platform, $category] = $filters[$slug];
+
+            $query->where('platform', $platform)
+                ->where('category', $category);
+        } else {
+            return collect();
+        }
+
+        return $query
+            ->orderBy('sell_price_per_1000')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->limit(30)
+            ->get([
+                'name',
+                'platform',
+                'category',
+                'min_quantity',
+                'max_quantity',
+                'sell_price_per_1000',
+            ]);
+    }
+
+    private function relatedArticles(SeoArticle $article)
+    {
+        $groups = [
+            'facebook' => [
+                'tang-follow-facebook',
+                'tang-like-facebook',
+                'tang-view-facebook',
+                'mo-khoa-facebook',
+                'lay-lai-facebook-bi-hack',
+                'report-facebook',
+            ],
+            'tiktok' => [
+                'tang-follow-tiktok',
+                'tang-like-tiktok',
+                'tang-view-tiktok',
+                'mo-khoa-tiktok',
+                'report-tiktok',
+            ],
+            'instagram' => [
+                'tang-follow-instagram',
+                'tang-like-instagram',
+                'tang-view-instagram',
+                'mo-khoa-instagram',
+                'report-instagram',
+            ],
+        ];
+
+        $followPages = [
+            'tang-follow-facebook',
+            'tang-follow-tiktok',
+            'tang-follow-instagram',
+            'tang-sub-youtube',
+            'tang-follow-threads',
+            'tang-follow-twitter',
+        ];
+
+        $supportPages = [
+            'khoi-phuc-tai-khoan',
+            'bao-mat-tai-khoan',
+        ];
+
+        $priority = [];
+
+        if ($article->slug === 'tang-follow') {
+            $priority = $followPages;
+        } else {
+            foreach ($groups as $slugs) {
+                if (in_array($article->slug, $slugs, true)) {
+                    $priority = $slugs;
+                    break;
+                }
+            }
+
+            if ($article->category === 'social') {
+                $priority = array_merge(
+                    $priority,
+                    ['tang-follow'],
+                    $followPages
+                );
+            }
+
+            if ($article->category === 'guide') {
+                $priority = array_merge(
+                    $priority,
+                    $supportPages
+                );
+            }
+        }
+
+        $priority = array_values(array_unique(
+            array_filter(
+                $priority,
+                fn ($slug) => $slug !== $article->slug
+            )
+        ));
+
+        $related = collect();
+
+        if ($priority !== []) {
+            $related = $this->published()
+                ->whereIn('slug', $priority)
+                ->get(['slug', 'heading'])
+                ->sortBy(fn ($item) =>
+                    array_search($item->slug, $priority, true)
+                )
+                ->values()
+                ->take(8);
+        }
+
+        if ($related->count() < 8) {
+            $fallback = $this->published()
+                ->where('id', '!=', $article->id)
+                ->where('category', $article->category)
+                ->whereNotIn(
+                    'slug',
+                    $related->pluck('slug')->all()
+                )
+                ->orderByDesc('published_at')
+                ->orderByDesc('id')
+                ->limit(8 - $related->count())
+                ->get(['slug', 'heading']);
+
+            $related = $related->concat($fallback);
+        }
+
+        return $related;
+    }
+
+    private function customPrices(string $slug)
+    {
+        $platform = match ($slug) {
+            'dich-vu-sms' => 'sms',
+            'dich-vu-dang-bao' => 'news',
+            default => null,
+        };
+
+        if ($platform === null) {
+            return collect();
+        }
+
+        return CustomService::query()
+            ->where('platform', $platform)
+            ->where('is_active', true)
+            ->where('sell_price', '>', 0)
+            ->where('min_quantity', '<=', 1)
+            ->where('max_quantity', '>=', 1)
+            ->when(
+                $platform === 'news',
+                fn ($query) => $query
+                    ->whereNotNull('website_domain')
+                    ->where('website_domain', '!=', '')
+            )
+            ->orderBy('sort_order')
+            ->orderBy('sell_price')
+            ->orderBy('id')
+            ->get([
+                'name',
+                'platform',
+                'website_domain',
+                'sell_price',
+            ]);
+    }
+
     public function article(string $slug)
     {
         $article = $this->published()
@@ -39,12 +228,7 @@ class PublicSeoController extends Controller
                 ->header('X-Robots-Tag', 'noindex, follow');
         }
 
-        $related = $this->published()
-            ->where('id', '!=', $article->id)
-            ->where('category', $article->category)
-            ->orderByDesc('published_at')
-            ->limit(8)
-            ->get(['slug', 'heading']);
+        $related = $this->relatedArticles($article);
 
         $site = $this->site();
         $canonical = $site.'/'.$article->slug;
@@ -89,6 +273,12 @@ class PublicSeoController extends Controller
                         [
                             '@type' => 'ListItem',
                             'position' => 2,
+                            'name' => 'Blog',
+                            'item' => $site.'/blog',
+                        ],
+                        [
+                            '@type' => 'ListItem',
+                            'position' => 3,
                             'name' => $article->heading,
                             'item' => $canonical,
                         ],
@@ -111,6 +301,7 @@ class PublicSeoController extends Controller
             'tang-follow-threads' => ['threads', 'follow'],
             'tang-follow-twitter' => ['twitter', 'follow'],
             'dich-vu-sms' => ['sms', ''],
+            'dich-vu-dang-bao' => ['news', ''],
         ];
 
         $serviceLink = match ($article->category) {
@@ -131,13 +322,24 @@ class PublicSeoController extends Controller
             $serviceLink = '/social-services?'.http_build_query($params);
         }
 
+        $socialPrices = $this->socialPrices(
+            $article->slug,
+            $filters
+        );
+
+        $customPrices = $this->customPrices(
+            $article->slug
+        );
+
         return $this->html('seo.article', compact(
             'article',
             'related',
             'site',
             'canonical',
             'schema',
-            'serviceLink'
+            'serviceLink',
+            'socialPrices',
+            'customPrices'
         ));
     }
 
