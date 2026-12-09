@@ -553,22 +553,20 @@ export default function SocialServicesPage() {
     ])
 
   // NOSCAM_CUSTOMER_SERVICE_TOOLS_V2
-  const [serviceSearch, setServiceSearch] = useState('')
   const [serviceSort, setServiceSort] = useState('default')
   const [serviceBudget, setServiceBudget] = useState('')
   useEffect(() => {
-    setServiceSearch('')
     setServiceSort('default')
     setServiceBudget('')
   }, [platform, category])
 
   const visibleCategoryServices = useMemo(
     () => filterCustomerServices(categoryServices, {
-      search: serviceSearch,
+      search: '',
       sort: serviceSort,
       budget: serviceBudget,
     }),
-    [categoryServices, serviceSearch, serviceSort, serviceBudget]
+    [categoryServices, serviceSort, serviceBudget]
   )
 
   const selected = useMemo(
@@ -1924,8 +1922,6 @@ export default function SocialServicesPage() {
 
                   {category && categoryServices.length > 0 && (
                     <CustomerServiceTools
-                      search={serviceSearch}
-                      setSearch={setServiceSearch}
                       sort={serviceSort}
                       setSort={setServiceSort}
                       budget={serviceBudget}
