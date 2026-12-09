@@ -2,9 +2,7 @@
   'use strict'
 
   const SESSION_KEY = 'noscam_analytics_session'
-  const page = location.pathname === '/blog'
-    ? '/blog'
-    : '/article'
+  const page = location.pathname.replace(/\/+$/, '') || '/'
 
   let running = false
   let viewed = false
@@ -12,6 +10,21 @@
 
   function source() {
     try {
+
+      const params = new URLSearchParams(location.search)
+      const medium = (
+        params.get('utm_medium') || ''
+      ).toLowerCase()
+
+      if (
+        ['gclid', 'gbraid', 'wbraid', 'msclkid'].some(
+          key => params.has(key)
+        ) ||
+        ['cpc', 'ppc', 'paidsearch', 'paid_search'].includes(medium)
+      ) {
+        return 'paid_search'
+      }
+
       if (!document.referrer) return 'direct'
 
       const host = new URL(document.referrer).hostname
@@ -22,7 +35,9 @@
         'google', 'facebook', 'tiktok',
         'instagram', 'youtube', 'bing'
       ]) {
-        if (host.split('.').includes(name)) return name
+        if (host.split('.').includes(name)) {
+          return name === 'google' ? 'google_organic' : name
+        }
       }
 
       return 'other'
@@ -45,10 +60,14 @@
 
     if (
       !data?.id ||
+      data.version !== 2 ||
+      !Number.isFinite(data.last) ||
+      now < data.last ||
       now - data.last > 1800000
     ) {
       data = {
         id: crypto.randomUUID(),
+        version: 2,
         source: source(),
       }
     }

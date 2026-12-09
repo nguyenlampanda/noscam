@@ -240,6 +240,29 @@ class GoogleSearchConsole
                 );
         }
 
+        $previousEnd = $start->copy()->subDay();
+        $previousStart = $previousEnd->copy()->subDays($days - 1);
+
+        $result['previous_period'] = $this->optional(
+            function () use (
+                $url, $payload, $previousStart, $previousEnd
+            ) {
+                $response = $this->request(
+                    $url,
+                    array_merge($payload, [
+                        'startDate' => $previousStart->toDateString(),
+                        'endDate' => $previousEnd->toDateString(),
+                    ])
+                );
+
+                return [
+                    'start_date' => $previousStart->toDateString(),
+                    'end_date' => $previousEnd->toDateString(),
+                    'totals' => $response['rows'][0] ?? null,
+                ];
+            }
+        );
+
         return $result;
     }
 
@@ -254,11 +277,31 @@ class GoogleSearchConsole
 
     public function inspectHomepage(): array
     {
+        return $this->inspectUrl('https://noscam.vn/');
+    }
+
+    public function inspectUrl(string $url): array
+    {
+        $parts = parse_url($url);
+
+        if (
+            !is_array($parts) ||
+            ($parts['scheme'] ?? '') !== 'https' ||
+            ($parts['host'] ?? '') !== 'noscam.vn' ||
+            isset($parts['user']) ||
+            isset($parts['pass']) ||
+            isset($parts['port']) ||
+            isset($parts['query']) ||
+            isset($parts['fragment'])
+        ) {
+            throw new RuntimeException('Invalid inspection URL.');
+        }
+
         $result = $this->request(
             'https://searchconsole.googleapis.com/v1/' .
             'urlInspection/index:inspect',
             [
-                'inspectionUrl' => 'https://noscam.vn/',
+                'inspectionUrl' => $url,
                 'siteUrl' => $this->property(),
                 'languageCode' => 'vi-VN',
             ]

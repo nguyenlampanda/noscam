@@ -51,9 +51,37 @@ const customerService = {
 
 
   async register(data) {
+    let analyticsSession = null
+
+    try {
+      if (
+        !localStorage.getItem('noscam_admin_token') &&
+        localStorage.getItem('noscam_analytics_optout') !== '1'
+      ) {
+        const visitor = JSON.parse(
+          sessionStorage.getItem('noscam_analytics_session')
+        )
+
+        if (
+          visitor?.id &&
+          visitor.version === 2 &&
+          Number.isFinite(visitor.last) &&
+          Date.now() - visitor.last >= 0 &&
+          Date.now() - visitor.last <= 1800000
+        ) {
+          analyticsSession = visitor.id
+        }
+      }
+    } catch {
+      // Registration remains available without analytics.
+    }
+
     const response = await apiClient.post(
       '/auth/register',
-      data,
+      {
+        ...data,
+        analytics_session: analyticsSession,
+      },
     )
 
     const token = response?.data?.token

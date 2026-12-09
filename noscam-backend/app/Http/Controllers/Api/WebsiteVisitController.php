@@ -32,6 +32,8 @@ class WebsiteVisitController extends Controller
     public const SOURCES = [
         'direct',
         'google',
+        'google_organic',
+        'paid_search',
         'facebook',
         'tiktok',
         'instagram',
@@ -54,7 +56,31 @@ class WebsiteVisitController extends Controller
 
         $data = $request->validate([
             'session' => ['required', 'uuid'],
-            'page' => ['required', Rule::in(self::PAGES)],
+            'page' => [
+                'required',
+                'string',
+                'max:120',
+                function ($attribute, $value, $fail) {
+                    if (in_array($value, self::PAGES, true)) {
+                        return;
+                    }
+
+                    if (
+                        !preg_match(
+                            '~^/[a-z0-9-]{1,119}$~D',
+                            $value
+                        ) ||
+                        !DB::table('seo_articles')
+                            ->where('slug', substr($value, 1))
+                            ->where('status', 'published')
+                            ->whereNotNull('published_at')
+                            ->where('published_at', '<=', now())
+                            ->exists()
+                    ) {
+                        $fail('Invalid public page.');
+                    }
+                },
+            ],
             'source' => ['required', Rule::in(self::SOURCES)],
             'event' => ['required', Rule::in(['view', 'heartbeat'])],
         ]);

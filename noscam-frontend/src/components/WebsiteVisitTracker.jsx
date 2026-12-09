@@ -23,6 +23,21 @@ const SESSION_KEY = 'noscam_analytics_session'
 
 function getSource() {
   try {
+
+      const params = new URLSearchParams(location.search)
+      const medium = (
+        params.get('utm_medium') || ''
+      ).toLowerCase()
+
+      if (
+        ['gclid', 'gbraid', 'wbraid', 'msclkid'].some(
+          key => params.has(key)
+        ) ||
+        ['cpc', 'ppc', 'paidsearch', 'paid_search'].includes(medium)
+      ) {
+        return 'paid_search'
+      }
+
     if (!document.referrer) return 'direct'
 
     const host = new URL(document.referrer).hostname
@@ -40,7 +55,7 @@ function getSource() {
       'bing',
     ]) {
       if (host.split('.').includes(name)) {
-        return name
+        return name === 'google' ? 'google_organic' : name
       }
     }
 
@@ -65,10 +80,14 @@ function getSession() {
 
   if (
     !data?.id ||
+      data.version !== 2 ||
+      !Number.isFinite(data.last) ||
+      now < data.last ||
     now - data.last > 30 * 60 * 1000
   ) {
     data = {
       id: crypto.randomUUID(),
+        version: 2,
       source: getSource(),
     }
   }

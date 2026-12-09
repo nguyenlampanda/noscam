@@ -60,6 +60,15 @@ class CustomerAuthController extends Controller
             }
         );
 
+        try {
+            app(
+                \App\Services\Monitoring\CustomerAttribution::class
+            )->record($request, $user);
+        } catch (\Throwable $e) {
+            // Analytics must never interrupt customer registration.
+            report($e);
+        }
+
         $token = $user
             ->createToken(
                 'customer-web',

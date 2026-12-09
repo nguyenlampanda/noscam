@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import SeoInsightsPanel from './SeoInsightsPanel'
 import { adminService } from '../../services/adminService'
 
 const number = value =>
@@ -293,6 +294,8 @@ export default function SearchConsolePanel() {
             )}
 
           <SearchTrend group={groups.date} />
+
+          <SeoInsightsPanel data={data} />
 
           <div className="grid gap-4 xl:grid-cols-2">
             <PerformanceTable

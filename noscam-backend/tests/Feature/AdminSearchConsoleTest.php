@@ -223,4 +223,80 @@ class AdminSearchConsoleTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    public function test_admin_can_read_cached_url_inspection(): void
+    {
+        Sanctum::actingAs(
+            User::factory()->create(['role' => 'admin'])
+        );
+
+        Cache::put('monitoring:seo-index-v2', [
+            'checked_at' => now()->toIso8601String(),
+            'urls' => ['https://noscam.vn/'],
+            'rows' => [
+                'https://noscam.vn/' => [
+                    'result' => ['verdict' => 'PASS'],
+                    'checked_at' => now()->toIso8601String(),
+                    'error' => false,
+                ],
+            ],
+        ], 604800);
+
+        $this->getJson(self::URL)
+            ->assertOk()
+            ->assertJsonPath('data.url_inspection.available', true)
+            ->assertJsonPath(
+                'data.url_inspection.data.urls.0',
+                'https://noscam.vn/'
+            );
+
+        Http::assertNothingSent();
+    }
+
+    public function test_missing_index_cache_is_not_fake_data(): void
+    {
+        Sanctum::actingAs(
+            User::factory()->create(['role' => 'admin'])
+        );
+
+        $this->getJson(self::URL)
+            ->assertOk()
+            ->assertJsonPath('data.url_inspection.available', false)
+            ->assertJsonPath('data.url_inspection.data', null);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_inspection_rejects_external_urls(): void
+    {
+        $this->expectException(\RuntimeException::class);
+
+        app(GoogleSearchConsole::class)
+            ->inspectUrl('https://example.com/');
+    }
+
+    public function test_admin_receives_available_attribution_report(): void
+    {
+        Sanctum::actingAs(
+            User::factory()->create(['role' => 'admin'])
+        );
+
+        foreach ([7, 28, 90] as $days) {
+            $this->getJson(self::URL . '?days=' . $days)
+                ->assertOk()
+                ->assertJsonPath('data.attribution.available', true)
+                ->assertJsonPath('data.attribution.data.days', $days)
+                ->assertJsonPath(
+                    'data.attribution.data.registered_customers',
+                    0
+                )
+                ->assertJsonPath(
+                    'data.attribution.data.paying_customers',
+                    0
+                );
+        }
+
+        Http::assertNothingSent();
+    }
+
 }

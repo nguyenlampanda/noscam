@@ -55,6 +55,29 @@ class AdminSearchConsoleController extends Controller
             ];
         }
 
+        $index = Cache::get('monitoring:seo-index-v2');
+
+        $data['url_inspection'] = [
+            'available' => is_array($index),
+            'data' => is_array($index) ? $index : null,
+        ];
+
+        try {
+            $data['attribution'] = [
+                'available' => true,
+                'data' => app(
+                    \App\Services\Monitoring\SeoRevenueAnalytics::class
+                )->summarize($days),
+            ];
+        } catch (\Throwable $e) {
+            report($e);
+
+            $data['attribution'] = [
+                'available' => false,
+                'data' => null,
+            ];
+        }
+
         return response()->json([
             'data' => $data,
         ])->header(
