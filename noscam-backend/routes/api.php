@@ -1437,3 +1437,21 @@ Route::middleware([
         'orderTimeline',
     ])->whereNumber('order');
 });
+
+
+Route::get('/customer/spending-analytics', [
+    \App\Http\Controllers\Api\CustomerSpendingController::class,
+    'index',
+])->middleware([
+    'auth:sanctum',
+    'throttle:customer-api',
+]);
+
+
+Route::get('/customer/spending-analytics/export', [
+    \App\Http\Controllers\Api\CustomerSpendingController::class,
+    'export',
+])->middleware([
+    'auth:sanctum',
+    'throttle:customer-api',
+]);

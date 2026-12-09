@@ -440,6 +440,14 @@ function Header() {
                       </Link>
 
                       <Link
+                        to="/spending"
+                        onClick={() => setAccountOpen(false)}
+                        className="block rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-slate-50"
+                      >
+                        Thống kê chi tiêu
+                      </Link>
+
+                      <Link
                         to="/my-orders"
                         onClick={() =>
                           setAccountOpen(
@@ -579,6 +587,7 @@ function Header() {
 
               {[
                 ['Ví của tôi', '/wallet'],
+                ['Thống kê chi tiêu', '/spending'],
                 ['Đơn của tôi', '/my-orders'],
                 ['Đơn dịch vụ số', '/my-digital-orders'],
                 ['Thông tin tài khoản', '/profile'],

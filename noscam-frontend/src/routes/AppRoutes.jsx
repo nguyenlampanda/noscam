@@ -182,6 +182,10 @@ const ExchangePage = lazy(() =>
   import('../pages/Exchange/ExchangePage')
 )
 
+const CustomerSpendingPage = lazy(() =>
+  import('../pages/CustomerSpendingPage')
+)
+
 const WalletPage = lazy(() =>
   import('../pages/WalletPage')
 )
@@ -330,6 +334,11 @@ function AppRoutes() {
           <Route
             path="/exchange"
             element={<ExchangePage />}
+          />
+
+          <Route
+            path="/spending"
+            element={<CustomerSpendingPage />}
           />
 
           <Route

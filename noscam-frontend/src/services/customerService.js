@@ -43,6 +43,17 @@ async function customerRequest(callback) {
 }
 
 const customerService = {
+  async spendingAnalytics(filters = {}, signal) {
+    const query = new URLSearchParams(filters)
+
+    return customerRequest(() =>
+      apiClient.get(
+        `/customer/spending-analytics?${query.toString()}`,
+        { ...authOptions(), signal },
+      ),
+    )
+  },
+
 
   async careNotifications(page = 1, signal) {
     return customerRequest(() =>

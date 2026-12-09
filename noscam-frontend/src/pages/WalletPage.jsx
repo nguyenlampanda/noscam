@@ -218,12 +218,20 @@ export default function WalletPage() {
             </h1>
           </div>
 
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/spending"
+              className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white"
+            >
+              Thống kê chi tiêu
+            </Link>
           <Link
             to="/my-orders"
             className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black"
           >
             Đơn của tôi
           </Link>
+          </div>
         </div>
 
 
