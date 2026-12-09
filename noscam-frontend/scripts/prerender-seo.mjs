@@ -11,15 +11,36 @@ import {
 
 import { resolve, join } from 'node:path'
 
-import {
+// Isolated anonymous storage for build-time rendering.
+// Never read browser credentials or persist authentication data.
+function createAnonymousStorage() {
+  return Object.freeze({
+    getItem() { return null },
+    setItem() {},
+    removeItem() {},
+    clear() {},
+    key() { return null },
+    length: 0,
+  })
+}
+
+for (const name of ['localStorage', 'sessionStorage']) {
+  Object.defineProperty(globalThis, name, {
+    configurable: true,
+    value: createAnonymousStorage(),
+  })
+}
+
+const {
   SEO_PAGES,
   getSeoContent,
   renderSeoPage,
   renderHomePage,
+  renderPublicPage,
   SITE_URL,
   SITE_NAME,
   SITE_IMAGE,
-} from '../.seo-render-tmp/prerenderEntry.js'
+} = await import('../.seo-render-tmp/prerenderEntry.js')
 
 const preview = process.argv.includes('--preview')
 
@@ -51,6 +72,55 @@ function replaceRequired(html, pattern, replacement) {
   assert(pattern.test(html), `Missing HTML marker: ${pattern}`)
 
   return html.replace(pattern, () => replacement)
+}
+
+
+// NOSCAM_STATIC_MOTION_V1
+// Static HTML must display content without waiting for animations.
+// Client-side React rendering retains the original Motion behavior.
+function normalizeStaticMotion(html) {
+  let opacityCount = 0
+  let transformCount = 0
+
+  const result = html.replace(
+    /(<[a-z][^<>]*?\sstyle=")([^"]*)(")/gi,
+    (match, start, style, end) => {
+      const declarations = style.split(';')
+      const hidden = declarations.some(
+        value => /^\s*opacity:\s*0(?:\.0+)?\s*$/i.test(value)
+      )
+
+      const translated = declarations.some(
+        value => /^\s*transform:\s*.*translate[XY]?\(/i.test(value)
+      )
+
+      if (!hidden || !translated) {
+        return match
+      }
+
+      const normalized = declarations.map(value => {
+        if (/^\s*opacity:\s*0(?:\.0+)?\s*$/i.test(value)) {
+          opacityCount++
+          return 'opacity:1'
+        }
+
+        if (/^\s*transform:\s*.*translate[XY]?\(/i.test(value)) {
+          transformCount++
+          return 'transform:none'
+        }
+
+        return value
+      }).join(';')
+
+      return start + normalized + end
+    }
+  )
+
+  return {
+    html: result,
+    opacityCount,
+    transformCount,
+  }
 }
 
 function createHtml(page) {
@@ -252,6 +322,45 @@ if (!preview) {
   console.log('Homepage static HTML: PASS')
   console.log('Separate SPA fallback: PASS')
 
+  const renderedPublicPages = new Map()
+  const renderFailures = []
+
+  for (const path of Object.keys(publicPages)) {
+    try {
+      const rendered = renderPublicPage(path)
+
+      assert(
+        rendered.trim().length > 100,
+        `Empty public page: ${path}`
+      )
+
+      renderedPublicPages.set(path, rendered)
+
+      const h1 = (rendered.match(/<h1(?:\s|>)/gi) || []).length
+      const links = (rendered.match(/<a\s/gi) || []).length
+
+      console.log(
+        `SSR PASS: ${path} | H1=${h1} | links=${links} | bytes=${Buffer.byteLength(rendered)}`
+      )
+    } catch (error) {
+      renderFailures.push(path)
+      console.error(`SSR FAIL: ${path} | ${error.message}`)
+      console.error(
+        String(error.stack || '').split('\n').slice(0, 5).join('\n')
+      )
+    }
+  }
+
+  console.log(
+    `Public SSR results: ${renderedPublicPages.size}/${Object.keys(publicPages).length}`
+  )
+
+  assert.equal(
+    renderFailures.length,
+    0,
+    `SSR failures: ${renderFailures.join(', ')}`
+  )
+
   for (const path of Object.keys(publicPages)) {
     assert.match(path, /^\/[a-z0-9-]+$/)
 
@@ -304,6 +413,32 @@ if (!preview) {
       '<meta name="robots" content="index, follow" />\n</head>'
     )
 
+    const normalized = normalizeStaticMotion(
+      renderedPublicPages.get(path)
+    )
+
+    const rendered = normalized.html
+
+    console.log(
+      `Static motion ${path}: opacity=${normalized.opacityCount}, transforms=${normalized.transformCount}`
+    )
+
+    assert(
+      rendered.trim().length > 100,
+      `Empty public page: ${path}`
+    )
+
+    assert(
+      !rendered.includes('BAILOUT_TO_CLIENT_SIDE_RENDERING'),
+      `Client-only rendering: ${path}`
+    )
+
+    html = replaceRequired(
+      html,
+      /<div id="root"><\/div>/,
+      `<div id="root">${rendered}</div>`
+    )
+
     const directory = join(dist, path.slice(1))
 
     mkdirSync(directory, { recursive: true })
@@ -314,7 +449,7 @@ if (!preview) {
       'utf8'
     )
 
-    console.log(`Public metadata: ${path} PASS`)
+    console.log(`Public prerender: ${path} PASS`)
   }
 
   const urls = [
@@ -370,4 +505,48 @@ if (!preview) {
 
   writeFileSync(homeFile, html, 'utf8')
   console.log('Homepage initial stylesheet: PASS')
+}
+
+
+// NOSCAM_PUBLIC_INITIAL_CSS_V2
+if (!preview) {
+  const { readdirSync } = await import('node:fs')
+
+  const assets = readdirSync(join(dist, 'assets'))
+
+  const pageStyles = {
+    search: 'SearchPage',
+    community: 'CommunityPage',
+  }
+
+  for (const [slug, prefix] of Object.entries(pageStyles)) {
+    const styles = assets.filter(
+      name => name.startsWith(`${prefix}-`) && name.endsWith('.css')
+    )
+
+    assert.equal(
+      styles.length,
+      1,
+      `Missing or duplicated CSS for ${slug}`
+    )
+
+    const file = join(dist, slug, 'index.html')
+    let html = readFileSync(file, 'utf8')
+
+    for (const style of styles) {
+      const href = `/assets/${style}`
+
+      if (!html.includes(href)) {
+        html = replaceRequired(
+          html,
+          /<\/head>/i,
+          `<link rel="stylesheet" href="${href}">\n</head>`
+        )
+      }
+    }
+
+    writeFileSync(file, html, 'utf8')
+
+    console.log(`Initial CSS: /${slug} PASS`)
+  }
 }

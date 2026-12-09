@@ -29,10 +29,15 @@ function MediatorsPage() {
   const [loading, setLoading] =
     useState(true)
 
+  const [loadError, setLoadError] =
+    useState('')
+
+
   useEffect(() => {
     const timer = setTimeout(
       async () => {
         setLoading(true)
+        setLoadError('')
 
         try {
           const response =
@@ -60,6 +65,10 @@ function MediatorsPage() {
               ? total
               : list.length
           )
+        } catch {
+          setLoadError(
+            'Không thể tải danh sách trung gian. Vui lòng thử lại sau.'
+          )
         } finally {
           setLoading(false)
         }
@@ -77,6 +86,14 @@ function MediatorsPage() {
 
   return (
     <>
+      {loadError && (
+        <div
+          role="alert"
+          className="mx-auto my-4 max-w-4xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          {loadError}
+        </div>
+      )}
       <section className="relative overflow-hidden border-b border-slate-200 bg-slate-50 py-14 sm:py-20">
         <div className="noscam-grid absolute inset-0 opacity-40" />
 
