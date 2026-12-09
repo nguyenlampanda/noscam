@@ -3,8 +3,6 @@ import {
   readOrderDraft,
   clearOrderDraft,
 } from '../utils/customerOrderDraft.mjs'
-import CustomerServiceTools from '../components/social/CustomerServiceTools'
-import { filterCustomerServices } from '../utils/customerServiceFilters.mjs'
 import { validateCustomerTarget } from '../utils/customerTargetValidation.mjs'
 import CustomServiceOrderForm from '../components/social/CustomServiceOrderForm'
 import { readServiceFilters } from '../seo/serviceLinks.mjs'
@@ -553,21 +551,9 @@ export default function SocialServicesPage() {
     ])
 
   // NOSCAM_CUSTOMER_SERVICE_TOOLS_V2
-  const [serviceSort, setServiceSort] = useState('default')
-  const [serviceBudget, setServiceBudget] = useState('')
   useEffect(() => {
-    setServiceSort('default')
-    setServiceBudget('')
   }, [platform, category])
 
-  const visibleCategoryServices = useMemo(
-    () => filterCustomerServices(categoryServices, {
-      search: '',
-      sort: serviceSort,
-      budget: serviceBudget,
-    }),
-    [categoryServices, serviceSort, serviceBudget]
-  )
 
   const selected = useMemo(
     () =>
@@ -1884,7 +1870,7 @@ export default function SocialServicesPage() {
                   </AnimatePresence>
                 </div>
 
-                
+
                 <div className="relative z-20">
                   {/* NOSCAM_VISIBLE_SERVICE_CARDS_V2 */}
                   {draftUserId && (availableDraft || draftNotice) && (
@@ -1920,14 +1906,7 @@ export default function SocialServicesPage() {
                     </div>
                   )}
 
-                  {category && categoryServices.length > 0 && (
-                    <CustomerServiceTools
-                      sort={serviceSort}
-                      setSort={setServiceSort}
-                      budget={serviceBudget}
-                      setBudget={setServiceBudget}
-                    />
-                  )}
+
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                     <label className="text-sm font-black text-slate-700">
                       3. Dịch vụ
@@ -1935,7 +1914,7 @@ export default function SocialServicesPage() {
 
                     {category && (
                       <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                        {visibleCategoryServices.length}/{categoryServices.length} dịch vụ
+                        {categoryServices.length} dịch vụ
                       </span>
                     )}
                   </div>
@@ -1953,15 +1932,15 @@ export default function SocialServicesPage() {
                       <p className="px-1 pb-1 text-xs font-medium text-slate-500">
                         Chọn một dịch vụ để tiếp tục đặt hàng.
                       </p>
-                      {visibleCategoryServices.length === 0 && (
+                      {categoryServices.length === 0 && (
                         <div className="rounded-xl bg-white p-4 text-center text-sm text-slate-500">
                           Không tìm thấy dịch vụ phù hợp. Hãy thử thay đổi bộ lọc.
                         </div>
                       )}
                       <ScrollableList
-                        key={JSON.stringify(visibleCategoryServices.map(item => item.id))}
+                        key={JSON.stringify(categoryServices.map(item => item.id))}
                       >
-                        {visibleCategoryServices.map(
+                        {categoryServices.map(
                               (item) => {
                                 const active =
                                   String(
@@ -2401,7 +2380,7 @@ export default function SocialServicesPage() {
                 )}
 </div>
             )}
-          
+
             </fieldset>
 
             {!isLoggedIn && (
