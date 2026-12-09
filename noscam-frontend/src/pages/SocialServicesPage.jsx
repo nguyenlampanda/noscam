@@ -556,13 +556,10 @@ export default function SocialServicesPage() {
   const [serviceSearch, setServiceSearch] = useState('')
   const [serviceSort, setServiceSort] = useState('default')
   const [serviceBudget, setServiceBudget] = useState('')
-  const [compareIds, setCompareIds] = useState([])
-
   useEffect(() => {
     setServiceSearch('')
     setServiceSort('default')
     setServiceBudget('')
-    setCompareIds([])
   }, [platform, category])
 
   const visibleCategoryServices = useMemo(
@@ -1933,10 +1930,6 @@ export default function SocialServicesPage() {
                       setSort={setServiceSort}
                       budget={serviceBudget}
                       setBudget={setServiceBudget}
-                      services={categoryServices}
-                      compareIds={compareIds}
-                      setCompareIds={setCompareIds}
-                      onSelect={changeService}
                     />
                   )}
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
