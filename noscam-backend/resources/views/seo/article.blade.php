@@ -46,9 +46,34 @@
             Cập nhật {{ $article->updated_at->format('d/m/Y') }}
         </p>
 
-        <a class="button" href="{{ $serviceLink }}">
-            Xem dịch vụ và bảng giá
-        </a>
+        @if($article->category === 'guide')
+            <section class="contact" aria-label="Tư vấn dịch vụ">
+                <h2>Liên hệ hỗ trợ trực tiếp</h2>
+                <p>
+                    Liên hệ NoScam.vn để được kiểm tra tình trạng,
+                    tư vấn phương án xử lý và báo giá phù hợp
+                    với từng trường hợp.
+                </p>
+                <p>
+                    Zalo / Hotline:
+                    <strong>{{ config('seo.contact_phone') }}</strong>
+                </p>
+                <a class="button" href="{{ config('seo.zalo_url') }}">
+                    Liên hệ Zalo để được hỗ trợ
+                </a>
+                <p class="muted">
+                    Không cung cấp mật khẩu, cookie,
+                    mã OTP hoặc mã khôi phục.
+                </p>
+            </section>
+        @else
+            <a class="button" href="{{ $serviceLink }}">
+                Xem bảng giá và đặt dịch vụ
+            </a>
+            <a class="button" href="{{ config('seo.zalo_url') }}">
+                Liên hệ tư vấn
+            </a>
+        @endif
 
         @if($socialPrices->isNotEmpty())
             <section class="seo-pricing" id="bang-gia">
@@ -243,7 +268,11 @@
         @endif
 
         <section class="contact">
-            <h2>Liên hệ NoScam.vn</h2>
+            <h2>Liên hệ tư vấn và báo giá tại NoScam.vn</h2>
+            <p>
+                Gửi thông tin về nhu cầu dịch vụ hoặc tình trạng
+                bạn đang gặp phải để được tư vấn phương án phù hợp.
+            </p>
             <p>Zalo: <strong>{{ config('seo.contact_phone') }}</strong></p>
             <p>Không cung cấp mật khẩu hoặc mã OTP cho người khác.</p>
             <a class="button" href="{{ config('seo.zalo_url') }}">

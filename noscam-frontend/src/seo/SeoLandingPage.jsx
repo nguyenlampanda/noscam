@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { getServiceLink } from './serviceLinks.mjs'
 import { getSeoContent } from './content.mjs'
 import SeoContact from './SeoContact'
+import { SITE_CONTACT } from './site.mjs'
 import { getPublishedSeoPages } from './pages.mjs'
 
 export default function SeoLandingPage({ page }) {
@@ -46,19 +47,23 @@ export default function SeoLandingPage({ page }) {
         )}
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link
-            to={getServiceLink(page)}
+          {page.group !== 'guide' && (
+            <Link
+              to={getServiceLink(page)}
+              className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700"
+            >
+              Xem bảng giá và đặt dịch vụ
+            </Link>
+          )}
+
+          <a
+            href={SITE_CONTACT.zaloUrl}
+            target="_blank"
+            rel="noopener noreferrer"
             className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700"
           >
-            Xem danh mục dịch vụ
-          </Link>
-
-          <Link
-            to="/guide"
-            className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700"
-          >
-            Hướng dẫn sử dụng
-          </Link>
+            Liên hệ Zalo – {SITE_CONTACT.displayPhone}
+          </a>
         </div>
 
         {content && (

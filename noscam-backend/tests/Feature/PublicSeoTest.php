@@ -456,7 +456,6 @@ class PublicSeoTest extends TestCase
             ->assertSeeInOrder([
                 'href="/tang-like-facebook"',
                 'href="/tang-view-facebook"',
-                'href="/mo-khoa-facebook"',
                 'href="/tang-follow"',
             ], false)
             ->assertDontSee(

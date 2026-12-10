@@ -119,28 +119,51 @@ class PublicSeoController extends Controller
 
         if ($article->slug === 'tang-follow') {
             $priority = $followPages;
-        } else {
+        } elseif ($article->category === 'social') {
             foreach ($groups as $slugs) {
                 if (in_array($article->slug, $slugs, true)) {
-                    $priority = $slugs;
+                    $priority = array_values(array_filter(
+                        $slugs,
+                        fn ($slug) => str_starts_with($slug, 'tang-')
+                    ));
                     break;
                 }
             }
 
-            if ($article->category === 'social') {
-                $priority = array_merge(
-                    $priority,
-                    ['tang-follow'],
-                    $followPages
-                );
+            $priority = array_merge(
+                $priority,
+                ['tang-follow'],
+                $followPages
+            );
+        } elseif ($article->category === 'guide') {
+            foreach ($groups as $slugs) {
+                if (in_array($article->slug, $slugs, true)) {
+                    $priority = array_values(array_filter(
+                        $slugs,
+                        fn ($slug) => !str_starts_with($slug, 'tang-')
+                    ));
+                    break;
+                }
             }
 
-            if ($article->category === 'guide') {
-                $priority = array_merge(
-                    $priority,
-                    $supportPages
-                );
-            }
+            $priority = array_merge(
+                $priority,
+                $supportPages,
+                [
+                    'lay-lai-facebook-bi-hack',
+                    'mo-khoa-facebook',
+                    'mo-khoa-instagram',
+                    'mo-khoa-tiktok',
+                    'report-facebook',
+                    'report-instagram',
+                    'report-tiktok',
+                ]
+            );
+        } elseif ($article->category === 'digital') {
+            $priority = [
+                'dich-vu-dang-bao',
+                'dich-vu-sms',
+            ];
         }
 
         $priority = array_values(array_unique(
@@ -248,7 +271,10 @@ class PublicSeoController extends Controller
                     'headline' => $article->heading,
                     'description' => $article->description,
                     'inLanguage' => 'vi-VN',
-                    'datePublished' => $article->published_at->toAtomString(),
+                    'datePublished' => (
+                        $article->first_published_at
+                        ?? $article->published_at
+                    )->toAtomString(),
                     'dateModified' => $article->updated_at->toAtomString(),
                     'mainEntityOfPage' => [
                         '@type' => 'WebPage',
