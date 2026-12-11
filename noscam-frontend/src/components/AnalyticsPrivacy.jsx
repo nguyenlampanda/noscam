@@ -45,13 +45,17 @@ export default function AnalyticsPrivacy() {
         <p>
           NoScam sử dụng mã phiên truy cập, nhóm trang,
           nguồn truy cập và thời gian hoạt động để
-          thống kê, cải thiện website.
+          thống kê, cải thiện website. Trên các bài viết,
+          hệ thống còn thống kê lượt bấm nút dịch vụ,
+          Zalo và gọi điện, không ghi nội dung liên hệ.
         </p>
 
         <p>
-          Dữ liệu phiên được lưu tối đa khoảng 30 ngày
-          kể từ lần hoạt động cuối. Bạn có thể tắt
-          thống kê phiên trên trình duyệt này.
+          Dữ liệu phiên được lưu khoảng 30 ngày kể từ
+          lần hoạt động cuối; dữ liệu lượt bấm được lưu
+          khoảng 30 ngày kể từ thời điểm ghi nhận.
+          Bạn có thể tắt cả hai loại thống kê trên
+          trình duyệt này.
         </p>
 
         <p>

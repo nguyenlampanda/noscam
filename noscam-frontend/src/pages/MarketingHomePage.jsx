@@ -60,7 +60,7 @@ function DashboardPreview() {
 
         <div className="mh-dashboard-body">
           <aside className="mh-demo-sidebar">
-            <img src="/avatar.png" alt="" width="36" height="36"/>
+            <img src="/brand-avatar-v1.webp" alt="" width="36" height="36"/>
             {['layers', 'chart', 'wallet', 'user'].map((name, i) => (
               <div key={name} className={i === 0 ? 'active' : ''}>
                 <Icon name={name} size={19}/>

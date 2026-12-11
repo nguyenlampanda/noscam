@@ -2,7 +2,8 @@ export const SITE_URL = 'https://noscam.vn'
 
 export const SITE_NAME = 'NoScam.vn'
 
-export const SITE_IMAGE = `${SITE_URL}/avatar.png`
+export const SITE_IMAGE = `${SITE_URL}/brand-share-v1.jpg`
+export const SITE_LOGO = `${SITE_URL}/brand-logo-v1.png`
 
 export const HOME_SEO = {
   title: 'NoScam.vn – Tăng Follow, Like, View & Dịch Vụ Mạng Xã Hội',
@@ -16,7 +17,7 @@ export const ORGANIZATION_SCHEMA = {
   '@id': `${SITE_URL}/#organization`,
   name: SITE_NAME,
   url: `${SITE_URL}/`,
-  logo: SITE_IMAGE,
+  logo: SITE_LOGO,
   description: HOME_SEO.description,
 }
 

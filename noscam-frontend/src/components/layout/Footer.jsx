@@ -46,8 +46,8 @@ function Footer() {
               </Link>
 
               <p className="mt-4 max-w-sm text-sm leading-7 text-slate-500">
-                Dịch vụ tăng tương tác mạng xã hội và hỗ trợ
-                kiểm tra rủi ro giao dịch trên một nền tảng.
+                Nền tảng dịch vụ số, giải pháp mạng xã hội và
+                hỗ trợ kiểm tra rủi ro giao dịch.
               </p>
 
               <Link

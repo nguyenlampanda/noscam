@@ -6,7 +6,7 @@
     <title>@yield('title', 'NoScam.vn')</title>
     <meta name="robots" content="@yield('robots', 'index, follow')">
     @yield('metadata')
-    <link rel="icon" href="/avatar.png">
+    <link rel="icon" href="/brand-icon-v1.png">
     <link rel="stylesheet" href="/seo-public.css">
 </head>
 <body>
@@ -42,10 +42,13 @@
     <details style="max-width:960px;margin:16px auto;padding:12px">
         <summary>Quyền riêng tư và thống kê truy cập</summary>
         <p>NoScam sử dụng mã phiên, nhóm trang, nguồn truy cập
-        và thời gian hoạt động để cải thiện website.</p>
-        <p>Dữ liệu phiên được lưu khoảng 30 ngày kể từ
-        lần hoạt động cuối. Bạn có thể tắt thống kê phiên
-        trên trình duyệt này.</p>
+        và thời gian hoạt động để cải thiện website.
+        Trên các bài viết, hệ thống còn thống kê lượt bấm
+        nút dịch vụ, Zalo và gọi điện, không ghi nội dung liên hệ.</p>
+        <p>Dữ liệu phiên được lưu khoảng 30 ngày kể từ lần hoạt động cuối;
+        dữ liệu lượt bấm được lưu khoảng 30 ngày kể từ thời điểm
+        ghi nhận. Bạn có thể tắt cả hai loại thống kê trên
+        trình duyệt này.</p>
         <p>Lựa chọn này không tắt nhật ký bảo mật,
         giao dịch hoặc thống kê mạng Cloudflare.</p>
         <button type="button" id="seo-analytics-toggle">

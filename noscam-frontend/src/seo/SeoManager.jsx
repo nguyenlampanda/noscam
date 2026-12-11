@@ -97,7 +97,7 @@ export default function SeoManager() {
     setMeta('property', 'og:type', seo.published ? 'article' : 'website')
     setMeta('property', 'og:locale', 'vi_VN')
     setMeta('property', 'og:site_name', 'NoScam.vn')
-    setMeta('name', 'twitter:card', 'summary')
+    setMeta('name', 'twitter:card', 'summary_large_image')
 
     setMeta('property', 'og:title', seo.title)
     setMeta('property', 'og:description', seo.description)

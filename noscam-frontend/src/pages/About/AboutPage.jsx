@@ -108,13 +108,10 @@ function AboutPage() {
             </h1>
 
             <p className="mx-auto mt-6 max-w-2xl text-sm leading-6 text-slate-500 sm:text-lg sm:leading-8">
-              NoScam.vn được xây dựng
-              với mục tiêu giúp người
-              dùng có thêm dữ liệu để
-              kiểm tra thông tin và nhận
-              biết các tín hiệu rủi ro
-              trước khi thực hiện giao
-              dịch.
+              NoScam.vn là nền tảng dịch vụ số và giải pháp
+              mạng xã hội, kết hợp công cụ tra cứu,
+              hỗ trợ kiểm tra thông tin và nhận biết
+              các tín hiệu rủi ro trước khi giao dịch.
             </p>
           </motion.div>
         </Container>

@@ -11,11 +11,11 @@
     <meta property="og:title" content="{{ $article->title }}">
     <meta property="og:description" content="{{ $article->description }}">
     <meta property="og:url" content="{{ $canonical }}">
-    <meta property="og:image" content="{{ $site }}/avatar.png">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="{{ $site }}/brand-share-v1.jpg">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $article->title }}">
     <meta name="twitter:description" content="{{ $article->description }}">
-    <meta name="twitter:image" content="{{ $site }}/avatar.png">
+    <meta name="twitter:image" content="{{ $site }}/brand-share-v1.jpg">
 
     <script type="application/ld+json">{!! json_encode(
         $schema,

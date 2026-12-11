@@ -45,11 +45,11 @@
     <meta property="og:title" content="Blog và hướng dẫn | NoScam.vn">
     <meta property="og:description" content="Kiến thức mạng xã hội, hướng dẫn sử dụng dịch vụ và bảo mật tài khoản.">
     <meta property="og:url" content="{{ $blogCanonical }}">
-    <meta property="og:image" content="{{ $site }}/avatar.png">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:image" content="{{ $site }}/brand-share-v1.jpg">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Blog và hướng dẫn | NoScam.vn">
     <meta name="twitter:description" content="Kiến thức mạng xã hội và bảo mật tài khoản.">
-    <meta name="twitter:image" content="{{ $site }}/avatar.png">
+    <meta name="twitter:image" content="{{ $site }}/brand-share-v1.jpg">
 
     <script type="application/ld+json">{!! json_encode(
         $blogSchema,
