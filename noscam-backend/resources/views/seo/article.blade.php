@@ -36,7 +36,7 @@
         {{ $article->heading }}
     </nav>
 
-    <article class="panel">
+    <article class="panel seo-article-v4" data-seo-slug="{{ $article->slug }}">
         <h1>{{ $article->heading }}</h1>
 
         <p class="intro">{{ $article->description }}</p>
@@ -58,21 +58,46 @@
                     Zalo / Hotline:
                     <strong>{{ config('seo.contact_phone') }}</strong>
                 </p>
-                <a class="button" href="{{ config('seo.zalo_url') }}">
-                    Liên hệ Zalo để được hỗ trợ
-                </a>
+                <div class="seo-cta-group">
+                    <a class="button"
+                       data-seo-cta="zalo"
+                       data-seo-position="top"
+                       href="{{ config('seo.zalo_url') }}">
+                        Liên hệ Zalo để được hỗ trợ
+                    </a>
+                    <a class="button seo-phone-button"
+                       data-seo-cta="phone"
+                       data-seo-position="top"
+                       href="tel:{{ preg_replace('/[^0-9+]/', '', config('seo.contact_phone')) }}">
+                        Gọi điện tư vấn
+                    </a>
+                </div>
                 <p class="muted">
                     Không cung cấp mật khẩu, cookie,
                     mã OTP hoặc mã khôi phục.
                 </p>
             </section>
         @else
-            <a class="button" href="{{ $serviceLink }}">
-                Xem bảng giá và đặt dịch vụ
-            </a>
-            <a class="button" href="{{ config('seo.zalo_url') }}">
-                Liên hệ tư vấn
-            </a>
+            <div class="seo-cta-group">
+                <a class="button"
+                       data-seo-cta="service"
+                       data-seo-position="top"
+                       href="{{ $serviceLink }}">
+                        Xem bảng giá và đặt dịch vụ
+                    </a>
+                <a class="button"
+                       data-seo-cta="zalo"
+                       data-seo-position="top"
+                       href="{{ config('seo.zalo_url') }}">
+                        Liên hệ Zalo
+                    </a>
+                <a class="button seo-phone-button"
+                       data-seo-cta="phone"
+                       data-seo-position="top"
+                       href="tel:{{ preg_replace('/[^0-9+]/', '', config('seo.contact_phone')) }}">
+                        Gọi điện tư vấn
+                    </a>
+            </div>
         @endif
 
         @if($socialPrices->isNotEmpty())
@@ -129,9 +154,12 @@
                     trước khi thanh toán.
                 </p>
 
-                <a class="button" href="{{ $serviceLink }}">
-                    Xem toàn bộ dịch vụ và đặt hàng
-                </a>
+                <a class="button"
+                       data-seo-cta="service"
+                       data-seo-position="pricing"
+                       href="{{ $serviceLink }}">
+                        Xem toàn bộ dịch vụ và đặt hàng
+                    </a>
             </section>
         @endif
 
@@ -211,7 +239,10 @@
                     </p>
                 @endif
 
-                <a class="button" href="{{ $serviceLink }}">
+                <a class="button"
+                   data-seo-cta="service"
+                   data-seo-position="pricing"
+                   href="{{ $serviceLink }}">
                     {{ $isNewsPricing
                         ? 'Xem dịch vụ đăng báo'
                         : 'Xem dịch vụ SMS' }}
@@ -220,8 +251,14 @@
         @endif
 
         <nav class="toc" aria-label="Mục lục">
-            <strong>Mục lục</strong>
+            <strong>Nội dung bài viết</strong>
             <ol>
+                @if($socialPrices->isNotEmpty())
+                    <li><a href="#bang-gia">Bảng giá dịch vụ</a></li>
+                @endif
+                @if($customPrices->isNotEmpty())
+                    <li><a href="#bang-gia-custom">Bảng giá dịch vụ</a></li>
+                @endif
                 @foreach($article->sections as $index => $section)
                     <li>
                         <a href="#section-{{ $index + 1 }}">
@@ -229,24 +266,32 @@
                         </a>
                     </li>
                 @endforeach
+                @if(count($article->faq))
+                    <li><a href="#cau-hoi-thuong-gap">Câu hỏi thường gặp</a></li>
+                @endif
+                <li><a href="#lien-he">Liên hệ tư vấn</a></li>
             </ol>
         </nav>
 
         @foreach($article->sections as $index => $section)
             <section id="section-{{ $index + 1 }}">
                 <h2>{{ $section[0] }}</h2>
-                <p class="body-text">{{ $section[1] }}</p>
+                @foreach(preg_split('/\R\s*\R/u', trim($section[1]), -1, PREG_SPLIT_NO_EMPTY) as $paragraph)
+                    <p class="body-text">{{ $paragraph }}</p>
+                @endforeach
             </section>
         @endforeach
 
         @if(count($article->faq))
-            <section>
+            <section id="cau-hoi-thuong-gap" class="seo-faq-v4">
                 <h2>Câu hỏi thường gặp</h2>
 
                 @foreach($article->faq as $item)
                     <details>
                         <summary>{{ $item[0] }}</summary>
-                        <p class="body-text">{{ $item[1] }}</p>
+                        @foreach(preg_split('/\R\s*\R/u', trim($item[1]), -1, PREG_SPLIT_NO_EMPTY) as $paragraph)
+                            <p class="body-text">{{ $paragraph }}</p>
+                        @endforeach
                     </details>
                 @endforeach
             </section>
@@ -267,7 +312,7 @@
             </section>
         @endif
 
-        <section class="contact">
+        <section class="contact" id="lien-he">
             <h2>Liên hệ tư vấn và báo giá tại NoScam.vn</h2>
             <p>
                 Gửi thông tin về nhu cầu dịch vụ hoặc tình trạng
@@ -275,9 +320,29 @@
             </p>
             <p>Zalo: <strong>{{ config('seo.contact_phone') }}</strong></p>
             <p>Không cung cấp mật khẩu hoặc mã OTP cho người khác.</p>
-            <a class="button" href="{{ config('seo.zalo_url') }}">
-                Liên hệ qua Zalo
-            </a>
+            <div class="seo-cta-group">
+                @if($article->category !== 'guide')
+                    <a class="button"
+                       data-seo-cta="service"
+                       data-seo-position="bottom"
+                       href="{{ $serviceLink }}">
+                        Xem bảng giá và đặt dịch vụ
+                    </a>
+                @endif
+
+                <a class="button"
+                       data-seo-cta="zalo"
+                       data-seo-position="bottom"
+                       href="{{ config('seo.zalo_url') }}">
+                        Liên hệ qua Zalo
+                    </a>
+                <a class="button seo-phone-button"
+                       data-seo-cta="phone"
+                       data-seo-position="bottom"
+                       href="tel:{{ preg_replace('/[^0-9+]/', '', config('seo.contact_phone')) }}">
+                        Gọi điện tư vấn
+                    </a>
+            </div>
         </section>
     </article>
 @endsection

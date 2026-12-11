@@ -5,6 +5,21 @@ import SeoContact from './SeoContact'
 import { SITE_CONTACT } from './site.mjs'
 import { getPublishedSeoPages } from './pages.mjs'
 
+function ArticleParagraphs({ value }) {
+  return String(value || '')
+    .trim()
+    .split(/\r?\n\s*\r?\n/)
+    .filter(Boolean)
+    .map((paragraph, index) => (
+      <p
+        key={index}
+        className="mt-3 whitespace-pre-line break-words leading-8 text-slate-600"
+      >
+        {paragraph}
+      </p>
+    ))
+}
+
 export default function SeoLandingPage({ page }) {
   const content = getSeoContent(page)
   const related = getPublishedSeoPages()
@@ -31,7 +46,7 @@ export default function SeoLandingPage({ page }) {
         </span>
       </nav>
 
-      <article className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-10">
+      <article data-seo-slug={page.slug} className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-10">
         <h1 className="text-2xl font-black text-slate-950 sm:text-4xl">
           {page.heading}
         </h1>
@@ -50,6 +65,8 @@ export default function SeoLandingPage({ page }) {
           {page.group !== 'guide' && (
             <Link
               to={getServiceLink(page)}
+              data-seo-cta="service"
+              data-seo-position="top"
               className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700"
             >
               Xem bảng giá và đặt dịch vụ
@@ -58,28 +75,71 @@ export default function SeoLandingPage({ page }) {
 
           <a
             href={SITE_CONTACT.zaloUrl}
+            data-seo-cta="zalo"
+            data-seo-position="top"
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700"
           >
             Liên hệ Zalo – {SITE_CONTACT.displayPhone}
           </a>
+
+          <a
+            href={`tel:${SITE_CONTACT.phone}`}
+            data-seo-cta="phone"
+            data-seo-position="top"
+            className="rounded-xl border border-blue-200 px-5 py-3 text-sm font-bold text-blue-700 hover:bg-blue-50"
+          >
+            Gọi điện tư vấn
+          </a>
         </div>
 
         {content && (
           <div className="mt-10 space-y-8">
-            {content.sections.map(([heading, body]) => (
-              <section key={heading}>
+            <nav
+              aria-label="Mục lục bài viết"
+              className="rounded-xl border border-slate-200 bg-slate-50 p-5"
+            >
+              <h2 className="text-lg font-black text-slate-900">
+                Mục lục bài viết
+              </h2>
+
+              <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-blue-700">
+                {content.sections.map(([heading], index) => (
+                  <li key={index}>
+                    <a href={`#section-${index + 1}`}>
+                      {heading}
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a href="#cau-hoi-thuong-gap">
+                    Câu hỏi thường gặp
+                  </a>
+                </li>
+                <li>
+                  <a href="#lien-he">Liên hệ tư vấn</a>
+                </li>
+              </ol>
+            </nav>
+
+            {content.sections.map(([heading, body], index) => (
+              <section
+                key={heading}
+                id={`section-${index + 1}`}
+                className="scroll-mt-24"
+              >
                 <h2 className="text-xl font-black text-slate-900">
                   {heading}
                 </h2>
-                <p className="mt-3 leading-8 text-slate-600">
-                  {body}
-                </p>
+                <ArticleParagraphs value={body} />
               </section>
             ))}
 
-            <section>
+            <section
+              id="cau-hoi-thuong-gap"
+              className="scroll-mt-24"
+            >
               <h2 className="text-xl font-black text-slate-900">
                 Câu hỏi thường gặp
               </h2>
@@ -93,9 +153,7 @@ export default function SeoLandingPage({ page }) {
                     <summary className="cursor-pointer font-bold text-slate-800">
                       {question}
                     </summary>
-                    <p className="mt-3 leading-7 text-slate-600">
-                      {answer}
-                    </p>
+                    <ArticleParagraphs value={answer} />
                   </details>
                 ))}
               </div>
@@ -122,7 +180,20 @@ export default function SeoLandingPage({ page }) {
             </div>
           </section>
         )}
-        <SeoContact />
+        <div id="lien-he" className="scroll-mt-24">
+          {page.group !== 'guide' && (
+            <Link
+              to={getServiceLink(page)}
+              data-seo-cta="service"
+              data-seo-position="bottom"
+              className="mt-8 inline-flex rounded-xl bg-blue-600 px-5 py-3 font-bold text-white hover:bg-blue-700"
+            >
+              Xem bảng giá và đặt dịch vụ
+            </Link>
+          )}
+
+          <SeoContact />
+        </div>
       </article>
     </div>
   )

@@ -83,5 +83,10 @@ export function getServiceLink(page) {
     params.set('category', category)
   }
 
-  return `/social-services?${params.toString()}`
+  const destination =
+    platform === 'sms' || platform === 'news'
+      ? '/digital-services'
+      : '/social-services'
+
+  return `${destination}?${params.toString()}`
 }

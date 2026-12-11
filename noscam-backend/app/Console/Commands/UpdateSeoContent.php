@@ -101,10 +101,10 @@ class UpdateSeoContent extends Command
                         'required', 'array', 'list', 'size:2',
                     ],
                     'faq.*.0' => [
-                        'required', 'string', 'max:255',
+                        'required', 'string', 'max:500',
                     ],
                     'faq.*.1' => [
-                        'required', 'string', 'max:30000',
+                        'required', 'string', 'max:10000',
                     ],
                 ])->validate();
 

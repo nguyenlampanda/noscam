@@ -1,5 +1,6 @@
+import { readServiceFilters } from '../seo/serviceLinks.mjs'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useLocation,  Link } from 'react-router-dom'
 import { getCustomerToken } from '../services/customerService'
 import apiClient from '../services/apiClient'
 import DigitalPlatformIcon from '../components/ui/DigitalPlatformIcon'
@@ -268,7 +269,23 @@ export default function DigitalServicesPage() {
   const [items, setItems] = useState([])
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
-  const [platform, setPlatform] = useState('')
+  const location = useLocation()
+
+  const [platform, setPlatform] = useState(() => {
+    const value = readServiceFilters(location.search).platform
+    return value === 'sms' || value === 'news' ? value : ''
+  })
+
+  useEffect(() => {
+    const value = readServiceFilters(location.search).platform
+
+    setPlatform(
+      value === 'sms' || value === 'news' ? value : ''
+    )
+
+    setCategory('')
+    setCurrentPage(1)
+  }, [location.search])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 

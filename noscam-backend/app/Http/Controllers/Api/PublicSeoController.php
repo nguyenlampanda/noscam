@@ -345,7 +345,11 @@ class PublicSeoController extends Controller
                 $params['category'] = $category;
             }
 
-            $serviceLink = '/social-services?'.http_build_query($params);
+            $servicePath = $article->category === 'digital'
+                ? '/digital-services'
+                : '/social-services';
+
+            $serviceLink = $servicePath.'?'.http_build_query($params);
         }
 
         $socialPrices = $this->socialPrices(

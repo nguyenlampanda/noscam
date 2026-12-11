@@ -41,3 +41,167 @@ summary{cursor:pointer;font-weight:700}
     .seo-price-table td,.seo-price-table th{padding:10px}
     .seo-pricing .button{display:block;text-align:center}
 }
+
+/* NOSCAM_SEO_LONGFORM_V4 */
+
+.seo-article-v4 {
+    overflow-wrap: anywhere;
+}
+
+.seo-article-v4 h1 {
+    line-height: 1.3;
+    letter-spacing: -.025em;
+}
+
+.seo-article-v4 h2 {
+    line-height: 1.45;
+    margin-top: 1.6em;
+    margin-bottom: .65em;
+}
+
+.seo-article-v4 .intro {
+    font-size: 17px;
+    line-height: 1.8;
+}
+
+.seo-article-v4 .body-text {
+    font-size: 16px;
+    line-height: 1.85;
+    margin: 0 0 1em;
+    white-space: pre-line;
+}
+
+.seo-article-v4 section[id] {
+    scroll-margin-top: 24px;
+}
+
+.seo-article-v4 section[id^="section-"] {
+    padding-top: 8px;
+    margin-top: 24px;
+    border-top: 1px solid rgba(128,128,128,.18);
+}
+
+.seo-article-v4 .toc {
+    padding: 20px;
+    margin: 24px 0;
+    border-radius: 12px;
+}
+
+.seo-article-v4 .toc ol {
+    padding-left: 24px;
+    margin-bottom: 0;
+}
+
+.seo-article-v4 .toc li {
+    margin: 8px 0;
+    line-height: 1.65;
+}
+
+.seo-article-v4 .toc a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.seo-article-v4 .contact {
+    border-radius: 12px;
+    margin: 28px 0;
+}
+
+.seo-article-v4 .contact h2 {
+    margin-top: 0;
+}
+
+.seo-article-v4 .button {
+    min-height: 44px;
+    box-sizing: border-box;
+    margin: 5px 6px 5px 0;
+    line-height: 1.5;
+}
+
+.seo-article-v4 .seo-faq-v4 details {
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(128,128,128,.22);
+    border-radius: 10px;
+}
+
+.seo-article-v4 .seo-faq-v4 summary {
+    line-height: 1.6;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.seo-article-v4 .seo-faq-v4 details[open] summary {
+    margin-bottom: 12px;
+}
+
+.seo-article-v4 a:focus-visible,
+.seo-article-v4 summary:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 4px;
+}
+
+@media (max-width: 640px) {
+    .seo-article-v4 h1 {
+        font-size: 26px;
+    }
+
+    .seo-article-v4 h2 {
+        font-size: 21px;
+    }
+
+    .seo-article-v4 .intro,
+    .seo-article-v4 .body-text {
+        font-size: 16px;
+        line-height: 1.8;
+    }
+
+    .seo-article-v4 .toc {
+        padding: 16px;
+    }
+
+    .seo-article-v4 .button {
+        display: block;
+        width: 100%;
+        text-align: center;
+        margin: 10px 0;
+    }
+
+    .seo-article-v4 .seo-faq-v4 details {
+        padding: 12px;
+    }
+}
+
+
+/* NOSCAM_SEO_CTA_V4 */
+
+.seo-article-v4 .seo-cta-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.seo-article-v4 .seo-cta-group .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    max-width: 100%;
+    margin: 0;
+    text-align: center;
+    white-space: normal;
+    box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+    .seo-article-v4 .seo-cta-group {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .seo-article-v4 .seo-cta-group .button {
+        width: 100%;
+    }
+}

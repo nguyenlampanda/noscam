@@ -181,7 +181,16 @@ class SeoRevenueAnalytics
             ->limit(20)
             ->get();
 
+        try {
+            $cta = app(SeoCtaAnalytics::class)->summarize($days);
+        } catch (\Throwable $e) {
+            report($e);
+
+            $cta = ['available' => false];
+        }
+
         return [
+            'cta' => $cta,
             'days' => $days,
             'start_at' => $start->toIso8601String(),
             'end_at' => $end->toIso8601String(),

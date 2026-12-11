@@ -20,6 +20,18 @@ class PruneWebsiteVisits extends Command
 
         $this->info('Deleted analytics records: '.$deleted);
 
+        if (
+            \Illuminate\Support\Facades\Schema::hasTable(
+                'seo_cta_events'
+            )
+        ) {
+            $ctaDeleted = DB::table('seo_cta_events')
+                ->where('created_at', '<', now()->subDays(30))
+                ->delete();
+
+            $this->info('Deleted CTA events: '.$ctaDeleted);
+        }
+
         return self::SUCCESS;
     }
 }

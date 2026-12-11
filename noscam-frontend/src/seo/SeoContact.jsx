@@ -60,6 +60,8 @@ export default function SeoContact() {
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <a
             href={SITE_CONTACT.zaloUrl}
+            data-seo-cta="zalo"
+            data-seo-position="bottom"
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-xl bg-blue-600 px-5 py-3.5 text-center text-sm font-black text-white transition hover:bg-blue-700"
@@ -69,6 +71,8 @@ export default function SeoContact() {
 
           <a
             href={`tel:${SITE_CONTACT.phone}`}
+            data-seo-cta="phone"
+            data-seo-position="bottom"
             className="rounded-xl border border-blue-200 bg-white px-5 py-3.5 text-center text-sm font-black text-blue-700 transition hover:bg-blue-50"
           >
             Gọi điện tư vấn

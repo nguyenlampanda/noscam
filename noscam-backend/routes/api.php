@@ -1375,6 +1375,12 @@ Route::post('/monitoring/visit', [
     'store',
 ])->middleware('throttle:30,1');
 
+
+Route::post('/monitoring/seo-cta', [
+    \App\Http\Controllers\Api\SeoCtaEventController::class,
+    'store',
+])->middleware('throttle:30,1');
+
 Route::get('/admin/control-center/customers', [
     \App\Http\Controllers\Api\AdminCustomerAnalyticsController::class,
     'index',

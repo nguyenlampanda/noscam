@@ -127,6 +127,85 @@
     }
   }
 
+  function trackSeoCta(event) {
+    try {
+      if (!event.isTrusted) return
+
+      if (
+        localStorage.getItem('noscam_admin_token') ||
+        localStorage.getItem('noscam_analytics_optout') === '1'
+      ) return
+
+      const target = event.target
+
+      if (!(target instanceof Element)) return
+
+      const link = target.closest(
+        'a[data-seo-cta][data-seo-position]'
+      )
+
+      if (!link) return
+
+      const article = link.closest('[data-seo-slug]')
+
+      if (!article) return
+
+      const slug = article.dataset.seoSlug
+      const cta = link.dataset.seoCta
+      const position = link.dataset.seoPosition
+
+      if (!/^[a-z0-9-]{1,119}$/.test(slug || '')) return
+      if (`/${slug}` !== page) return
+
+      if (!['service', 'zalo', 'phone'].includes(cta)) return
+
+      if (!['top', 'pricing', 'bottom'].includes(position)) return
+
+      const data = session()
+
+      const payload = JSON.stringify({
+        event_id: crypto.randomUUID(),
+        session: data.id,
+        page,
+        source: data.source,
+        cta,
+        position,
+      })
+
+      const endpoint = '/api/monitoring/seo-cta'
+
+      const body = new Blob(
+        [payload],
+        { type: 'application/json' }
+      )
+
+      if (
+        typeof navigator.sendBeacon === 'function' &&
+        navigator.sendBeacon(endpoint, body)
+      ) return
+
+      fetch(endpoint, {
+        method: 'POST',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        keepalive: true,
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: payload,
+      }).catch(() => {})
+    } catch {
+      // CTA analytics must never interrupt navigation.
+    }
+  }
+
+  document.addEventListener('click', trackSeoCta, true)
+
+  document.addEventListener('auxclick', event => {
+    if (event.button === 1) trackSeoCta(event)
+  }, true)
+
   const button = document.getElementById(
     'seo-analytics-toggle'
   )

@@ -19,6 +19,179 @@ function Metric({ label, value }) {
   )
 }
 
+function SeoCtaPanel({ data }) {
+  if (!data?.available) {
+    return (
+      <div className="rounded-xl border border-slate-200 p-4">
+        <h4 className="font-semibold text-slate-900">
+          Lượt bấm CTA bài SEO
+        </h4>
+        <p className="mt-2 text-sm text-slate-500">
+          Dữ liệu CTA chưa sẵn sàng.
+        </p>
+      </div>
+    )
+  }
+
+  const totals = data.totals ?? {}
+  const google = data.google_totals ?? {}
+
+  const types = [
+    ['service', 'Xem giá / đặt dịch vụ'],
+    ['zalo', 'Liên hệ Zalo'],
+    ['phone', 'Gọi Hotline'],
+  ]
+
+  const positions = [
+    ['top', 'Đầu bài'],
+    ['pricing', 'Bảng giá'],
+    ['bottom', 'Cuối bài'],
+  ]
+
+  function positionClicks(position, cta) {
+    return data.positions?.find(
+      row => row.position === position && row.cta === cta
+    )?.clicks ?? 0
+  }
+
+  return (
+    <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+      <div>
+        <h4 className="font-semibold text-slate-900">
+          Lượt bấm CTA bài SEO
+        </h4>
+
+        <p className="mt-1 text-xs leading-relaxed text-slate-500">
+          Dữ liệu ghi nhận trong tối đa {data.effective_days} ngày
+          gần nhất, kể từ khi hệ thống bắt đầu thu thập.
+          Không bao gồm traffic nội bộ được nhận diện.
+        </p>
+
+        {data.requested_days > data.effective_days && (
+          <p className="mt-2 text-xs text-amber-700">
+            Dữ liệu CTA chỉ lưu 30 ngày, không đủ toàn bộ kỳ
+            {` ${data.requested_days} ngày`} đang chọn.
+          </p>
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Metric
+          label="Tổng lượt bấm CTA"
+          value={number(data.total_clicks)}
+        />
+        <Metric
+          label="Lượt bấm từ Google tự nhiên"
+          value={number(data.google_organic_clicks)}
+        />
+        <Metric
+          label="Phiên có bấm CTA"
+          value={number(data.clicked_sessions)}
+        />
+        <Metric
+          label="Phiên Google có bấm CTA"
+          value={number(data.google_clicked_sessions)}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {types.map(([key, label]) => (
+          <div
+            key={key}
+            className="rounded-lg border border-slate-200 p-3"
+          >
+            <p className="text-xs text-slate-500">{label}</p>
+            <p className="mt-1 text-xl font-semibold">
+              {number(totals[key])}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Google tự nhiên: {number(google[key])}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
+        <table className="w-full min-w-[460px] text-left text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-600">
+            <tr>
+              <th className="p-3">Vị trí CTA</th>
+              <th className="p-3 text-right">Dịch vụ</th>
+              <th className="p-3 text-right">Zalo</th>
+              <th className="p-3 text-right">Hotline</th>
+            </tr>
+          </thead>
+          <tbody>
+            {positions.map(([key, label]) => (
+              <tr key={key} className="border-t border-slate-100">
+                <td className="p-3">{label}</td>
+                {types.map(([cta]) => (
+                  <td key={cta} className="p-3 text-right">
+                    {number(positionClicks(key, cta))}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h5 className="text-sm font-semibold text-slate-800">
+        Hiệu quả CTA theo bài viết
+      </h5>
+
+      <div className="overflow-x-auto rounded-lg border border-slate-200">
+        <table className="w-full min-w-[680px] text-left text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-600">
+            <tr>
+              <th className="p-3">Trang SEO</th>
+              <th className="p-3 text-right">Tổng</th>
+              <th className="p-3 text-right">Dịch vụ</th>
+              <th className="p-3 text-right">Zalo</th>
+              <th className="p-3 text-right">Hotline</th>
+              <th className="p-3 text-right">Google</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(data.pages ?? []).map(row => (
+              <tr
+                key={row.page}
+                className="border-t border-slate-100"
+              >
+                <td className="p-3 break-all">{row.page}</td>
+                <td className="p-3 text-right">{number(row.clicks)}</td>
+                <td className="p-3 text-right">{number(row.service)}</td>
+                <td className="p-3 text-right">{number(row.zalo)}</td>
+                <td className="p-3 text-right">{number(row.phone)}</td>
+                <td className="p-3 text-right">
+                  {number(row.google_organic)}
+                </td>
+              </tr>
+            ))}
+
+            {!data.pages?.length && (
+              <tr>
+                <td
+                  colSpan={6}
+                  className="p-4 text-center text-slate-500"
+                >
+                  Chưa ghi nhận lượt bấm CTA.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="text-xs leading-relaxed text-slate-500">
+        Lượt bấm không đồng nghĩa với cuộc gọi thành công,
+        tin nhắn Zalo, khách đăng ký, đơn hàng hoặc doanh thu.
+        Nguồn truy cập được nhận diện từ phiên trình duyệt.
+      </p>
+    </div>
+  )
+}
+
 export default function SeoRevenuePanel({ attribution }) {
   const data = attribution?.data
 
@@ -164,6 +337,8 @@ export default function SeoRevenuePanel({ attribution }) {
           </p>
         )}
       </div>
+
+      <SeoCtaPanel data={data.cta} />
 
       <p className="text-xs leading-relaxed text-slate-500">
         Chỉ tính tài khoản có attribution Google tự nhiên theo
