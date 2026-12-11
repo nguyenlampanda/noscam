@@ -103,6 +103,15 @@ export const adminService = {
     )
   },
 
+  recentSearchConsole() {
+    return adminRequest(() =>
+      apiClient.get(
+        '/admin/control-center/search-console/recent',
+        authOptions(),
+      ),
+    )
+  },
+
   searchConsole(days = 28) {
     return adminRequest(() =>
       apiClient.get(

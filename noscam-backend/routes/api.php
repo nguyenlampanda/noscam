@@ -1481,3 +1481,10 @@ Route::prefix('/customer/preferences')
             ->whereNumber('serviceId');
         Route::delete('/recent', 'clearRecent');
     });
+
+
+// NOSCAM_GSC_RECENT_V1
+Route::get('/admin/control-center/search-console/recent', [
+    \App\Http\Controllers\Api\AdminSearchConsoleController::class,
+    'recent',
+])->middleware(['auth:sanctum']);

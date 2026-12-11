@@ -14,6 +14,23 @@ class AdminCustomerAnalyticsController extends Controller
 
         $from = now()->subDay();
 
+        $today = now('Asia/Ho_Chi_Minh');
+        $todayStart = $today->copy()
+            ->startOfDay()
+            ->setTimezone(config('app.timezone'));
+
+        $todayEnd = $today->copy()
+            ->addDay()
+            ->startOfDay()
+            ->setTimezone(config('app.timezone'));
+
+        $todaySessions = DB::table('website_page_visits')
+            ->where('last_seen_at', '>=', $todayStart)
+            ->where('last_seen_at', '<', $todayEnd)
+            ->distinct()
+            ->count('session_hash');
+
+
         $recent = DB::table('website_page_visits')
             ->where('last_seen_at', '>=', $from);
 
@@ -23,6 +40,10 @@ class AdminCustomerAnalyticsController extends Controller
         return response()->json([
             'data' => [
                 'checked_at' => now()->toIso8601String(),
+
+                'today_date' => $today->toDateString(),
+                'today_timezone' => 'Asia/Ho_Chi_Minh',
+                'sessions_today' => $todaySessions,
 
                 'active_sessions' =>
                     DB::table('website_page_visits')

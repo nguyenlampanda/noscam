@@ -266,6 +266,95 @@ class GoogleSearchConsole
         return $result;
     }
 
+    public function recentPerformance(): array
+    {
+        $today = now('America/Los_Angeles')->startOfDay();
+        $start = $today->copy()->subDays(13);
+
+        $response = $this->request(
+            self::BASE . '/sites/' .
+            rawurlencode($this->property()) .
+            '/searchAnalytics/query',
+            [
+                'startDate' => $start->toDateString(),
+                'endDate' => $today->toDateString(),
+                'type' => 'web',
+                'dataState' => 'all',
+                'dimensions' => ['date'],
+                'rowLimit' => 100,
+            ]
+        );
+
+        $firstIncomplete =
+            $response['metadata']['firstIncompleteDate']
+            ?? null;
+
+        $indexed = [];
+
+        foreach ($response['rows'] ?? [] as $row) {
+            $date = $row['keys'][0] ?? null;
+
+            if (
+                !is_string($date) ||
+                $date < $start->toDateString() ||
+                $date > $today->toDateString()
+            ) {
+                continue;
+            }
+
+            $indexed[$date] = [
+                'clicks' => (int) $row['clicks'],
+                'impressions' => (int) $row['impressions'],
+                'ctr' => (float) $row['ctr'],
+                'position' => (float) $row['position'],
+            ];
+        }
+
+        $dates = [];
+
+        for ($i = 0; $i < 14; $i++) {
+            $date = $start->copy()
+                ->addDays($i)
+                ->toDateString();
+
+            $metrics = $indexed[$date] ?? null;
+
+            $dates[] = [
+                'date' => $date,
+                'status' => $metrics === null
+                    ? 'unavailable'
+                    : (
+                        $date === $today->toDateString()
+                        || (
+                            $firstIncomplete !== null
+                            && $date >= $firstIncomplete
+                        )
+                            ? 'provisional'
+                            : (
+                                $firstIncomplete !== null
+                                    ? 'final'
+                                    : 'unknown'
+                            )
+                    ),
+                'metrics' => $metrics,
+            ];
+        }
+
+        return [
+            'timezone' => 'America/Los_Angeles',
+            'checked_at' => now()->toIso8601String(),
+            'start_date' => $start->toDateString(),
+            'end_date' => $today->toDateString(),
+            'first_incomplete_date' => $firstIncomplete,
+            'today' => $dates[13],
+            'yesterday' => $dates[12],
+            'latest_available' => collect($dates)
+                ->reverse()
+                ->first(fn ($day) => $day['metrics'] !== null),
+            'dates' => $dates,
+        ];
+    }
+
     public function sitemaps(): array
     {
         return $this->request(

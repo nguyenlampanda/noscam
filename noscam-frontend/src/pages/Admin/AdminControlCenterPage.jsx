@@ -1,3 +1,5 @@
+import GoogleTrafficOverview from './GoogleTrafficOverview'
+import CustomerTrafficOverview from './CustomerTrafficOverview'
 import './ControlCenter.css'
 import ControlCenterTrafficChart from './ControlCenterTrafficChart'
 import SearchConsolePanel from './SearchConsolePanel'
@@ -285,6 +287,35 @@ export default function AdminControlCenterPage() {
             </button>
           ))}
         </nav>
+
+        {showTraffic && (
+          <div className="space-y-4">
+            <GoogleTrafficOverview compact={tab === 'overview'} />
+            <CustomerTrafficOverview compact={tab === 'overview'} />
+
+            {tab === 'traffic' && (
+              <button
+                type="button"
+                onClick={() => setTab('seo')}
+                className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700"
+              >
+                Xem từ khóa và hiệu suất từng URL →
+              </button>
+            )}
+
+            <div className="rounded-xl border border-slate-200 bg-slate-100 p-4">
+              <h2 className="font-bold text-slate-900">
+                Thống kê mạng Cloudflare
+              </h2>
+
+              <p className="mt-1 text-xs text-slate-600">
+                Dữ liệu mạng và request thô, không phải
+                số khách hàng thực tế.
+              </p>
+            </div>
+          </div>
+        )}
+
 
         {showTraffic && (
         <>

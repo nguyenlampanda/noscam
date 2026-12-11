@@ -1,3 +1,4 @@
+import GoogleTrafficOverview from './GoogleTrafficOverview'
 import { useEffect, useState } from 'react'
 import SeoInsightsPanel from './SeoInsightsPanel'
 import { adminService } from '../../services/adminService'
@@ -23,12 +24,18 @@ const dateTime = value =>
     : 'Chưa có dữ liệu'
 
 function Metric({ label, value }) {
+  const colors = {
+    'Lượt click': 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    'Lượt hiển thị': 'border-blue-200 bg-blue-50 text-blue-700',
+    'CTR trung bình': 'border-purple-200 bg-purple-50 text-purple-700',
+    'Vị trí trung bình': 'border-orange-200 bg-orange-50 text-orange-700',
+  }
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs font-medium text-slate-500">
+    <div className={`rounded-xl border p-4 ${colors[label] || "border-slate-200 bg-white text-slate-900"}`}>
+      <p className="text-xs font-semibold">
         {label}
       </p>
-      <p className="mt-2 text-2xl font-bold text-slate-900">
+      <p className="mt-2 text-3xl font-bold tabular-nums">
         {value}
       </p>
     </div>
@@ -71,10 +78,10 @@ function PerformanceTable({ title, group }) {
                   <td className="min-w-32 break-all p-2">
                     {row.keys?.join(' / ')}
                   </td>
-                  <td className="p-2">{number(row.clicks)}</td>
-                  <td className="p-2">{number(row.impressions)}</td>
-                  <td className="p-2">{percent(row.ctr)}</td>
-                  <td className="p-2">{decimal(row.position)}</td>
+                  <td className="p-2 font-bold tabular-nums text-emerald-700">{number(row.clicks)}</td>
+                  <td className="p-2 font-bold tabular-nums text-blue-700">{number(row.impressions)}</td>
+                  <td className="p-2 font-semibold tabular-nums text-purple-700">{percent(row.ctr)}</td>
+                  <td className="p-2 font-semibold tabular-nums text-orange-700">{decimal(row.position)}</td>
                 </tr>
               ))}
             </tbody>
@@ -193,6 +200,8 @@ export default function SearchConsolePanel() {
   )
 
   return (
+    <div className="space-y-4">
+      <GoogleTrafficOverview />
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -432,5 +441,6 @@ export default function SearchConsolePanel() {
         </>
       )}
     </section>
+    </div>
   )
 }

@@ -107,3 +107,10 @@ Schedule::command('monitoring:sync-seo-index --limit=10')
     ->everyThirtyMinutes()
     ->withoutOverlapping(35)
     ->runInBackground();
+
+
+// NOSCAM_GSC_RECENT_V1
+Schedule::command('monitoring:sync-gsc-recent')
+    ->everyThirtyMinutes()
+    ->withoutOverlapping(5)
+    ->runInBackground();

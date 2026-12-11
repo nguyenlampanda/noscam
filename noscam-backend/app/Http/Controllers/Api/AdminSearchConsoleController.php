@@ -8,6 +8,52 @@ use Illuminate\Support\Facades\Cache;
 
 class AdminSearchConsoleController extends Controller
 {
+    public function recent(Request $request)
+    {
+        abort_unless(
+            $request->user()?->isAdmin(),
+            403
+        );
+
+        $cached = Cache::get(
+            'monitoring:gsc-recent-v1'
+        );
+
+        $available = is_array($cached)
+            && isset($cached['checked_at'])
+            && isset($cached['result']);
+
+        $today = now('America/Los_Angeles')
+            ->toDateString();
+
+        return response()->json([
+            'data' => [
+                'available' => $available,
+                'timezone' => 'America/Los_Angeles',
+                'current_date' => $today,
+                'checked_at' => $available
+                    ? $cached['checked_at']
+                    : null,
+                'stale' => $available && (
+                    strtotime($cached['checked_at'])
+                        <= time() - 3600
+                    || (
+                        $cached['result']['end_date'] ?? null
+                    ) !== $today
+                ),
+                'last_failure_at' => Cache::get(
+                    'monitoring:gsc-recent-error'
+                ),
+                'result' => $available
+                    ? $cached['result']
+                    : null,
+            ],
+        ])->header(
+            'Cache-Control',
+            'private, no-store'
+        );
+    }
+
     public function index(
         Request $request
     ) {

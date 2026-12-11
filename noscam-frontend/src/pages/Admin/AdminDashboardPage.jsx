@@ -1,3 +1,5 @@
+import GoogleTrafficOverview from './GoogleTrafficOverview'
+import CustomerTrafficOverview from './CustomerTrafficOverview'
 import CustomServiceFinancePanel from '../../components/admin/social/CustomServiceFinancePanel'
 // NOSCAM_OVERVIEW_SAFE_V2
 import { useEffect, useState } from 'react'
@@ -328,6 +330,19 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* NOSCAM_WALLET_PANEL_V1 */}
+        {/* NOSCAM_TRAFFIC_DASHBOARD_V2 */}
+        <div className="space-y-3">
+          <GoogleTrafficOverview compact />
+          <CustomerTrafficOverview compact />
+
+          <Link
+            to="/admin/control-center"
+            className="inline-flex rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
+          >
+            Xem Traffic và SEO chi tiết →
+          </Link>
+        </div>
+
         <section className="rounded-lg border border-slate-200 bg-white p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900">
