@@ -47,7 +47,11 @@ class SocialOrderService
         $platform = strtolower(trim((string) $service->platform));
         $category = strtolower(trim((string) $service->category));
 
-        if ($platform === 'facebook' && $category === 'comment') {
+        // NOSCAM_INSTAGRAM_COMMENT_OPTIONS_V1
+        if (
+            in_array($platform, ['facebook', 'instagram'], true)
+            && $category === 'comment'
+        ) {
             if (
                 !isset($options['comments'])
                 || array_key_exists('reaction', $options)
