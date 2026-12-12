@@ -17,6 +17,7 @@ class SocialService extends Model
         'max_quantity',
         'sell_price_per_1000',
         'is_active',
+        'is_recommended',
         'sort_order',
         'settings',
     ];
@@ -26,6 +27,7 @@ class SocialService extends Model
         return [
             'sell_price_per_1000' => 'decimal:4',
             'is_active' => 'boolean',
+            'is_recommended' => 'boolean',
             'settings' => 'array',
         ];
     }

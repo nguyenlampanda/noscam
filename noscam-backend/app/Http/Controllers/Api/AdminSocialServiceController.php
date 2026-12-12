@@ -78,7 +78,7 @@ class AdminSocialServiceController extends Controller
         $query = SocialProviderService::query()
             ->with([
                 'provider:id,name,slug,driver,currency,exchange_rate_to_vnd,price_multiplier',
-                'service:id,code,platform,category,name,description,min_quantity,max_quantity,sell_price_per_1000,is_active,sort_order',
+                'service:id,code,platform,category,name,description,min_quantity,max_quantity,sell_price_per_1000,is_active,is_recommended,sort_order',
             ]);
 
         if ($request->filled('provider_id')) {
@@ -266,7 +266,7 @@ class AdminSocialServiceController extends Controller
 
         return response()->json([
             'message' => 'Đã tạo dịch vụ.',
-            'data' => $service,
+            'data' => $service->fresh(),
         ], 201);
     }
 
@@ -424,6 +424,7 @@ class AdminSocialServiceController extends Controller
         }
 
         $data = $request->validate([
+            'is_recommended' => ['sometimes', 'boolean'],
             'social_service_id' => [
                 'nullable',
                 'integer',
@@ -883,6 +884,8 @@ class AdminSocialServiceController extends Controller
                                 ?? null,
                             'is_active' =>
                                 (bool) ($data['is_active'] ?? true),
+                            'is_recommended' =>
+                                (bool) ($data['is_recommended'] ?? false),
                             'sort_order' =>
                                 0,
                             'settings' => [
@@ -1378,6 +1381,11 @@ class AdminSocialServiceController extends Controller
 
             'is_active' => [
                 'required',
+                'boolean',
+            ],
+
+            'is_recommended' => [
+                'sometimes',
                 'boolean',
             ],
 

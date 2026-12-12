@@ -437,6 +437,9 @@ function MapModal({ item, onClose, onDone }) {
     setConfirming(true)
   }
 
+  const [mappingRecommended, setMappingRecommended] = useState(false)
+
+  // NOSCAM_ADMIN_RECOMMENDATION_V1
   async function confirmSubmit() {
     if (busy) return
 
@@ -468,6 +471,7 @@ function MapModal({ item, onClose, onDone }) {
         max_quantity: max,
         priority: Number(item.priority ?? 100),
         is_active: true,
+        is_recommended: mappingRecommended,
       })
 
       setSaved({
@@ -815,6 +819,25 @@ function MapModal({ item, onClose, onDone }) {
           </div>
         </div>
 
+
+        <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3">
+          <input
+            type="checkbox"
+            checked={mappingRecommended}
+            onChange={(e) => setMappingRecommended(e.target.checked)}
+            disabled={busy}
+            className="mt-1 h-4 w-4 accent-red-600"
+          />
+          <span>
+            <span className="inline-block rounded bg-red-600 px-2 py-1 text-xs font-bold text-white">
+              KHUYÊN DÙNG
+            </span>
+            <span className="mt-1 block text-xs text-slate-600">
+              Hiển thị nhãn khuyên dùng cho khách hàng.
+            </span>
+          </span>
+        </label>
+
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <label className="grid gap-2">
             <span className="text-sm font-bold">Nền tảng</span>
@@ -1068,6 +1091,9 @@ function PriceModal({ item, onClose, onDone }) {
     String(service.max_quantity ?? item.max_quantity ?? 1000000)
   )
   const [active, setActive] = useState(Boolean(service.is_active))
+  const [recommended, setRecommended] = useState(
+    Boolean(service.is_recommended)
+  )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -1145,6 +1171,7 @@ function PriceModal({ item, onClose, onDone }) {
           ? { sell_price_per_1000: newPrice1000 }
           : {}),
         is_active: active,
+        is_recommended: recommended,
         sort_order: Number(service.sort_order ?? 0)
       })
       await onDone()
@@ -1194,6 +1221,25 @@ function PriceModal({ item, onClose, onDone }) {
             Đóng
           </button>
         </div>
+
+
+        <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3">
+          <input
+            type="checkbox"
+            checked={recommended}
+            onChange={(e) => setRecommended(e.target.checked)}
+            disabled={busy}
+            className="mt-1 h-4 w-4 accent-red-600"
+          />
+          <span>
+            <span className="inline-block rounded bg-red-600 px-2 py-1 text-xs font-bold text-white">
+              KHUYÊN DÙNG
+            </span>
+            <span className="mt-1 block text-xs text-slate-600">
+              Hiển thị nhãn khuyên dùng cho khách hàng.
+            </span>
+          </span>
+        </label>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="sm:col-span-2 space-y-1">

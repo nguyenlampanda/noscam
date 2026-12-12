@@ -88,6 +88,7 @@ class SocialServiceController extends Controller
                 'min_quantity',
                 'max_quantity',
                 'sell_price_per_1000',
+                'is_recommended',
             ]);
 
         return response()->json([
@@ -120,6 +121,7 @@ class SocialServiceController extends Controller
                     $service->min_quantity,
                 'max_quantity' =>
                     $service->max_quantity,
+                'is_recommended' => (bool) $service->is_recommended,
                 'sell_price_per_1000' =>
                     $service
                         ->sell_price_per_1000,

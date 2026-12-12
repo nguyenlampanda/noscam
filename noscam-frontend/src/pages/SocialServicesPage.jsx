@@ -26,6 +26,7 @@ import {
   useReducedMotion,
 } from 'motion/react'
 import PlatformIcon from '../components/social/PlatformIcon'
+import './SocialServiceRecommendation.css'
 import ScrollableList from '../components/ui/ScrollableList'
 import SocialGuideModal from '../components/social/SocialGuideModal'
 import customerService, {
@@ -2137,6 +2138,12 @@ function SocialServicesContent({ customerSessionToken }) {
                       >
                         {categoryServices.map(
                               (item) => {
+                                // NOSCAM_SERVICE_RECOMMENDATION_V4
+                                const recommended =
+                                  item.is_recommended === true ||
+                                  item.is_recommended === 1 ||
+                                  item.is_recommended === '1'
+
                                 const active =
                                   String(
                                     selectedId,
@@ -2197,9 +2204,12 @@ function SocialServicesContent({ customerSessionToken }) {
                                             : 'text-slate-900'
                                         }`}
                                       >
-                                        {
-                                          item.name
-                                        }
+                                        {recommended && (
+                                          <span className="noscam-recommendation-label">
+                                            KHUYÊN DÙNG
+                                          </span>
+                                        )}
+                                        {item.name}
                                       </div>
 
                                       <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-400">
