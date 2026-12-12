@@ -80,7 +80,7 @@ export default function HomeSeoContent() {
 
         <div className="mt-4 flex flex-wrap gap-2">
           {[
-            ['Dịch vụ số', '/digital-services'],
+            ['Dịch vụ khác', '/social-services?platform=digital'],
             ['Kiểm tra lừa đảo', '/search'],
             ['Gửi báo cáo', '/report'],
             ['Hướng dẫn', '/guide'],

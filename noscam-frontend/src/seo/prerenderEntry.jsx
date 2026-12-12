@@ -1,5 +1,4 @@
 import SocialServicesPage from '../pages/SocialServicesPage'
-import DigitalServicesPage from '../pages/DigitalServicesPage'
 import SearchPage from '../pages/Search/SearchPage'
 import ReportPage from '../pages/Report/ReportPage'
 import AlertsPage from '../pages/Alerts/AlertsPage'
@@ -55,7 +54,6 @@ export function renderHomePage() {
 
 const publicPageComponents = {
   '/social-services': SocialServicesPage,
-  '/digital-services': DigitalServicesPage,
   '/search': SearchPage,
   '/report': ReportPage,
   '/alerts': AlertsPage,

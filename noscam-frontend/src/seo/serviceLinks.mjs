@@ -1,4 +1,5 @@
 const platforms = new Set([
+  'digital',
   'facebook',
   'instagram',
   'tiktok',
@@ -72,7 +73,7 @@ export function getServiceLink(page) {
       ? '/social-services'
       : page.group === 'guide'
         ? '/guide'
-        : '/digital-services'
+        : '/social-services?platform=digital'
   }
 
   const [platform, category] = filter
@@ -83,10 +84,7 @@ export function getServiceLink(page) {
     params.set('category', category)
   }
 
-  const destination =
-    platform === 'sms' || platform === 'news'
-      ? '/digital-services'
-      : '/social-services'
+  const destination = '/social-services'
 
   return `${destination}?${params.toString()}`
 }

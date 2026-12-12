@@ -332,7 +332,7 @@ class PublicSeoController extends Controller
 
         $serviceLink = match ($article->category) {
             'guide' => '/guide',
-            'digital' => '/digital-services',
+            'digital' => '/social-services?platform=digital',
             default => '/social-services',
         };
 
@@ -345,9 +345,7 @@ class PublicSeoController extends Controller
                 $params['category'] = $category;
             }
 
-            $servicePath = $article->category === 'digital'
-                ? '/digital-services'
-                : '/social-services';
+            $servicePath = '/social-services';
 
             $serviceLink = $servicePath.'?'.http_build_query($params);
         }
@@ -400,7 +398,6 @@ class PublicSeoController extends Controller
         $paths = [
             '/',
             '/social-services',
-            '/digital-services',
             '/search',
             '/report',
             '/alerts',

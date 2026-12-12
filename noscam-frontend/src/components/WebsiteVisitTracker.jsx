@@ -5,7 +5,6 @@ import { getAdminToken } from '../services/adminService'
 const pages = new Set([
   '/',
   '/social-services',
-  '/digital-services',
   '/search',
   '/report',
   '/alerts',

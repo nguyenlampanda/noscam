@@ -38,6 +38,21 @@ class GuestDigitalOrderController extends Controller
             ]);
         }
 
+        // NOSCAM_GUEST_ATTACHMENT_GUARD_V1
+        if (
+            $service->code === 'OTHER-ACCOUNT-SUPPORT' &&
+            $service->pricing_type === 'quote'
+        ) {
+            throw ValidationException::withMessages([
+                'service_id' =>
+                    'Vui lòng đăng nhập để gửi ảnh và yêu cầu báo giá.',
+            ]);
+        }
+
+        $request->validate([
+            'attachments' => ['prohibited'],
+        ]);
+
         $requirements = $service->requirements ?? [];
         $rules = [];
         $allowedKeys = ['zalo_phone'];

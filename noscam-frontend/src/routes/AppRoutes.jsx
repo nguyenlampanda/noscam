@@ -2,7 +2,7 @@ import {
   lazy,
   Suspense,
 } from 'react'
-import { Route, Routes, Navigate } from 'react-router-dom'
+import { Route, Routes, Navigate, useLocation } from 'react-router-dom'
 
 import ProtectedAdminRoute from '../components/admin/ProtectedAdminRoute'
 import { PageLoading } from '../components/ui/NoScamUI'
@@ -162,9 +162,35 @@ const SocialServicesPage = lazy(() =>
   import('../pages/SocialServicesPage')
 )
 
-const DigitalServicesPage = lazy(() =>
-  import('../pages/DigitalServicesPage')
-)
+// NOSCAM_DIGITAL_LEGACY_REDIRECT_V1
+function LegacyDigitalServicesRedirect() {
+  const location = useLocation()
+  const params = new URLSearchParams(location.search)
+  const oldPlatform = String(params.get('platform') || '').toLowerCase()
+
+  if (oldPlatform === 'sms' || oldPlatform === 'news') {
+    params.set('platform', oldPlatform)
+    params.delete('category')
+  } else {
+    if (oldPlatform && oldPlatform !== 'digital') {
+      params.set('digital_platform', oldPlatform)
+    }
+
+    if (params.has('category')) {
+      params.set('digital_category', params.get('category'))
+      params.delete('category')
+    }
+
+    params.set('platform', 'digital')
+  }
+
+  return (
+    <Navigate
+      to={'/social-services?' + params.toString() + location.hash}
+      replace
+    />
+  )
+}
 
 const DigitalServiceDetailPage = lazy(() =>
   import('../pages/DigitalServiceDetailPage')
@@ -314,7 +340,7 @@ function AppRoutes() {
 
           <Route
             path="/digital-services"
-            element={<DigitalServicesPage />}
+            element={<LegacyDigitalServicesRedirect />}
           />
 
           <Route

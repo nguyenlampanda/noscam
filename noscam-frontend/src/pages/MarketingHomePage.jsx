@@ -250,7 +250,7 @@ export default function MarketingHomePage() {
               <div className="mh-feature-icon"><Icon name="layers" size={29}/></div>
               <h3>Dịch vụ số</h3>
               <p>Khám phá các dịch vụ và giải pháp hỗ trợ tài khoản.</p>
-              <Link to="/digital-services">Xem dịch vụ <Icon name="arrow" size={18}/></Link>
+              <Link to="/social-services?platform=digital">Xem dịch vụ <Icon name="arrow" size={18}/></Link>
             </article>
           </div>
         </div>

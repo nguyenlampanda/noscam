@@ -6,10 +6,6 @@ export const publicPages = {
     title: 'Tăng tương tác mạng xã hội – Bảng giá và đặt dịch vụ',
     description: 'Xem bảng giá và đặt dịch vụ tăng follow, like, view Facebook, TikTok, Instagram và các nền tảng tại NoScam.vn.',
   },
-  '/digital-services': {
-    title: 'Dịch vụ số và hỗ trợ tài khoản',
-    description: 'Khám phá danh mục dịch vụ số và hỗ trợ tài khoản tại NoScam.vn.',
-  },
   '/search': {
     title: 'Kiểm tra lừa đảo – Check Scam',
     description: 'Tra cứu thông tin cảnh báo và kiểm tra rủi ro giao dịch trực tuyến tại NoScam.vn.',

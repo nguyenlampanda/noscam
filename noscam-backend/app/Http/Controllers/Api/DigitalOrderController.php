@@ -8,6 +8,7 @@ use App\Models\DigitalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\QueryException;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -222,6 +223,35 @@ class DigitalOrderController extends Controller
             ]);
         }
 
+        // NOSCAM_DIGITAL_ATTACHMENTS_V1
+        $supportsImages =
+            $service->code === 'OTHER-ACCOUNT-SUPPORT' &&
+            $service->pricing_type === 'quote';
+
+        $request->validate([
+            'attachments' => $supportsImages
+                ? ['required', 'array', 'min:1', 'max:5']
+                : ['prohibited'],
+            'attachments.*' => [
+                'required',
+                'file',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:5120',
+                'dimensions:max_width=8000,max_height=8000',
+            ],
+        ]);
+
+        $images = $request->file('attachments', []);
+        $imageHashes = [];
+
+        foreach ($images as $image) {
+            $imageHashes[] = hash_file(
+                'sha256',
+                $image->getRealPath()
+            );
+        }
+
         $requirements = $service->requirements ?? [];
         $submitted = $data['request_data'];
 
@@ -315,11 +345,23 @@ class DigitalOrderController extends Controller
 
         $note = $data['customer_note'] ?? null;
 
-        $requestHash = hash('sha256', json_encode([
+        $hashData = [
             'service_id' => (int) $service->id,
             'request_data' => $cleanData,
             'customer_note' => $note,
-        ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        ];
+
+        if ($imageHashes !== []) {
+            $hashData['attachments'] = $imageHashes;
+        }
+
+        $requestHash = hash(
+            'sha256',
+            json_encode(
+                $hashData,
+                JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR
+            )
+        );
 
         $userId = $request->user()->id;
         $key = $data['idempotency_key'];
@@ -333,6 +375,8 @@ class DigitalOrderController extends Controller
             return $this->replayedOrder($existing, $requestHash);
         }
 
+        $storedPaths = [];
+
         try {
             $order = DB::transaction(function () use (
                 $userId,
@@ -341,7 +385,9 @@ class DigitalOrderController extends Controller
                 $data,
                 $service,
                 $cleanData,
-                $note
+                $note,
+                $images,
+                &$storedPaths
             ) {
             $order = new DigitalOrder();
 
@@ -369,11 +415,44 @@ class DigitalOrderController extends Controller
             // Mã chuyển khoản riêng, thống nhất với đơn vãng lai.
             // Lưu trong cùng transaction tạo đơn hàng.
             $order->bank_transfer_content = 'NSD' . $order->id;
+
+            if ($images !== []) {
+                $attachments = [];
+
+                foreach ($images as $image) {
+                    $path = $image->store(
+                        'digital-orders/' . $order->id,
+                        'local'
+                    );
+
+                    if (!$path) {
+                        throw new \RuntimeException(
+                            'Không thể lưu ảnh đính kèm.'
+                        );
+                    }
+
+                    $storedPaths[] = $path;
+
+                    $attachments[] = [
+                        'path' => $path,
+                        'mime' => $image->getMimeType(),
+                        'size' => $image->getSize(),
+                    ];
+                }
+
+                $order->request_data = [
+                    ...$cleanData,
+                    '_attachments' => $attachments,
+                ];
+            }
+
             $order->save();
 
                 return $order;
             });
         } catch (QueryException $exception) {
+            Storage::disk('local')->delete($storedPaths);
+
             // Chỉ xử lý như gửi trùng khi thực sự tìm thấy
             // đơn đã lưu với cùng khách hàng và cùng khóa.
             $existing = DigitalOrder::query()
@@ -386,12 +465,73 @@ class DigitalOrderController extends Controller
             }
 
             return $this->replayedOrder($existing, $requestHash);
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($storedPaths);
+            throw $exception;
         }
 
         return response()->json([
             'message' => 'Đã tiếp nhận yêu cầu dịch vụ.',
             'data' => $order,
         ], 201);
+    }
+
+    public function attachment(
+        Request $request,
+        DigitalOrder $digitalOrder,
+        int $index
+    ) {
+        $user = $request->user();
+
+        abort_unless(
+            $user && (
+                $user->isAdmin() ||
+                (
+                    $digitalOrder->user_id !== null &&
+                    (int) $digitalOrder->user_id === (int) $user->id
+                )
+            ),
+            404
+        );
+
+        $image = $digitalOrder->request_data['_attachments'][$index] ?? null;
+
+        abort_unless(is_array($image), 404);
+
+        $path = $image['path'] ?? '';
+        $mime = $image['mime'] ?? '';
+
+        abort_unless(
+            preg_match(
+                '#^digital-orders/' . $digitalOrder->id .
+                '/[A-Za-z0-9]+\\.(jpg|jpeg|png|webp)$#D',
+                $path
+            ),
+            404
+        );
+
+        abort_unless(
+            in_array($mime, [
+                'image/jpeg',
+                'image/png',
+                'image/webp',
+            ], true),
+            404
+        );
+
+        $disk = Storage::disk('local');
+
+        abort_unless($disk->exists($path), 404);
+
+        return response()->file(
+            $disk->path($path),
+            [
+                'Content-Type' => $mime,
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+                'Content-Security-Policy' => "default-src 'none'; sandbox",
+            ]
+        );
     }
 
     private function replayedOrder(

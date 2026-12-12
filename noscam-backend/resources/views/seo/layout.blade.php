@@ -14,7 +14,7 @@
         <nav class="container navigation" aria-label="Điều hướng chính">
             <a class="brand" href="/">NoScam.vn</a>
             <a href="/social-services">Dịch vụ mạng xã hội</a>
-            <a href="/digital-services">Dịch vụ số</a>
+            <a href="/social-services?platform=digital">Dịch vụ khác</a>
             <a href="/blog">Blog</a>
             <a href="/guide">Hướng dẫn</a>
             <a href="/login">Đăng nhập</a>

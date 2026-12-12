@@ -143,7 +143,7 @@ export default function GuestDigitalOrderLookupPage() {
     <main className="min-h-screen bg-slate-50 px-4 py-10">
       <div className="mx-auto max-w-2xl">
         <Link
-          to="/digital-services"
+          to="/social-services?platform=digital"
           className="text-sm font-bold text-blue-700"
         >
           ← Danh sách dịch vụ

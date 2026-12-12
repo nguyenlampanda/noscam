@@ -17,7 +17,7 @@ export const popupPages = [
   ['/guide', 'Hướng dẫn'],
   ['/about', 'Giới thiệu'],
   ['/social-services', 'Tăng tương tác'],
-  ['/digital-services', 'Dịch vụ số'],
+  ['/digital-services', 'Dịch vụ khác'],
   ['/exchange', 'Giao dịch'],
 ]
 

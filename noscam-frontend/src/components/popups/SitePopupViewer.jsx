@@ -61,9 +61,21 @@ export default function SitePopupViewer() {
 
   useEffect(() => {
     let active = true
-    const path = popupPages
-      .map(([url]) => url)
-      .find(url => url === location.pathname)
+    // NOSCAM_DIGITAL_POPUP_SCOPE_V1
+    const params = new URLSearchParams(location.search)
+    const isDigitalTab =
+      location.pathname === '/social-services' &&
+      params.get('platform') === 'digital'
+
+    const popupPath = isDigitalTab
+      ? '/digital-services'
+      : location.pathname
+
+    const path = popupPath === '/digital-services' && !isDigitalTab
+      ? undefined
+      : popupPages
+          .map(([url]) => url)
+          .find(url => url === popupPath)
 
     setCurrent(null)
     setQueue([])
@@ -86,7 +98,7 @@ export default function SitePopupViewer() {
       .catch(() => {})
 
     return () => { active = false }
-  }, [location.pathname])
+  }, [location.pathname, location.search])
 
   useEffect(() => {
     if (!current) return

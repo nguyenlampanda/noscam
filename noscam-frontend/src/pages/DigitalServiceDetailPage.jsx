@@ -25,11 +25,53 @@ function money(value) {
     : 'Liên hệ báo giá'
 }
 
+// NOSCAM_DIGITAL_IMAGE_UI_V1
+function AttachmentPreview({ file, onRemove, disabled }) {
+  const [url, setUrl] = useState('')
+
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file)
+    setUrl(objectUrl)
+
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [file])
+
+  return (
+    <div className="relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+      {url && (
+        <img
+          src={url}
+          alt="Ảnh tình trạng tài khoản"
+          className="h-full w-full object-contain"
+        />
+      )}
+
+      {onRemove && (
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label="Xóa ảnh"
+          onClick={onRemove}
+          className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-slate-900/80 text-sm text-white disabled:opacity-50"
+        >
+          ×
+        </button>
+      )}
+    </div>
+  )
+}
+
 export default function DigitalServiceDetailPage({ serviceId, onClose }) {
   const params = useParams()
   const id = serviceId ?? params.id
   const isModal = Boolean(onClose)
   const [service, setService] = useState(null)
+  const [attachments, setAttachments] = useState([])
+  const [attachmentError, setAttachmentError] = useState('')
+
+  const requiresImages =
+    service?.code === 'OTHER-ACCOUNT-SUPPORT' &&
+    service?.pricing_type === 'quote'
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [draft] = useState(() => {
@@ -81,6 +123,61 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
   )
   const navigate = useNavigate()
 
+  function addAttachments(event) {
+    const files = Array.from(event.target.files || [])
+    event.target.value = ''
+
+    if (submitting) return
+
+    setAttachmentError('')
+
+    if (attachments.length + files.length > 5) {
+      setAttachmentError('Chỉ được gửi tối đa 5 ảnh.')
+      return
+    }
+
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+    ]
+
+    for (const file of files) {
+      if (!allowedTypes.includes(file.type)) {
+        setAttachmentError('Chỉ hỗ trợ JPG, PNG và WEBP.')
+        return
+      }
+
+      if (file.size > 5 * 1024 * 1024) {
+        setAttachmentError('Mỗi ảnh không được vượt quá 5 MB.')
+        return
+      }
+
+      if (file.size === 0) {
+        setAttachmentError('Ảnh không hợp lệ.')
+        return
+      }
+    }
+
+    setAttachments(previous => [...previous, ...files])
+    setRequestKey(crypto.randomUUID())
+    setPreview(false)
+    setSubmitError('')
+  }
+
+  function removeAttachment(index) {
+    if (submitting) return
+
+    setAttachments(previous =>
+      previous.filter((_, i) => i !== index)
+    )
+
+    setAttachmentError('')
+    setSubmitError('')
+    setPreview(false)
+    setRequestKey(crypto.randomUUID())
+  }
+
   function updateField(key, value) {
     setFormValues(previous => ({ ...previous, [key]: value }))
     setPreview(false)
@@ -90,6 +187,16 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
 
   async function submitDigitalOrder() {
     if (submitting || createdOrder || uncertainGuestOrder) return
+
+    if (requiresImages && !getCustomerToken()) {
+      setSubmitError('Vui lòng đăng nhập để gửi ảnh và yêu cầu báo giá.')
+      return
+    }
+
+    if (requiresImages && attachments.length === 0) {
+      setSubmitError('Vui lòng chọn ít nhất một ảnh.')
+      return
+    }
 
     if (!getCustomerToken() && !guestMode) {
       sessionStorage.setItem(
@@ -123,7 +230,33 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
 
       const isGuest = !getCustomerToken() && guestMode
 
-      const response = isGuest
+      let response
+
+      if (requiresImages) {
+        const body = new FormData()
+
+        body.append('idempotency_key', payload.idempotency_key)
+        body.append('service_id', String(payload.service_id))
+
+        Object.entries(payload.request_data).forEach(([key, value]) => {
+          body.append(`request_data[${key}]`, value)
+        })
+
+        attachments.forEach(file => {
+          body.append('attachments[]', file)
+        })
+
+        response = await apiClient.post(
+          '/digital/orders',
+          body,
+          {
+            headers: {
+              Authorization: `Bearer ${getCustomerToken()}`,
+            },
+          }
+        )
+      } else {
+        response = isGuest
         ? await customerService.createGuestDigitalOrder({
             ...payload,
             guest_name: guestInfo.guest_name.trim(),
@@ -133,6 +266,7 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
               : {}),
           })
         : await customerService.createDigitalOrder(payload)
+      }
 
       if (!response?.data?.id) {
         throw new Error('Máy chủ chưa trả về mã đơn hàng.')
@@ -140,6 +274,13 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
 
       setShowOrderConfirmation(false)
       setCreatedOrder(response.data)
+
+      if (requiresImages) {
+        setAttachments([])
+        setAttachmentError('')
+        setRequestKey(crypto.randomUUID())
+      }
+
       if (isGuest) {
         setGuestResult(response.data)
       }
@@ -221,7 +362,7 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
 
       <main className={isModal ? "mx-auto max-w-5xl px-4 py-5 sm:px-6" : "mx-auto max-w-5xl px-4 py-10 sm:px-6"}>
         {!isModal && (<Link
-          to="/digital-services"
+          to="/social-services?platform=digital"
           className="inline-flex rounded-xl border border-blue-100 bg-white px-4 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-50"
         >
           ← Quay lại danh sách
@@ -275,6 +416,18 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
 
                 <form onSubmit={event => {
                   event.preventDefault()
+                  if (requiresImages && !getCustomerToken()) {
+                    navigate('/login', {
+                      state: { from: `/digital-services/${id}` },
+                    })
+                    return
+                  }
+
+                  if (requiresImages && attachments.length === 0) {
+                    setAttachmentError('Vui lòng chọn ít nhất một ảnh.')
+                    return
+                  }
+
                   if (!submitting && !createdOrder && !uncertainGuestOrder) {
                     setShowOrderConfirmation(true)
                   }
@@ -357,11 +510,98 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
                     />
                   </div>
 
+                  {requiresImages && (
+                    <div className="space-y-2">
+                      <label
+                        htmlFor="digital-attachments"
+                        className="block text-sm font-semibold text-slate-700"
+                      >
+                        Ảnh tình trạng tài khoản
+                        <span className="ml-1 text-red-500">*</span>
+                      </label>
+
+                      {getCustomerToken() ? (
+                        <>
+                          <label
+                            htmlFor="digital-attachments"
+                            className="flex cursor-pointer items-center justify-center gap-3 rounded-xl border border-dashed border-blue-300 bg-blue-50/40 p-3 transition hover:bg-blue-50"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.7"
+                              className="h-7 w-7 shrink-0 text-blue-600"
+                              aria-hidden="true"
+                            >
+                              <rect x="3" y="3" width="18" height="18" rx="3" />
+                              <circle cx="8" cy="8" r="1.5" />
+                              <path d="m3 17 5-5 4 4 4-5 5 6" />
+                            </svg>
+
+                            <span>
+                              <span className="block text-sm font-semibold text-blue-700">
+                                Chọn ảnh ({attachments.length}/5)
+                              </span>
+                              <span className="block text-xs text-slate-500">
+                                JPG, PNG, WEBP · 5 MB/ảnh
+                              </span>
+                            </span>
+                          </label>
+
+                          <input
+                            id="digital-attachments"
+                            type="file"
+                            multiple
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={submitting || attachments.length >= 5}
+                            onChange={addAttachments}
+                            className="sr-only"
+                          />
+
+                          {attachments.length > 0 && (
+                            <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                              {attachments.map((file, index) => (
+                                <AttachmentPreview
+                                  key={`${file.name}-${file.size}-${file.lastModified}-${index}`}
+                                  file={file}
+                                  disabled={submitting}
+                                  onRemove={() => removeAttachment(index)}
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <Link
+                          to="/login"
+                          state={{ from: `/digital-services/${id}` }}
+                          className="block rounded-lg bg-blue-50 p-3 text-sm font-semibold text-blue-700"
+                        >
+                          Đăng nhập để gửi ảnh
+                        </Link>
+                      )}
+
+                      {attachmentError && (
+                        <p role="alert" className="text-xs text-red-600">
+                          {attachmentError}
+                        </p>
+                      )}
+
+                      <p className="text-xs leading-5 text-slate-500">
+                        Vui lòng che mật khẩu, OTP và thông tin nhạy cảm trước khi gửi.
+                      </p>
+                    </div>
+                  )}
+
                   <button
                     type="submit"
-                    className="w-full rounded-xl bg-blue-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
+                    disabled={submitting || Boolean(createdOrder)}
+                    className="w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
                   >
-                    Xác nhận gửi yêu cầu
+                    {requiresImages
+                      ? 'Gửi yêu cầu báo giá'
+                      : 'Xác nhận gửi yêu cầu'}
                   </button>
                 </form>
 
@@ -458,6 +698,27 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
                           </p>
                         </div>
 
+                        {requiresImages && (
+                          <div className="space-y-2">
+                            <p className="text-sm font-semibold text-slate-700">
+                              Ảnh đính kèm ({attachments.length}/5)
+                            </p>
+
+                            <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+                              {attachments.map((file, index) => (
+                                <AttachmentPreview
+                                  key={index}
+                                  file={file}
+                                />
+                              ))}
+                            </div>
+
+                            <p className="rounded-lg bg-green-50 p-2 text-xs text-green-700">
+                              Yêu cầu báo giá chưa phát sinh thanh toán.
+                            </p>
+                          </div>
+                        )}
+
                         {guestMode && (
                           <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
                             <p>Khách hàng: {guestInfo.guest_name}</p>
@@ -492,7 +753,11 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
                           onClick={() => { void submitDigitalOrder() }}
                           className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
                         >
-                          {submitting ? 'Đang tạo đơn...' : 'Xác nhận tạo đơn'}
+                          {submitting
+                            ? 'Đang gửi...'
+                            : requiresImages
+                              ? 'Gửi báo giá'
+                              : 'Xác nhận tạo đơn'}
                         </button>
                       </div>
                     </div>
@@ -646,7 +911,7 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
                 Điền thông tin và xác nhận gửi yêu cầu. Chưa thực hiện thanh toán.
               </div>
 
-              
+
             </aside>
           </div>
         ) : null}

@@ -17,7 +17,6 @@ class HeaderSettingsController extends Controller
         ['key' => 'alerts', 'name' => 'Cảnh báo', 'path' => '/alerts', 'visible' => true],
         ['key' => 'community', 'name' => 'Cộng đồng', 'path' => '/community', 'visible' => true],
         ['key' => 'mediators', 'name' => 'Trung gian', 'path' => '/mediators', 'visible' => true],
-        ['key' => 'digital', 'name' => 'Dịch vụ số', 'path' => '/digital-services', 'visible' => true],
         ['key' => 'guide', 'name' => 'Hướng dẫn', 'path' => '/guide', 'visible' => true],
     ];
 
@@ -37,7 +36,7 @@ class HeaderSettingsController extends Controller
     public function update(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'items' => ['required', 'array', 'size:8'],
+            'items' => ['required', 'array', 'size:'.count(self::DEFAULT_ITEMS)],
             'items.*.key' => ['required', 'string', Rule::in(array_column(self::DEFAULT_ITEMS, 'key'))],
             'items.*.visible' => ['required', 'boolean'],
         ]);

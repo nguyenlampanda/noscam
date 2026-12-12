@@ -1,3 +1,4 @@
+import { lazy as lazyDigital, Suspense as DigitalSuspense } from 'react'
 import CustomerHomepage from '../components/customer-homepage/CustomerHomepage'
 import useCustomerSession from '../components/customer-homepage/useCustomerSession'
 import {
@@ -125,7 +126,13 @@ function getOrderKey(serviceId, target, quantity, options = {}) {
   }
 }
 
+const DigitalServicesPage = lazyDigital(
+  () => import('./DigitalServicesPage')
+)
+
+// NOSCAM_DIGITAL_MERGE_V1
 const platformLabels = {
+  digital: 'Dịch vụ khác',
   sms: 'SMS',
   news: 'Lên báo',
   facebook: 'Facebook',
@@ -505,7 +512,7 @@ function SocialServicesContent({ customerSessionToken }) {
         ),
       ]
 
-      return [...new Set([...values, 'sms', 'news'])].map((value) => ({
+      return [...new Set([...values.filter(value => value !== 'digital'), 'sms', 'news', 'digital'])].map((value) => ({
         value,
         label: platformLabels[value] ||
           value.charAt(0).toUpperCase() + value.slice(1),
@@ -1010,6 +1017,33 @@ function SocialServicesContent({ customerSessionToken }) {
   }
 
   function changePlatform(value) {
+    const params = new URLSearchParams(location.search)
+    const urlPlatform = params.get('platform')
+
+    if (value === 'digital' || urlPlatform === 'digital') {
+      params.delete('category')
+      params.delete('digital_platform')
+      params.delete('digital_category')
+
+      if (value === 'digital') {
+        params.set('platform', 'digital')
+      } else {
+        params.delete('platform')
+      }
+
+      const query = params.toString()
+      const search = query ? '?' + query : ''
+
+      if (search !== location.search) {
+        appliedUrlFiltersRef.current = readServiceFilters(search)
+
+        navigate(
+          location.pathname + search + location.hash,
+          { replace: true, state: location.state }
+        )
+      }
+    }
+
     setPlatform(value)
     setCategory('')
     setCategoryOpen(false)
@@ -1089,7 +1123,7 @@ function SocialServicesContent({ customerSessionToken }) {
   )
 
   function prepareOrder(event) {
-    if (platform === 'sms' || platform === 'news') {
+    if (platform === 'digital' || platform === 'sms' || platform === 'news') {
       event.preventDefault()
       return
     }
@@ -1739,7 +1773,9 @@ function SocialServicesContent({ customerSessionToken }) {
                             }}
                             className={`relative flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border p-2 text-center transition sm:flex-row sm:justify-start sm:gap-3 sm:rounded-2xl sm:p-4 sm:text-left ${
                               active
-                                ? item.value === 'facebook'
+                                ? item.value === 'digital'
+                                  ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500/10'
+                                  : item.value === 'facebook'
                                   ? 'border-[#1877F2] bg-blue-50 shadow-md'
                                   : item.value === 'instagram'
                                     ? 'border-pink-500 bg-pink-50 shadow-md'
@@ -1759,10 +1795,26 @@ function SocialServicesContent({ customerSessionToken }) {
                                 animate={reduceMotion ? { scale: 1 } : active ? { scale: [1, 1.12, 1] } : { scale: 1 }}
                                 transition={{ duration: 0.4 }}
                               >
-                                <PlatformIcon
-                                  platform={item.value}
-                                  className="h-7 w-7"
-                                />
+                                {item.value === 'digital' ? (
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    className="h-7 w-7 text-blue-600"
+                                    aria-hidden="true"
+                                  >
+                                    <rect x="3" y="3" width="7" height="7" rx="2" />
+                                    <rect x="14" y="3" width="7" height="7" rx="2" />
+                                    <rect x="3" y="14" width="7" height="7" rx="2" />
+                                    <rect x="14" y="14" width="7" height="7" rx="2" />
+                                  </svg>
+                                ) : (
+                                  <PlatformIcon
+                                    platform={item.value}
+                                    className="h-7 w-7"
+                                  />
+                                )}
                               </motion.span>
                             </span>
 
@@ -1778,8 +1830,9 @@ function SocialServicesContent({ customerSessionToken }) {
                               </div>
 
                               <div className="mt-0.5 text-xs font-semibold text-slate-400">
-                                {count}{' '}
-                                dịch vụ
+                                {item.value === 'digital'
+                                  ? 'Hỗ trợ tài khoản'
+                                  : `${count} dịch vụ`}
                               </div>
                             </div>
 
@@ -1795,7 +1848,9 @@ function SocialServicesContent({ customerSessionToken }) {
                   </div>
                 </div>
 
-                {platform === 'sms' || platform === 'news' ? (
+                {platform === 'digital' ? (
+                  null
+                ) : platform === 'sms' || platform === 'news' ? (
                   <CustomServiceOrderForm
                     key={platform}
                     platform={platform}
@@ -2577,6 +2632,23 @@ function SocialServicesContent({ customerSessionToken }) {
               </div>
             )}
 </motion.form>
+
+          {platform === 'digital' && (
+            <div id="chon-loai-dich-vu" className="min-w-0">
+            <DigitalSuspense
+              fallback={
+                <div
+                  role="status"
+                  className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500"
+                >
+                  Đang tải dịch vụ...
+                </div>
+              }
+            >
+              <DigitalServicesPage embedded />
+            </DigitalSuspense>
+            </div>
+          )}
         </div>
       {adminNotice && (
         <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/60 p-4">

@@ -182,9 +182,7 @@ class SeoGrowthV4IntegrationTest extends TestCase
                         $article->category
                     );
 
-                    $expected = $article->category === 'digital'
-                        ? '/digital-services'
-                        : '/social-services';
+                    $expected = '/social-services';
 
                     $this->assertSame(
                         $expected,
@@ -242,7 +240,7 @@ class SeoGrowthV4IntegrationTest extends TestCase
                 $href = $link->getAttribute('href');
 
                 $this->assertSame(
-                    '/digital-services',
+                    '/social-services',
                     parse_url($href, PHP_URL_PATH)
                 );
 

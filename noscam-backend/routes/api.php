@@ -493,6 +493,12 @@ Route::get(
         [\App\Http\Controllers\Api\DigitalOrderController::class, 'show']
     )->whereNumber('digitalOrder');
 
+    Route::get(
+        '/digital/orders/{digitalOrder}/attachments/{index}',
+        [\App\Http\Controllers\Api\DigitalOrderController::class, 'attachment']
+    )->whereNumber('digitalOrder')->whereNumber('index');
+
+
 
     Route::get(
         '/custom-service-orders',
@@ -1048,6 +1054,12 @@ Route::prefix('admin')
             '/digital/orders/{digitalOrder}',
             [\App\Http\Controllers\Api\AdminDigitalOrderController::class, 'show']
         )->whereNumber('digitalOrder');
+
+        Route::get(
+            '/digital/orders/{digitalOrder}/attachments/{index}',
+            [\App\Http\Controllers\Api\DigitalOrderController::class, 'attachment']
+        )->whereNumber('digitalOrder')->whereNumber('index');
+
 
 
         Route::post(

@@ -1,3 +1,4 @@
+import DigitalOrderAttachments from '../../components/digital/DigitalOrderAttachments'
 import NoScamSelect from '../../components/ui/NoScamSelect'
 import { useNoScamUI } from '../../components/ui/NoScamUI'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -709,7 +710,9 @@ export default function AdminDigitalOrdersPage() {
                   </h3>
                   <div className="grid gap-3">
                     {Object.entries(selected.request_data || {}).length ? (
-                      Object.entries(selected.request_data).map(([key, value]) => (
+                      Object.entries(selected.request_data)
+                        .filter(([key]) => key !== '_attachments')
+                        .map(([key, value]) => (
                         <Field key={key} label={key === 'zalo_phone' ? 'Số Zalo' : key}>
                           {key === 'zalo_phone' ? (
                             <ZaloLink phone={value} />
@@ -727,6 +730,13 @@ export default function AdminDigitalOrdersPage() {
                     )}
                   </div>
                 </div>
+
+                <DigitalOrderAttachments
+                  key={`admin-${selected.id}`}
+                  order={selected}
+                  admin
+                  token={getAdminToken()}
+                />
 
                 <Field label="Ghi chú khách hàng">
                   {selected.customer_note || 'Không có'}

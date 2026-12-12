@@ -1,3 +1,4 @@
+import DigitalOrderAttachments from '../components/digital/DigitalOrderAttachments'
 import { useNoScamUI } from '../components/ui/NoScamUI'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -345,7 +346,7 @@ export default function MyDigitalOrdersPage() {
           </div>
 
           <Link
-            to="/digital-services"
+            to="/social-services?platform=digital"
             className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700"
           >
             Xem dịch vụ số
@@ -649,7 +650,9 @@ export default function MyDigitalOrdersPage() {
                       </h3>
 
                       <div className="space-y-3">
-                        {Object.entries(selected.request_data || {}).map(([key, value]) => (
+                        {Object.entries(selected.request_data || {})
+                          .filter(([key]) => key !== '_attachments')
+                          .map(([key, value]) => (
                           <div key={key} className="rounded-xl bg-slate-50 p-4 text-sm">
                             <p className="break-all font-bold text-slate-700">
                               {key}
@@ -661,6 +664,12 @@ export default function MyDigitalOrdersPage() {
                         ))}
                       </div>
                     </div>
+
+                    <DigitalOrderAttachments
+                      key={`customer-${selected.id}`}
+                      order={selected}
+                      token={getCustomerToken()}
+                    />
 
                     {selected.pricing_type === 'quote' && (
                       <div className="border-t border-slate-100 pt-5">

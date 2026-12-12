@@ -27,10 +27,6 @@ const defaultNavigation = [
     path: '/social-services',
   },
 {
-    name: 'Dịch vụ số',
-    path: '/digital-services',
-  },
-{
     name: 'Tương tác chéo',
     path: '/exchange',
   },
