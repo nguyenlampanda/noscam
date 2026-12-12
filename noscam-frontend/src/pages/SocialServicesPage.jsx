@@ -2509,17 +2509,6 @@ function SocialServicesContent({ customerSessionToken }) {
                     </div>
 
 
-                    {draftUserId && (
-                      <button
-                        type="button"
-                        disabled={submitting}
-                        onClick={persistCurrentDraft}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"
-                      >
-                        Lưu đơn nháp
-                      </button>
-                    )}
-
                     {insufficient && (
                       <div className="rounded-2xl border border-red-100 bg-red-50 p-5">
                         <div className="font-black text-red-600">
