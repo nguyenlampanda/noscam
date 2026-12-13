@@ -1,4 +1,5 @@
 const platforms = new Set([
+  'telegram',
   'digital',
   'facebook',
   'instagram',
@@ -23,6 +24,23 @@ const categories = new Set([
 ])
 
 const landingFilters = {
+  '/tang-comment-facebook': ['facebook', 'comment'],
+  '/tang-comment-instagram': ['instagram', 'comment'],
+  '/tang-comment-tiktok': ['tiktok', 'comment'],
+  '/tang-comment-youtube': ['youtube', 'comment'],
+  '/tang-like-threads': ['threads', 'like'],
+  '/tang-like-twitter': ['twitter', 'like'],
+  '/tang-luu-instagram': ['instagram', 'save'],
+  '/tang-luu-tiktok': ['tiktok', 'save'],
+  '/tang-repost-instagram': ['instagram', 'repost'],
+  '/tang-repost-threads': ['threads', 'repost'],
+  '/tang-repost-tiktok': ['tiktok', 'repost'],
+  '/tang-share-facebook': ['facebook', 'share'],
+  '/tang-share-instagram': ['instagram', 'share'],
+  '/tang-share-tiktok': ['tiktok', 'share'],
+  '/tang-thanh-vien-facebook': ['facebook', 'member'],
+  '/tang-view-telegram': ['telegram', 'view'],
+  '/tang-view-twitter': ['twitter', 'view'],
   '/tang-follow-facebook': ['facebook', 'follow'],
   '/tang-follow-tiktok': ['tiktok', 'follow'],
   '/tang-follow-instagram': ['instagram', 'follow'],

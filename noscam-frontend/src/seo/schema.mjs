@@ -1,50 +1,138 @@
 import { SITE_URL, SITE_NAME } from './site.mjs'
 
+const siteRoot = `${SITE_URL.replace(/\/+$/, '')}/`
+
+const organizationId = `${siteRoot}#organization`
+const websiteId = `${siteRoot}#website`
+
+const serviceGroups = new Set([
+  'social',
+  'digital',
+])
+
+const serviceSlugPattern =
+  /^(tang-|mo-khoa-|lay-lai-|khoi-phuc-|bao-mat-|report-|dich-vu-)/
+
+function isServicePage(page) {
+  if (page.group === 'guide') {
+    return false
+  }
+
+  return (
+    serviceGroups.has(page.group) ||
+    serviceSlugPattern.test(page.slug)
+  )
+}
+
 export function createPageSchema(page) {
   if (!page?.slug || !page?.canonical) {
     return null
   }
 
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
+  const canonical = page.canonical
+  const pageId = `${canonical}#webpage`
+  const breadcrumbId = `${canonical}#breadcrumb`
+
+  const service = isServicePage(page)
+
+  const entityId = service
+    ? `${canonical}#service`
+    : `${canonical}#article`
+
+  const organization = {
+    '@type': 'Organization',
+    '@id': organizationId,
+    name: SITE_NAME,
+    url: siteRoot,
+  }
+
+  const website = {
+    '@type': 'WebSite',
+    '@id': websiteId,
+    name: SITE_NAME,
+    url: siteRoot,
+    inLanguage: 'vi-VN',
+    publisher: {
+      '@id': organizationId,
+    },
+  }
+
+  const webpage = {
+    '@type': 'WebPage',
+    '@id': pageId,
+    url: canonical,
+    name: page.heading,
+    description: page.description,
+    inLanguage: 'vi-VN',
+    isPartOf: {
+      '@id': websiteId,
+    },
+    breadcrumb: {
+      '@id': breadcrumbId,
+    },
+    mainEntity: {
+      '@id': entityId,
+    },
+  }
+
+  const entity = service
+    ? {
+        '@type': 'Service',
+        '@id': entityId,
+        name: page.heading,
+        description: page.description,
+        url: canonical,
+        provider: {
+          '@id': organizationId,
+        },
+        mainEntityOfPage: {
+          '@id': pageId,
+        },
+      }
+    : {
         '@type': 'Article',
-        '@id': `${page.canonical}#article`,
+        '@id': entityId,
         headline: page.heading,
         description: page.description,
         inLanguage: 'vi-VN',
         mainEntityOfPage: {
-          '@type': 'WebPage',
-          '@id': page.canonical,
+          '@id': pageId,
         },
         author: {
-          '@type': 'Organization',
-          '@id': `${SITE_URL}/#organization`,
-          name: SITE_NAME,
-          url: `${SITE_URL}/`,
+          '@id': organizationId,
         },
         publisher: {
-          '@id': `${SITE_URL}/#organization`,
+          '@id': organizationId,
         },
+      }
+
+  const breadcrumb = {
+    '@type': 'BreadcrumbList',
+    '@id': breadcrumbId,
+    itemListElement: [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Trang chủ',
+        item: siteRoot,
       },
       {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          {
-            '@type': 'ListItem',
-            position: 1,
-            name: 'Trang chủ',
-            item: `${SITE_URL}/`,
-          },
-          {
-            '@type': 'ListItem',
-            position: 2,
-            name: page.heading,
-            item: page.canonical,
-          },
-        ],
+        '@type': 'ListItem',
+        position: 2,
+        name: page.heading,
+        item: canonical,
       },
+    ],
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      organization,
+      website,
+      webpage,
+      entity,
+      breadcrumb,
     ],
   }
 }

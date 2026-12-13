@@ -84,6 +84,9 @@ class PublicSeoController extends Controller
                 'mo-khoa-facebook',
                 'lay-lai-facebook-bi-hack',
                 'report-facebook',
+                'tang-comment-facebook',
+                'tang-thanh-vien-facebook',
+                'tang-share-facebook',
             ],
             'tiktok' => [
                 'tang-follow-tiktok',
@@ -91,6 +94,10 @@ class PublicSeoController extends Controller
                 'tang-view-tiktok',
                 'mo-khoa-tiktok',
                 'report-tiktok',
+                'tang-comment-tiktok',
+                'tang-luu-tiktok',
+                'tang-repost-tiktok',
+                'tang-share-tiktok',
             ],
             'instagram' => [
                 'tang-follow-instagram',
@@ -98,6 +105,27 @@ class PublicSeoController extends Controller
                 'tang-view-instagram',
                 'mo-khoa-instagram',
                 'report-instagram',
+                'tang-comment-instagram',
+                'tang-luu-instagram',
+                'tang-repost-instagram',
+                'tang-share-instagram',
+            ],
+            'youtube' => [
+                'tang-sub-youtube',
+                'tang-comment-youtube',
+            ],
+            'threads' => [
+                'tang-follow-threads',
+                'tang-like-threads',
+                'tang-repost-threads',
+            ],
+            'twitter' => [
+                'tang-follow-twitter',
+                'tang-view-twitter',
+                'tang-like-twitter',
+            ],
+            'telegram' => [
+                'tang-view-telegram',
             ],
         ];
 
@@ -256,39 +284,103 @@ class PublicSeoController extends Controller
         $site = $this->site();
         $canonical = $site.'/'.$article->slug;
 
+        $organizationId = $site.'/#organization';
+        $websiteId = $site.'/#website';
+        $pageId = $canonical.'#webpage';
+        $breadcrumbId = $canonical.'#breadcrumb';
+
+        $isService = in_array(
+            $article->category,
+            ['social', 'digital'],
+            true
+        );
+
+        $entityId = $canonical.(
+            $isService ? '#service' : '#article'
+        );
+
+        $publishedAt = (
+            $article->first_published_at
+            ?? $article->published_at
+        )->toAtomString();
+
+        $modifiedAt = $article->updated_at->toAtomString();
+
+        $entity = $isService
+            ? [
+                '@type' => 'Service',
+                '@id' => $entityId,
+                'name' => $article->heading,
+                'description' => $article->description,
+                'url' => $canonical,
+                'provider' => [
+                    '@id' => $organizationId,
+                ],
+                'mainEntityOfPage' => [
+                    '@id' => $pageId,
+                ],
+            ]
+            : [
+                '@type' => 'Article',
+                '@id' => $entityId,
+                'headline' => $article->heading,
+                'description' => $article->description,
+                'inLanguage' => 'vi-VN',
+                'datePublished' => $publishedAt,
+                'dateModified' => $modifiedAt,
+                'mainEntityOfPage' => [
+                    '@id' => $pageId,
+                ],
+                'author' => [
+                    '@id' => $organizationId,
+                ],
+                'publisher' => [
+                    '@id' => $organizationId,
+                ],
+            ];
+
         $schema = [
             '@context' => 'https://schema.org',
             '@graph' => [
                 [
                     '@type' => 'Organization',
-                    '@id' => $site.'/#organization',
+                    '@id' => $organizationId,
                     'name' => 'NoScam.vn',
                     'url' => $site.'/',
                 ],
                 [
-                    '@type' => 'Article',
-                    '@id' => $canonical.'#article',
-                    'headline' => $article->heading,
-                    'description' => $article->description,
+                    '@type' => 'WebSite',
+                    '@id' => $websiteId,
+                    'name' => 'NoScam.vn',
+                    'url' => $site.'/',
                     'inLanguage' => 'vi-VN',
-                    'datePublished' => (
-                        $article->first_published_at
-                        ?? $article->published_at
-                    )->toAtomString(),
-                    'dateModified' => $article->updated_at->toAtomString(),
-                    'mainEntityOfPage' => [
-                        '@type' => 'WebPage',
-                        '@id' => $canonical,
-                    ],
-                    'author' => [
-                        '@id' => $site.'/#organization',
-                    ],
                     'publisher' => [
-                        '@id' => $site.'/#organization',
+                        '@id' => $organizationId,
                     ],
                 ],
                 [
+                    '@type' => 'WebPage',
+                    '@id' => $pageId,
+                    'url' => $canonical,
+                    'name' => $article->heading,
+                    'description' => $article->description,
+                    'inLanguage' => 'vi-VN',
+                    'datePublished' => $publishedAt,
+                    'dateModified' => $modifiedAt,
+                    'isPartOf' => [
+                        '@id' => $websiteId,
+                    ],
+                    'mainEntity' => [
+                        '@id' => $entityId,
+                    ],
+                    'breadcrumb' => [
+                        '@id' => $breadcrumbId,
+                    ],
+                ],
+                $entity,
+                [
                     '@type' => 'BreadcrumbList',
+                    '@id' => $breadcrumbId,
                     'itemListElement' => [
                         [
                             '@type' => 'ListItem',
@@ -314,6 +406,23 @@ class PublicSeoController extends Controller
         ];
 
         $filters = [
+            'tang-comment-facebook' => ['facebook', 'comment'],
+            'tang-comment-instagram' => ['instagram', 'comment'],
+            'tang-comment-tiktok' => ['tiktok', 'comment'],
+            'tang-comment-youtube' => ['youtube', 'comment'],
+            'tang-like-threads' => ['threads', 'like'],
+            'tang-like-twitter' => ['twitter', 'like'],
+            'tang-luu-instagram' => ['instagram', 'save'],
+            'tang-luu-tiktok' => ['tiktok', 'save'],
+            'tang-repost-instagram' => ['instagram', 'repost'],
+            'tang-repost-threads' => ['threads', 'repost'],
+            'tang-repost-tiktok' => ['tiktok', 'repost'],
+            'tang-share-facebook' => ['facebook', 'share'],
+            'tang-share-instagram' => ['instagram', 'share'],
+            'tang-share-tiktok' => ['tiktok', 'share'],
+            'tang-thanh-vien-facebook' => ['facebook', 'member'],
+            'tang-view-telegram' => ['telegram', 'view'],
+            'tang-view-twitter' => ['twitter', 'view'],
             'tang-follow-facebook' => ['facebook', 'follow'],
             'tang-follow-tiktok' => ['tiktok', 'follow'],
             'tang-follow-instagram' => ['instagram', 'follow'],
