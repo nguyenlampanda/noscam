@@ -1,4 +1,5 @@
 import SeoRevenuePanel from './SeoRevenuePanel'
+import SeoJourneyPanel from './SeoJourneyPanel'
 import { useState } from 'react'
 import SeoIntelligencePanel from './SeoIntelligencePanel'
 
@@ -315,6 +316,11 @@ export default function SeoInsightsPanel({ data }) {
       <Comparison performance={performance} />
 
       <SeoIntelligencePanel report={data?.intelligence} />
+
+      <SeoJourneyPanel
+        attribution={data?.attribution}
+        performance={data?.performance}
+      />
 
       <SeoRevenuePanel attribution={data?.attribution} />
 

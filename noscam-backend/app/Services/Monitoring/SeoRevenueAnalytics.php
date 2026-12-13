@@ -189,7 +189,22 @@ class SeoRevenueAnalytics
             $cta = ['available' => false];
         }
 
+        // NOSCAM_SEO_JOURNEY_V6
+        try {
+            $journey = app(
+                SeoJourneyAnalytics::class
+            )->summarize($start, $end);
+        } catch (\Throwable $e) {
+            report($e);
+
+            $journey = [
+                'available' => false,
+                'status' => 'unavailable',
+            ];
+        }
+
         return [
+            'journey' => $journey,
             'cta' => $cta,
             'days' => $days,
             'start_at' => $start->toIso8601String(),
