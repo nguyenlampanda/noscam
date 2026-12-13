@@ -14,6 +14,18 @@ final class SeoAuthorityIntegrationTest extends TestCase
 
     private array $catalog = [];
 
+    protected function beforeRefreshingDatabase()
+    {
+        if (
+            config('database.default') !== 'sqlite'
+            || config('database.connections.sqlite.database') !== ':memory:'
+        ) {
+            throw new \RuntimeException(
+                'SEO Authority tests require in-memory SQLite.'
+            );
+        }
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -33,8 +45,8 @@ final class SeoAuthorityIntegrationTest extends TestCase
             'seo.site_url' => 'https://noscam.vn',
         ]);
 
-        $path = getenv('SEO_AUDIT')
-            .'/catalog-fixture.json';
+        $path = dirname(__DIR__)
+            .'/Fixtures/seo-authority-catalog.json';
 
         $this->assertFileExists($path);
 
@@ -337,17 +349,21 @@ final class SeoAuthorityIntegrationTest extends TestCase
 
         $this->assertSame(151, $topicLinks);
 
-        file_put_contents(
-            getenv('SEO_AUDIT')
-                .'/authority-acceptance.json',
-            json_encode([
-                'status' => 'PASS',
-                'articles' => $report,
-                'published' => 39,
-                'incoming_coverage' => 39,
-                'topic_links' => 151,
-            ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)
-        );
+        $audit = getenv('SEO_AUDIT');
+
+        if (is_string($audit) && $audit !== '') {
+            file_put_contents(
+                $audit
+                    .'/authority-acceptance.json',
+                json_encode([
+                    'status' => 'PASS',
+                    'articles' => $report,
+                    'published' => 39,
+                    'incoming_coverage' => 39,
+                    'topic_links' => 151,
+                ], JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)
+            );
+        }
     }
 
     public function test_discovery_contains_exact_published_catalog(): void

@@ -70,7 +70,7 @@ function DashboardPreview() {
 
           <div className="mh-demo-main">
             <div className="mh-demo-caption">GIAO DIỆN MINH HỌA</div>
-            <h3>Quản lý dịch vụ</h3>
+            <h2>Quản lý dịch vụ</h2>
             <p>Khám phá các nền tảng mạng xã hội</p>
 
             <div className="mh-demo-platforms">

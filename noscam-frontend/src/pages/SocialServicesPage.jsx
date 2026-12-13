@@ -2599,9 +2599,9 @@ function SocialServicesContent({ customerSessionToken }) {
                     </svg>
                   </div>
 
-                  <h3 className="mt-4 text-xl font-black text-slate-950">
+                  <h2 className="mt-4 text-xl font-black text-slate-950">
                     Đăng nhập để tạo đơn hàng
-                  </h3>
+                  </h2>
 
                   <p className="mt-2 text-sm leading-6 text-slate-500">
                     Vui lòng đăng nhập hoặc đăng ký tài khoản NoScam.vn
@@ -2624,7 +2624,7 @@ function SocialServicesContent({ customerSessionToken }) {
                     </Link>
                   </div>
 
-                  <p className="mt-4 text-xs text-slate-400">
+                  <p className="mt-4 text-xs text-slate-600">
                     Đăng nhập để mở khóa toàn bộ chức năng tạo đơn.
                   </p>
                 </div>

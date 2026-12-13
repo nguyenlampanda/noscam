@@ -205,3 +205,10 @@ summary{cursor:pointer;font-weight:700}
         width: 100%;
     }
 }
+
+
+/* NOSCAM SEO V6 BREADCRUMB ACCESSIBILITY */
+nav.breadcrumb a[href] {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}

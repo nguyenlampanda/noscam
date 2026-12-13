@@ -434,7 +434,7 @@ function CustomerChatSession({ sessionToken }) {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        aria-label={open ? 'Đóng hỗ trợ trực tuyến' : 'Mở hỗ trợ trực tuyến'}
+        aria-label={open ? 'Đóng Chat hỗ trợ' : 'Chat hỗ trợ'}
         className="ml-auto flex min-h-11 items-center gap-2 rounded-full bg-blue-600 px-3 py-2.5 text-xs font-bold text-white shadow-xl ring-2 ring-white transition hover:bg-blue-700 sm:px-5 sm:py-4 sm:text-sm"
       >
         <span aria-hidden="true">✉</span>

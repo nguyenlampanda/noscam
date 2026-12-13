@@ -80,7 +80,7 @@ export default function SeoContact() {
         </div>
       </div>
 
-      <p className="mt-4 text-xs leading-6 text-slate-500">
+      <p className="mt-4 text-xs leading-6 text-slate-600">
         Để bảo vệ tài khoản, khách hàng không nên cung cấp
         mật khẩu, mã OTP hoặc mã khôi phục cho người khác.
       </p>
