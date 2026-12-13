@@ -1,4 +1,9 @@
-import { SITE_URL, SITE_NAME } from './site.mjs'
+import {
+  SITE_URL,
+  SITE_NAME,
+  SITE_IMAGE,
+  ORGANIZATION_SCHEMA,
+} from './site.mjs'
 
 const siteRoot = `${SITE_URL.replace(/\/+$/, '')}/`
 
@@ -39,17 +44,16 @@ export function createPageSchema(page) {
     ? `${canonical}#service`
     : `${canonical}#article`
 
-  const organization = {
-    '@type': 'Organization',
-    '@id': organizationId,
-    name: SITE_NAME,
-    url: siteRoot,
-  }
+  const {
+    '@context': organizationContext,
+    ...organization
+  } = ORGANIZATION_SCHEMA
 
   const website = {
     '@type': 'WebSite',
     '@id': websiteId,
     name: SITE_NAME,
+    alternateName: 'NoScam',
     url: siteRoot,
     inLanguage: 'vi-VN',
     publisher: {
@@ -93,6 +97,7 @@ export function createPageSchema(page) {
         '@type': 'Article',
         '@id': entityId,
         headline: page.heading,
+        image: [SITE_IMAGE],
         description: page.description,
         inLanguage: 'vi-VN',
         mainEntityOfPage: {
@@ -119,6 +124,12 @@ export function createPageSchema(page) {
       {
         '@type': 'ListItem',
         position: 2,
+        name: 'Blog',
+        item: `${siteRoot}blog`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
         name: page.heading,
         item: canonical,
       },

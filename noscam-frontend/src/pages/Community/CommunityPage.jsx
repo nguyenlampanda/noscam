@@ -288,7 +288,7 @@ function CommunityPage() {
           <button key={`${index}-${src}`} type="button"
             className="relative overflow-hidden bg-slate-100"
             onClick={() => setViewer({ images, index })}>
-            <img src={src} alt={`Ảnh bài viết ${index + 1}`} loading="lazy"
+            <img src={src} alt={`Ảnh bài viết ${index + 1}`} loading="lazy" decoding="async"
               className="h-52 w-full object-cover transition hover:scale-[1.02] sm:h-64" />
             {index === 3 && images.length > 4 && (
               <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-3xl font-bold text-white">

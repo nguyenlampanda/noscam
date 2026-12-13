@@ -7,6 +7,21 @@ Route::get('/', function () {
 });
 
 
+
+// NOSCAM_PUBLIC_SPA_STATUS_V1
+Route::get(
+    '/mediators/{code}',
+    [\App\Http\Controllers\PublicSpaController::class, 'mediator']
+)->where('code', '[^/.]+');
+
+
+
+Route::get(
+    '/digital-services/{id}',
+    [\App\Http\Controllers\PublicSpaController::class, 'digital']
+)->where('id', '[0-9]{1,20}');
+
+
 // NOSCAM_PUBLIC_WEB_SEO_V1
 Route::get(
     '/sitemap.xml',

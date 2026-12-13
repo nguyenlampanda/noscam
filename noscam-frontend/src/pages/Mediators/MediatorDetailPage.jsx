@@ -137,7 +137,7 @@ function MediatorIdentifier({ item }) {
           <img
             src={href}
             alt={`Hình ảnh ${platform.name}`}
-            loading="lazy"
+            loading="lazy" decoding="async"
             className="max-h-64 w-full object-contain transition duration-200 group-hover:scale-[1.01]"
           />
         </a>

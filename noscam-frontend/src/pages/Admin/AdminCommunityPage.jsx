@@ -276,7 +276,7 @@ function AdminCommunityPage() {
                             <img
                               src={image}
                               alt={`Ảnh đính kèm ${index + 1}`}
-                              loading="lazy"
+                              loading="lazy" decoding="async"
                               className="h-32 w-full object-cover transition duration-200 group-hover:scale-105"
                             />
                             <span className="absolute bottom-2 right-2 rounded-md bg-slate-950/70 px-2 py-1 text-xs text-white">

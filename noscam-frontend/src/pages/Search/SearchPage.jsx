@@ -939,7 +939,7 @@ function SearchDiscovery() {
                           key={`${alert.id}-${imageIndex}`}
                           src={image}
                           alt={`Bằng chứng ${imageIndex + 1} của ${value}`}
-                          loading="lazy"
+                          loading="lazy" decoding="async"
                           className="h-16 w-16 rounded-lg border border-slate-200 object-cover"
                         />
                       ))}

@@ -62,7 +62,7 @@ export default function AlertEvidenceGallery({
             <img
               src={getSrc(item)}
               alt={`Bằng chứng ${index + 1}`}
-              loading="lazy"
+              loading="lazy" decoding="async"
               className="h-20 w-20 object-cover transition hover:scale-105"
             />
           </button>

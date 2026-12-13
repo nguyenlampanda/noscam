@@ -154,7 +154,7 @@ export default function SitePopupViewer() {
             src={image}
             alt=""
             className="max-h-[20dvh] w-full shrink-0 object-contain"
-            loading="lazy"
+            loading="lazy" decoding="async"
           />
         )}
 

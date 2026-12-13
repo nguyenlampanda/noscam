@@ -324,6 +324,7 @@ class PublicSeoController extends Controller
                 '@type' => 'Article',
                 '@id' => $entityId,
                 'headline' => $article->heading,
+                'image' => [$site.'/brand-share-v1.jpg'],
                 'description' => $article->description,
                 'inLanguage' => 'vi-VN',
                 'datePublished' => $publishedAt,
@@ -347,11 +348,14 @@ class PublicSeoController extends Controller
                     '@id' => $organizationId,
                     'name' => 'NoScam.vn',
                     'url' => $site.'/',
+                    'logo' => $site.'/brand-logo-v1.png',
+                    'description' => 'NoScam.vn cung cấp dịch vụ tăng follow, like, view Facebook, TikTok, Instagram, YouTube và các giải pháp mạng xã hội. Bảng giá minh bạch, đặt hàng trực tuyến.',
                 ],
                 [
                     '@type' => 'WebSite',
                     '@id' => $websiteId,
                     'name' => 'NoScam.vn',
+                    'alternateName' => 'NoScam',
                     'url' => $site.'/',
                     'inLanguage' => 'vi-VN',
                     'publisher' => [
