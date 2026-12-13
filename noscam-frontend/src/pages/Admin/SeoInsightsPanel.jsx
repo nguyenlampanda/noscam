@@ -1,5 +1,6 @@
 import SeoRevenuePanel from './SeoRevenuePanel'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import SeoIntelligencePanel from './SeoIntelligencePanel'
 
 const num = value =>
   value == null
@@ -100,64 +101,6 @@ function Comparison({ performance }) {
             </table>
           </div>
         </>
-      )}
-    </section>
-  )
-}
-
-function Opportunities({ group }) {
-  const rows = useMemo(() => {
-    return [...(group?.data || [])]
-      .filter(row =>
-        Number(row.impressions) >= 20 &&
-        Number(row.position) >= 4 &&
-        Number(row.position) <= 30 &&
-        Number(row.ctr) < 0.03
-      )
-      .sort((a, b) => b.impressions - a.impressions)
-      .slice(0, 30)
-  }, [group])
-
-  return (
-    <section className="rounded-xl border border-slate-200 p-4">
-      <h3 className="font-bold">Cơ hội tối ưu từ khóa</h3>
-
-      <p className="mt-2 text-xs text-slate-500">
-        Gợi ý: ít nhất 20 lượt hiển thị, vị trí 4–30 và CTR dưới 3%.
-        Đây là bộ lọc tham khảo, không phải dự báo thứ hạng.
-      </p>
-
-      {!group?.available ? (
-        <p className="mt-3 text-sm text-slate-500">
-          Dữ liệu từ khóa chưa khả dụng.
-        </p>
-      ) : !rows.length ? (
-        <p className="mt-3 text-sm text-slate-500">
-          Chưa có từ khóa đáp ứng điều kiện.
-        </p>
-      ) : (
-        <div className="mt-3 max-h-96 overflow-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 bg-slate-50">
-              <tr>
-                {['Từ khóa', 'Hiển thị', 'CTR', 'Vị trí'].map(
-                  label => <th key={label} className="p-2">{label}</th>
-                )}
-              </tr>
-            </thead>
-
-            <tbody>
-              {rows.map((row, i) => (
-                <tr key={i} className="border-b border-slate-100">
-                  <td className="min-w-32 break-all p-2">{row.keys?.[0]}</td>
-                  <td className="p-2">{num(row.impressions)}</td>
-                  <td className="p-2">{pct(row.ctr)}</td>
-                  <td className="p-2">{Number(row.position).toFixed(2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       )}
     </section>
   )
@@ -371,7 +314,7 @@ export default function SeoInsightsPanel({ data }) {
 
       <Comparison performance={performance} />
 
-      <Opportunities group={performance?.groups?.query} />
+      <SeoIntelligencePanel report={data?.intelligence} />
 
       <SeoRevenuePanel attribution={data?.attribution} />
 

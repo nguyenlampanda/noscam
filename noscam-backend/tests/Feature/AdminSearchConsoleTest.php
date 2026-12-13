@@ -216,6 +216,9 @@ class AdminSearchConsoleTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.performance.available', true)
             ->assertJsonPath('data.performance.stale', true)
+            ->assertJsonPath('data.intelligence.available', false)
+            ->assertJsonPath('data.intelligence.status', 'insufficient_data')
+            ->assertJsonPath('data.intelligence.stale', true)
             ->assertJsonPath(
                 'data.performance.data.result.totals.clicks',
                 12

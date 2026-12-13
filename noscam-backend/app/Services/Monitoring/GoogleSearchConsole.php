@@ -240,6 +240,19 @@ class GoogleSearchConsole
                 );
         }
 
+        // NOSCAM_SEO_INTELLIGENCE_V6
+        $result['groups']['query_page'] = $this->optional(
+            fn () => $this->request(
+                $url,
+                array_merge($payload, [
+                    'dimensions' => ['query', 'page'],
+                    'rowLimit' => 1000,
+                ])
+            )['rows'] ?? []
+        );
+
+        $result['intelligence_data_version'] = 1;
+
         $previousEnd = $start->copy()->subDay();
         $previousStart = $previousEnd->copy()->subDays($days - 1);
 
@@ -261,6 +274,28 @@ class GoogleSearchConsole
                     'totals' => $response['rows'][0] ?? null,
                 ];
             }
+        );
+
+        $result['previous_pages'] = $this->optional(
+            fn () => $this->request(
+                $url,
+                array_merge($payload, [
+                    'startDate' => $previousStart->toDateString(),
+                    'endDate' => $previousEnd->toDateString(),
+                    'dimensions' => ['page'],
+                    'rowLimit' => 1000,
+                ])
+            )['rows'] ?? []
+        );
+
+        $result['current_pages'] = $this->optional(
+            fn () => $this->request(
+                $url,
+                array_merge($payload, [
+                    'dimensions' => ['page'],
+                    'rowLimit' => 1000,
+                ])
+            )['rows'] ?? []
         );
 
         return $result;

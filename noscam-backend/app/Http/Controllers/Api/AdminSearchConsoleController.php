@@ -101,6 +101,27 @@ class AdminSearchConsoleController extends Controller
             ];
         }
 
+        // NOSCAM_SEO_INTELLIGENCE_V6
+        $performance = $data['performance']['data']['result']
+            ?? null;
+
+        try {
+            $data['intelligence'] = app(
+                \App\Services\Monitoring\SeoIntelligenceReport::class
+            )->summarize(
+                is_array($performance) ? $performance : null,
+                (bool) ($data['performance']['stale'] ?? false)
+            );
+        } catch (\Throwable $e) {
+            report($e);
+
+            $data['intelligence'] = [
+                'available' => false,
+                'status' => 'analysis_error',
+                'summary' => null,
+            ];
+        }
+
         $index = Cache::get('monitoring:seo-index-v2');
 
         $data['url_inspection'] = [
