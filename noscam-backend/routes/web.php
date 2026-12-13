@@ -2,6 +2,13 @@
 
 use Illuminate\Support\Facades\Route;
 
+
+// NOSCAM SEO V6: public AI discovery index.
+Route::get('/llms.txt', [
+    \App\Http\Controllers\Api\PublicAiDiscoveryController::class,
+    'index',
+]);
+
 Route::get('/', function () {
     return view('welcome');
 });

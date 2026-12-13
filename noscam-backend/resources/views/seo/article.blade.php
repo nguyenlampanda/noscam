@@ -39,6 +39,8 @@
     <article class="panel seo-article-v4" data-seo-slug="{{ $article->slug }}">
         <h1>{{ $article->heading }}</h1>
 
+        @include('seo.authority')
+
         <p class="intro">{{ $article->description }}</p>
 
         <p class="muted">
