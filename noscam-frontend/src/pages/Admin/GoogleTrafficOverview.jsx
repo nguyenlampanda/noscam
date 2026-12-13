@@ -311,19 +311,38 @@ export default function GoogleTrafficOverview({
     day => day.date === yesterdayKey
   )
 
-  const day = compact || period === 'today'
-    ? today
-    : period === 'yesterday'
-      ? yesterday
-      : result?.latest_available
-
-  const selectedDate = compact || period === 'today'
-    ? currentDate
-    : period === 'yesterday'
-      ? yesterdayKey
-      : day?.date
-
   const latest = result?.latest_available
+
+  const useLatestFallback =
+    compact &&
+    today?.metrics == null &&
+    latest?.metrics != null &&
+    latest?.date != null &&
+    latest.date < currentDate
+
+  const day = useLatestFallback
+    ? latest
+    : compact || period === 'today'
+      ? today
+      : period === 'yesterday'
+        ? yesterday
+        : latest
+
+  const selectedDate = useLatestFallback
+    ? latest.date
+    : compact || period === 'today'
+      ? currentDate
+      : period === 'yesterday'
+        ? yesterdayKey
+        : day?.date
+
+  const selectedLabel = useLatestFallback
+    ? 'Ngày gần nhất'
+    : compact || period === 'today'
+      ? 'Hôm nay'
+      : period === 'yesterday'
+        ? 'Hôm qua'
+        : 'Ngày gần nhất'
 
   const dayIndex = dates.findIndex(
     item => item.date === day?.date
@@ -388,11 +407,7 @@ export default function GoogleTrafficOverview({
 
       <div className="flex flex-wrap items-center gap-2">
         <strong className="text-sm text-slate-700">
-          {compact || period === 'today'
-            ? 'Hôm nay'
-            : period === 'yesterday'
-              ? 'Hôm qua'
-              : 'Ngày gần nhất'}
+          {selectedLabel}
           {' · '}{dateLabel(selectedDate)}
         </strong>
 
@@ -421,6 +436,14 @@ export default function GoogleTrafficOverview({
         <p className="rounded-lg bg-red-50 p-3 text-xs text-red-700">
           Không thể tải dữ liệu mới.
           Số liệu đang hiển thị có thể đã cũ.
+        </p>
+      )}
+
+      {useLatestFallback && (
+        <p className="rounded-lg bg-blue-50 p-3 text-xs text-blue-800">
+          Google chưa cung cấp dữ liệu ngày {dateLabel(currentDate)}.
+          Đang hiển thị số liệu ngày gần nhất có dữ liệu.
+          Hệ thống sẽ tự động cập nhật khi có số liệu mới.
         </p>
       )}
 
