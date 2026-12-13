@@ -273,6 +273,31 @@
             </ol>
         </nav>
 
+        {{-- NOSCAM_SEO_TOPIC_ARCHITECTURE_V6 --}}
+        @php
+            $seoTopic = app(
+                \App\Services\Seo\SeoTopicArchitecture::class
+            )->describe($article->slug);
+        @endphp
+
+        @if (!empty($seoTopic['links']))
+            <section data-seo-topic-cluster="{{ $seoTopic['cluster'] }}">
+                <h2>{{ $seoTopic['label'] }}: nội dung liên quan</h2>
+                <nav aria-label="Nội dung cùng chủ đề">
+                    <ul>
+                        @foreach ($seoTopic['links'] as $topicLink)
+                            <li>
+                                <a href="{{ $topicLink['url'] }}"
+                                   data-seo-topic-link="{{ $topicLink['slug'] }}">
+                                    {{ $topicLink['heading'] }}
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </nav>
+            </section>
+        @endif
+
         @foreach($article->sections as $index => $section)
             <section id="section-{{ $index + 1 }}">
                 <h2>{{ $section[0] }}</h2>
