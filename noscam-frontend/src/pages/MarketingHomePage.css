@@ -260,7 +260,7 @@
 .mh-section { padding-block: 96px; }
 .mh-section-heading { display: flex; justify-content: space-between; align-items: end; gap: 40px; margin-bottom: 40px; }
 .mh-page h2 { font-size: clamp(32px, 4vw, 48px); font-weight: 820; line-height: 1.16; margin-top: 12px; }
-.mh-section-heading > p { max-width: 370px; color: #6b7a91; font-size: 15px; }
+.mh-section-heading > p { max-width: 370px; color: #52647b; font-size: 15px; }
 .mh-platform-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .mh-platform-card {
   display: block;
