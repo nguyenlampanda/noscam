@@ -50,7 +50,7 @@ export default function HomeSeoContent() {
           id="noscam-seo-heading"
           className="text-xl font-black text-slate-900 sm:text-2xl"
         >
-          NoScam.vn – Giải pháp phát triển mạng xã hội
+          NoScam.vn – Dịch vụ mạng xã hội và giải pháp phát triển tài khoản
         </h2>
 
         <p className="mt-4 text-sm leading-7 text-slate-600">

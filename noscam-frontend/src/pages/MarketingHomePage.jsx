@@ -220,7 +220,7 @@ export default function MarketingHomePage() {
         <div className="mh-container mh-section">
           <div className="mh-center">
             <div className="mh-kicker">TRẢI NGHIỆM NOSCAM.VN</div>
-            <h2>Không chỉ là dịch vụ<br/>tăng tương tác.</h2>
+            <h2>Dịch vụ tăng tương tác<br/>và nhiều tiện ích khác.</h2>
             <p>Khám phá các tiện ích phục vụ nhu cầu trực tuyến của bạn.</p>
           </div>
 

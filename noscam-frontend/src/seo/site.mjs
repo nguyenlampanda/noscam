@@ -7,7 +7,7 @@ export const SITE_LOGO = `${SITE_URL}/brand-logo-v1.png`
 
 export const HOME_SEO = {
   title: 'NoScam.vn – Tăng Follow, Like, View & Dịch Vụ Mạng Xã Hội',
-  description: 'NoScam.vn cung cấp dịch vụ tăng follow, like, view Facebook, TikTok, Instagram, YouTube và các giải pháp mạng xã hội. Bảng giá minh bạch, đặt hàng trực tuyến.',
+  description: 'NoScam.vn cung cấp dịch vụ mạng xã hội: tăng follow, like, view Facebook, Instagram, TikTok và YouTube. Bảng giá minh bạch, đặt hàng trực tuyến.',
   path: '/',
 }
 
