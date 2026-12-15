@@ -236,7 +236,7 @@ export default function GoogleTrafficOverview({
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
-  const [period, setPeriod] = useState('today')
+  const [period, setPeriod] = useState('latest')
   const [refresh, setRefresh] = useState(0)
 
   useEffect(() => {
@@ -339,9 +339,9 @@ export default function GoogleTrafficOverview({
   const selectedLabel = useLatestFallback
     ? 'Ngày gần nhất'
     : compact || period === 'today'
-      ? 'Hôm nay'
+      ? 'Ngày hiện tại của Google'
       : period === 'yesterday'
-        ? 'Hôm qua'
+        ? 'Ngày trước đó của Google'
         : 'Ngày gần nhất'
 
   const dayIndex = dates.findIndex(
@@ -385,8 +385,8 @@ export default function GoogleTrafficOverview({
       {!compact && (
         <div className="flex flex-wrap gap-2">
           {[
-            ['today', 'Hôm nay'],
-            ['yesterday', 'Hôm qua'],
+            ['today', 'Ngày hiện tại của Google'],
+            ['yesterday', 'Ngày trước đó của Google'],
             ['latest', 'Ngày có dữ liệu mới nhất'],
           ].map(([key, label]) => (
             <button
@@ -493,13 +493,18 @@ export default function GoogleTrafficOverview({
 
       <div className="flex flex-wrap justify-between gap-2 text-xs text-slate-500">
         <span>
-          Đồng bộ: {dateTime(data?.checked_at)} (VN)
+          Đồng bộ: {dateTime(data?.checked_at)} (GMT+7)
         </span>
 
         <span>
-          Ngày Google: múi giờ California
+          Giờ hiển thị: Việt Nam (GMT+7)
         </span>
       </div>
+
+      <p className="text-xs text-slate-500">
+        Ngày thống kê giữ nguyên theo kỳ báo cáo
+        của Google Search Console (giờ Thái Bình Dương).
+      </p>
     </section>
   )
 }
