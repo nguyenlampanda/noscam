@@ -1,0 +1,291 @@
+{
+  "knowledge_slugs": [
+    "cach-bao-mat-tai-khoan-instagram",
+    "kiem-tra-shop-online-uy-tin",
+    "kiem-tra-so-tai-khoan-ngan-hang-lua-dao",
+    "lam-gi-khi-chuyen-tien-cho-ke-lua-dao",
+    "nhan-biet-facebook-lua-dao",
+    "nhan-biet-instagram-gia-mao",
+    "phat-trien-instagram-cho-nguoi-ban-hang",
+    "phat-trien-tiktok-cho-shop-online"
+  ],
+  "related": {
+    "kiem-tra-so-tai-khoan-ngan-hang-lua-dao": [
+      "kiem-tra-shop-online-uy-tin",
+      "lam-gi-khi-chuyen-tien-cho-ke-lua-dao",
+      "nhan-biet-facebook-lua-dao",
+      "report-facebook"
+    ],
+    "kiem-tra-shop-online-uy-tin": [
+      "kiem-tra-so-tai-khoan-ngan-hang-lua-dao",
+      "nhan-biet-facebook-lua-dao",
+      "nhan-biet-instagram-gia-mao",
+      "report-instagram",
+      "lam-gi-khi-chuyen-tien-cho-ke-lua-dao"
+    ],
+    "nhan-biet-instagram-gia-mao": [
+      "report-instagram",
+      "cach-bao-mat-tai-khoan-instagram",
+      "kiem-tra-shop-online-uy-tin"
+    ],
+    "nhan-biet-facebook-lua-dao": [
+      "report-facebook",
+      "lay-lai-facebook-bi-hack",
+      "kiem-tra-so-tai-khoan-ngan-hang-lua-dao",
+      "kiem-tra-shop-online-uy-tin",
+      "lam-gi-khi-chuyen-tien-cho-ke-lua-dao"
+    ],
+    "lam-gi-khi-chuyen-tien-cho-ke-lua-dao": [
+      "kiem-tra-so-tai-khoan-ngan-hang-lua-dao",
+      "kiem-tra-shop-online-uy-tin",
+      "nhan-biet-facebook-lua-dao",
+      "report-facebook"
+    ],
+    "cach-bao-mat-tai-khoan-instagram": [
+      "bao-mat-tai-khoan",
+      "khoi-phuc-tai-khoan",
+      "report-instagram",
+      "nhan-biet-instagram-gia-mao",
+      "phat-trien-instagram-cho-nguoi-ban-hang"
+    ],
+    "phat-trien-instagram-cho-nguoi-ban-hang": [
+      "tang-follow-instagram",
+      "tang-like-instagram",
+      "cach-bao-mat-tai-khoan-instagram",
+      "phat-trien-tiktok-cho-shop-online"
+    ],
+    "phat-trien-tiktok-cho-shop-online": [
+      "tang-follow-tiktok",
+      "tang-like-tiktok",
+      "phat-trien-instagram-cho-nguoi-ban-hang"
+    ],
+    "report-facebook": [
+      "kiem-tra-so-tai-khoan-ngan-hang-lua-dao",
+      "nhan-biet-facebook-lua-dao",
+      "lam-gi-khi-chuyen-tien-cho-ke-lua-dao"
+    ],
+    "report-instagram": [
+      "kiem-tra-shop-online-uy-tin",
+      "nhan-biet-instagram-gia-mao",
+      "cach-bao-mat-tai-khoan-instagram"
+    ],
+    "lay-lai-facebook-bi-hack": [
+      "nhan-biet-facebook-lua-dao"
+    ],
+    "bao-mat-tai-khoan": [
+      "cach-bao-mat-tai-khoan-instagram"
+    ],
+    "khoi-phuc-tai-khoan": [
+      "cach-bao-mat-tai-khoan-instagram"
+    ],
+    "tang-follow-instagram": [
+      "phat-trien-instagram-cho-nguoi-ban-hang"
+    ],
+    "tang-like-instagram": [
+      "phat-trien-instagram-cho-nguoi-ban-hang"
+    ],
+    "tang-follow-tiktok": [
+      "phat-trien-tiktok-cho-shop-online"
+    ],
+    "tang-like-tiktok": [
+      "phat-trien-tiktok-cho-shop-online"
+    ]
+  },
+  "tools": {
+    "kiem-tra-so-tai-khoan-ngan-hang-lua-dao": [
+      [
+        "/search",
+        "Tra cứu thông tin"
+      ],
+      [
+        "/report",
+        "Gửi báo cáo"
+      ],
+      [
+        "/alerts",
+        "Xem cảnh báo"
+      ]
+    ],
+    "kiem-tra-shop-online-uy-tin": [
+      [
+        "/search",
+        "Tra cứu thông tin"
+      ],
+      [
+        "/guide",
+        "Xem hướng dẫn"
+      ]
+    ],
+    "nhan-biet-instagram-gia-mao": [
+      [
+        "/report-instagram",
+        "Hướng dẫn report Instagram"
+      ],
+      [
+        "/search",
+        "Tra cứu thông tin"
+      ]
+    ],
+    "nhan-biet-facebook-lua-dao": [
+      [
+        "/report-facebook",
+        "Hướng dẫn report Facebook"
+      ],
+      [
+        "/alerts",
+        "Xem cảnh báo"
+      ]
+    ],
+    "lam-gi-khi-chuyen-tien-cho-ke-lua-dao": [
+      [
+        "/report",
+        "Gửi báo cáo cộng đồng"
+      ],
+      [
+        "/guide",
+        "Xem hướng dẫn"
+      ]
+    ],
+    "cach-bao-mat-tai-khoan-instagram": [
+      [
+        "/bao-mat-tai-khoan",
+        "Thông tin hỗ trợ bảo mật"
+      ],
+      [
+        "/khoi-phuc-tai-khoan",
+        "Thông tin khôi phục tài khoản"
+      ]
+    ],
+    "phat-trien-instagram-cho-nguoi-ban-hang": [
+      [
+        "/tang-follow-instagram",
+        "Tìm hiểu dịch vụ Instagram"
+      ],
+      [
+        "/social-services",
+        "Xem dịch vụ mạng xã hội"
+      ]
+    ],
+    "phat-trien-tiktok-cho-shop-online": [
+      [
+        "/tang-follow-tiktok",
+        "Tìm hiểu dịch vụ TikTok"
+      ],
+      [
+        "/social-services",
+        "Xem dịch vụ mạng xã hội"
+      ]
+    ]
+  },
+  "references": {
+    "nhan-biet-instagram-gia-mao": [
+      {
+        "name": "Meta for Business - Scam protection",
+        "url": "https://www.secure.facebook.com/business/learn/lessons/scammer-protection",
+        "status": "content_verified"
+      },
+      {
+        "name": "Instagram Help Center - Phishing",
+        "url": "https://srt.facebook.com/help/instagram/670309656726033/",
+        "status": "content_verified"
+      },
+      {
+        "publisher": "Bộ Công an",
+        "name": "Nâng cao cảnh giác trước 25 kịch bản lừa đảo trên không gian mạng năm 2026",
+        "url": "https://bocongan.gov.vn/bai-viet/nang-cao-canh-giac-truoc-25-kich-ban-lua-dao-tren-khong-gian-mang-nam-2026-1788865614",
+        "scope": "Nhận diện mạo danh, bảo vệ thông tin và xác minh người nhận tiền",
+        "status": "content_verified"
+      }
+    ],
+    "nhan-biet-facebook-lua-dao": [
+      {
+        "name": "Meta for Business - Scam protection",
+        "url": "https://www.secure.facebook.com/business/learn/lessons/scammer-protection",
+        "status": "content_verified"
+      },
+      {
+        "publisher": "Bộ Công an",
+        "name": "Nâng cao cảnh giác trước 25 kịch bản lừa đảo trên không gian mạng năm 2026",
+        "url": "https://bocongan.gov.vn/bai-viet/nang-cao-canh-giac-truoc-25-kich-ban-lua-dao-tren-khong-gian-mang-nam-2026-1788865614",
+        "scope": "Nhận diện mạo danh, bảo vệ thông tin và xác minh người nhận tiền",
+        "status": "content_verified"
+      }
+    ],
+    "cach-bao-mat-tai-khoan-instagram": [
+      {
+        "name": "Instagram Help Center - Secure your account",
+        "url": "https://srt.facebook.com/help/instagram/369001149843369/",
+        "status": "content_verified"
+      },
+      {
+        "name": "Instagram Help Center - Phishing",
+        "url": "https://srt.facebook.com/help/instagram/670309656726033/",
+        "status": "content_verified"
+      }
+    ],
+    "phat-trien-instagram-cho-nguoi-ban-hang": [
+      {
+        "publisher": "Meta",
+        "name": "Instagram Best Practices – Hướng dẫn phát triển nội dung",
+        "url": "https://about.fb.com/news/2024/10/best-practices-education-hub-creators-instagram/",
+        "scope": "Sáng tạo nội dung, đo lường tương tác, tiếp cận người xem và phát triển người theo dõi.",
+        "status": "content_verified"
+      }
+    ],
+    "phat-trien-tiktok-cho-shop-online": [
+      {
+        "name": "TikTok Help Center - Account types and analytics",
+        "url": "https://support.tiktok.com/en/using-tiktok/growing-your-audience/switching-to-a-creator-or-business-account",
+        "status": "content_verified"
+      }
+    ],
+    "kiem-tra-so-tai-khoan-ngan-hang-lua-dao": [
+      {
+        "publisher": "Bộ Công an",
+        "name": "Cảnh giác thủ đoạn lừa đảo và quy trình xử lý an toàn khi chuyển nhầm tiền qua tài khoản",
+        "url": "https://bocongan.gov.vn/bai-viet/canh-giac-thu-doan-lua-dao-va-quy-trinh-xu-ly-an-toan-khi-chuyen-nham-tien-qua-tai-khoan-1770361075",
+        "scope": "Kiểm tra thông tin chuyển khoản, bảo vệ OTP và liên hệ ngân hàng",
+        "status": "content_verified"
+      },
+      {
+        "publisher": "Bộ Công an",
+        "name": "Nâng cao cảnh giác trước 25 kịch bản lừa đảo trên không gian mạng năm 2026",
+        "url": "https://bocongan.gov.vn/bai-viet/nang-cao-canh-giac-truoc-25-kich-ban-lua-dao-tren-khong-gian-mang-nam-2026-1788865614",
+        "scope": "Nhận diện mạo danh, bảo vệ thông tin và xác minh người nhận tiền",
+        "status": "content_verified"
+      }
+    ],
+    "kiem-tra-shop-online-uy-tin": [
+      {
+        "publisher": "Bộ Công an",
+        "name": "Cảnh báo thủ đoạn lừa đảo mới khi mua hàng online",
+        "url": "https://bocongan.gov.vn/bai-viet/xuat-hien-thu-doan-lua-dao-moi-khi-mua-hang-online-1790562304",
+        "scope": "Xác minh đơn hàng, phòng tránh hoàn tiền giả và xử lý khi nghi ngờ lừa đảo",
+        "status": "content_verified"
+      },
+      {
+        "publisher": "Bộ Công an",
+        "name": "Nâng cao cảnh giác trước 25 kịch bản lừa đảo trên không gian mạng năm 2026",
+        "url": "https://bocongan.gov.vn/bai-viet/nang-cao-canh-giac-truoc-25-kich-ban-lua-dao-tren-khong-gian-mang-nam-2026-1788865614",
+        "scope": "Nhận diện mạo danh, bảo vệ thông tin và xác minh người nhận tiền",
+        "status": "content_verified"
+      }
+    ],
+    "lam-gi-khi-chuyen-tien-cho-ke-lua-dao": [
+      {
+        "publisher": "Bộ Công an",
+        "name": "Kịp thời ngăn chặn người dân chuyển hơn 100 triệu đồng cho đối tượng lừa đảo",
+        "url": "https://bocongan.gov.vn/bai-viet/kip-thoi-ngan-chan-nguoi-dan-chuyen-hon-100-trieu-dong-cho-doi-tuong-lua-dao-1792405693",
+        "scope": "Dừng giao dịch, liên hệ ngân hàng và thông báo cơ quan Công an",
+        "status": "content_verified"
+      },
+      {
+        "publisher": "Bộ Công an",
+        "name": "Cảnh báo thủ đoạn lừa đảo mới khi mua hàng online",
+        "url": "https://bocongan.gov.vn/bai-viet/xuat-hien-thu-doan-lua-dao-moi-khi-mua-hang-online-1790562304",
+        "scope": "Xác minh đơn hàng, phòng tránh hoàn tiền giả và xử lý khi nghi ngờ lừa đảo",
+        "status": "content_verified"
+      }
+    ]
+  }
+}

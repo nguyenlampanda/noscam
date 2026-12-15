@@ -74,6 +74,56 @@ class PublicSeoController extends Controller
             ]);
     }
 
+    // NOSCAM_KNOWLEDGE_V7
+    private function knowledgeContext(SeoArticle $article): array
+    {
+        $path = resource_path('seo/knowledge-v7.json');
+
+        $config = is_file($path)
+            ? json_decode(file_get_contents($path), true)
+            : [];
+
+        $config = is_array($config) ? $config : [];
+
+        $slug = $article->slug;
+
+        $isKnowledge = in_array(
+            $slug,
+            $config['knowledge_slugs'] ?? [],
+            true
+        );
+
+        $slugs = array_values(array_unique(array_filter(
+            $config['related'][$slug] ?? [],
+            fn ($item) => is_string($item) && $item !== $slug
+        )));
+
+        $links = collect();
+
+        if ($slugs !== []) {
+            $rows = $this->published()
+                ->whereIn('slug', $slugs)
+                ->get(['slug', 'heading'])
+                ->keyBy('slug');
+
+            $links = collect($slugs)
+                ->map(fn ($item) => $rows->get($item))
+                ->filter()
+                ->values();
+        }
+
+        return [
+            'isKnowledge' => $isKnowledge,
+            'links' => $links,
+            'tools' => $isKnowledge
+                ? ($config['tools'][$slug] ?? [])
+                : [],
+            'references' => $isKnowledge
+                ? ($config['references'][$slug] ?? [])
+                : [],
+        ];
+    }
+
     private function relatedArticles(SeoArticle $article)
     {
         $groups = [
@@ -280,6 +330,7 @@ class PublicSeoController extends Controller
         }
 
         $related = $this->relatedArticles($article);
+        $knowledge = $this->knowledgeContext($article);
 
         $site = $this->site();
         $canonical = $site.'/'.$article->slug;
@@ -487,6 +538,7 @@ class PublicSeoController extends Controller
         return $this->html('seo.article', compact(
             'article',
             'related',
+            'knowledge',
             'site',
             'canonical',
             'schema',

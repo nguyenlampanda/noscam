@@ -48,7 +48,29 @@
             Cập nhật {{ $article->updated_at->format('d/m/Y') }}
         </p>
 
-        @if($article->category === 'guide')
+        {{-- NOSCAM_KNOWLEDGE_V7 --}}
+        @if(($knowledge['isKnowledge'] ?? false) && !empty($knowledge['tools']))
+            <section class="contact" data-seo-knowledge-tools="v7">
+                <h2>Công cụ và hướng dẫn hữu ích</h2>
+
+                <ul>
+                    @foreach($knowledge['tools'] as $tool)
+                        <li>
+                            <a href="{{ $tool[0] }}">{{ $tool[1] }}</a>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <p>
+                    Thông tin trong bài viết nhằm hỗ trợ người đọc
+                    tham khảo và đánh giá rủi ro.
+                    Kết quả tra cứu cộng đồng không phải kết luận
+                    của cơ quan có thẩm quyền.
+                </p>
+            </section>
+        @endif
+
+        @if($article->category === 'guide' && !($knowledge['isKnowledge'] ?? false))
             <section class="contact" aria-label="Tư vấn dịch vụ">
                 <h2>Liên hệ hỗ trợ trực tiếp</h2>
                 <p>
@@ -79,7 +101,7 @@
                     mã OTP hoặc mã khôi phục.
                 </p>
             </section>
-        @else
+        @elseif(!($knowledge['isKnowledge'] ?? false))
             <div class="seo-cta-group">
                 <a class="button"
                        data-seo-cta="service"
@@ -271,7 +293,11 @@
                 @if(count($article->faq))
                     <li><a href="#cau-hoi-thuong-gap">Câu hỏi thường gặp</a></li>
                 @endif
-                <li><a href="#lien-he">Liên hệ tư vấn</a></li>
+                @if($knowledge['isKnowledge'] ?? false)
+                    <li><a href="#nguon-tham-khao">Nguồn tham khảo</a></li>
+                @else
+                    <li><a href="#lien-he">Liên hệ tư vấn</a></li>
+                @endif
             </ol>
         </nav>
 
@@ -324,6 +350,48 @@
             </section>
         @endif
 
+        @if(!empty($knowledge['references']))
+            <section id="nguon-tham-khao" data-seo-knowledge-references="v7">
+                <h2>Nguồn tham khảo</h2>
+
+                <ul>
+                    @foreach($knowledge['references'] as $reference)
+                        <li>
+                            <a href="{{ $reference['url'] }}"
+                               target="_blank"
+                               rel="noopener noreferrer">
+                                {{ $reference['name'] }}
+                            </a>
+
+                            @if(!empty($reference['publisher']))
+                                <span> — {{ $reference['publisher'] }}</span>
+                            @endif
+
+                            @if(!empty($reference['scope']))
+                                <p>{{ $reference['scope'] }}</p>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
+        @if(isset($knowledge['links']) && $knowledge['links']->isNotEmpty())
+            <section data-seo-knowledge-related="v7">
+                <h2>Kiến thức và hướng dẫn liên quan</h2>
+
+                <ul>
+                    @foreach($knowledge['links'] as $item)
+                        <li>
+                            <a href="/{{ $item->slug }}">
+                                {{ $item->heading }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
         @if($related->isNotEmpty())
             <section>
                 <h2>Bài viết liên quan</h2>
@@ -339,6 +407,7 @@
             </section>
         @endif
 
+        @if(!($knowledge['isKnowledge'] ?? false))
         <section class="contact" id="lien-he">
             <h2>Liên hệ tư vấn và báo giá tại NoScam.vn</h2>
             <p>
@@ -371,5 +440,6 @@
                     </a>
             </div>
         </section>
+        @endif
     </article>
 @endsection
