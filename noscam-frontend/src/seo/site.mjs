@@ -20,6 +20,10 @@ export const ORGANIZATION_SCHEMA = {
   url: `${SITE_URL}/`,
   logo: SITE_LOGO,
   description: HOME_SEO.description,
+  sameAs: [
+    'https://web.facebook.com/profile.php?id=100066606453594',
+    'https://www.instagram.com/tangfollowuytin.dayne/',
+  ],
   telephone: '+84909172556',
   contactPoint: {
     '@type': 'ContactPoint',
@@ -46,5 +50,7 @@ export const SITE_CONTACT = {
   phone: '0909172556',
   displayPhone: '0909.172.556',
   zaloUrl: 'https://zalo.me/0909172556',
+  facebookUrl: 'https://web.facebook.com/profile.php?id=100066606453594',
+  instagramUrl: 'https://www.instagram.com/tangfollowuytin.dayne/',
   website: 'https://noscam.vn',
 }

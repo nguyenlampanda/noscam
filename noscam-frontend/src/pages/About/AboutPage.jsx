@@ -646,6 +646,37 @@ function AboutPage() {
                       </a>
                     </dd>
                   </div>
+                  <div>
+                    <dt className="text-slate-500">
+                      Facebook
+                    </dt>
+                    <dd className="mt-1">
+                      <a
+                        href={SITE_CONTACT.facebookUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-blue-700 hover:underline"
+                      >
+                        Facebook chính thức của NoScam
+                      </a>
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt className="text-slate-500">
+                      Instagram
+                    </dt>
+                    <dd className="mt-1">
+                      <a
+                        href={SITE_CONTACT.instagramUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-blue-700 hover:underline"
+                      >
+                        @tangfollowuytin.dayne
+                      </a>
+                    </dd>
+                  </div>
                 </dl>
               </div>
             </div>

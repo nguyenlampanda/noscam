@@ -346,6 +346,10 @@ class PublicSeoController extends Controller
                 [
                     '@type' => 'Organization',
                     'alternateName' => 'NoScam',
+                    'sameAs' => [
+                        'https://web.facebook.com/profile.php?id=100066606453594',
+                        'https://www.instagram.com/tangfollowuytin.dayne/',
+                    ],
                     'telephone' => '+84909172556',
                     'contactPoint' => [
                         '@type' => 'ContactPoint',
