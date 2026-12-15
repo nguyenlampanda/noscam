@@ -1,3 +1,4 @@
+import GrowthIntelligencePanel from './GrowthIntelligencePanel'
 import GoogleTrafficOverview from './GoogleTrafficOverview'
 import CustomerTrafficOverview from './CustomerTrafficOverview'
 import './ControlCenter.css'
@@ -575,6 +576,7 @@ export default function AdminControlCenterPage() {
         </section>
 
         <CustomerAnalyticsPanel />
+        <GrowthIntelligencePanel />
         </>
         )}
 
@@ -601,12 +603,7 @@ export default function AdminControlCenterPage() {
 
         {tab === 'security' && <SystemMonitoringPanel />}
 
-        {tab === 'customers' && (
-          <p className="cc-footnote">
-            Tỷ lệ chuyển đổi khách hàng:
-            chưa triển khai.
-          </p>
-        )}
+
 
       </main>
     </div>

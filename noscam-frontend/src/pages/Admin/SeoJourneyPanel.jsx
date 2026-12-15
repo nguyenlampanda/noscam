@@ -6,6 +6,8 @@ import {
 const sourceNames = {
   google_organic: 'Google tự nhiên',
   paid_search: 'Tìm kiếm trả phí',
+  paid_social: 'Quảng cáo mạng xã hội',
+  google: 'Google (nguồn cũ)',
   direct: 'Trực tiếp',
   instagram: 'Instagram',
   facebook: 'Facebook',

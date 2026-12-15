@@ -40,6 +40,8 @@ class WebsiteVisitController extends Controller
         'youtube',
         'bing',
         'other',
+        'paid_social',
+        'zalo',
     ];
 
     public function store(

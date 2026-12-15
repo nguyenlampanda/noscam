@@ -57,6 +57,15 @@ export const adminService = {
     )
   },
 
+  growthAnalytics(period = '7') {
+    return adminRequest(() =>
+      apiClient.get(
+        `/admin/control-center/growth?period=${encodeURIComponent(period)}`,
+        authOptions(),
+      ),
+    )
+  },
+
   customerAnalytics() {
     return adminRequest(() =>
       apiClient.get(

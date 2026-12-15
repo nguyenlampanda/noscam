@@ -1403,6 +1403,17 @@ Route::get('/admin/control-center/customers', [
 ]);
 
 
+// NOSCAM_GROWTH_ANALYTICS_V1
+Route::get('/admin/control-center/growth', [
+    \App\Http\Controllers\Api\AdminGrowthAnalyticsController::class,
+    'index',
+])->middleware([
+    'auth:sanctum',
+    'moderator',
+    'throttle:admin-api',
+]);
+
+
 // NOSCAM_SYSTEM_MONITORING_V1
 Route::get('/admin/control-center/system', [
     \App\Http\Controllers\Api\AdminSystemMonitoringController::class,

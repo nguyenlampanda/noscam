@@ -10,6 +10,8 @@ const sources = {
   direct: 'Trực tiếp',
   google: 'Google',
   paid_search: 'Quảng cáo tìm kiếm',
+  paid_social: 'Quảng cáo mạng xã hội',
+  zalo: 'Zalo',
   facebook: 'Facebook',
   tiktok: 'TikTok',
   instagram: 'Instagram',

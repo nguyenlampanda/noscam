@@ -10,34 +10,138 @@
 
   function source() {
     try {
-
       const params = new URLSearchParams(location.search)
+
+      const rawSource = (
+        params.get('utm_source') || ''
+      ).trim().toLowerCase()
+
       const medium = (
         params.get('utm_medium') || ''
-      ).toLowerCase()
+      ).trim().toLowerCase()
+
+      const aliases = {
+        google: 'google_organic',
+        instagram: 'instagram',
+        ig: 'instagram',
+        facebook: 'facebook',
+        fb: 'facebook',
+        meta: 'facebook',
+        tiktok: 'tiktok',
+        youtube: 'youtube',
+        yt: 'youtube',
+        zalo: 'zalo',
+        bing: 'bing',
+      }
+
+      const social = [
+        'facebook',
+        'instagram',
+        'tiktok',
+        'youtube',
+        'zalo',
+      ]
+
+      let platform = Object.prototype.hasOwnProperty.call(
+        aliases,
+        rawSource
+      ) ? aliases[rawSource] : null
+
+      let referrerSource = null
+
+      if (document.referrer) {
+        try {
+          const host = new URL(
+            document.referrer
+          ).hostname.toLowerCase()
+
+          if (host !== location.hostname) {
+            for (const name of [
+              'google',
+              'facebook',
+              'instagram',
+              'tiktok',
+              'youtube',
+              'bing',
+              'zalo',
+            ]) {
+              if (host.split('.').includes(name)) {
+                referrerSource = name === 'google'
+                  ? 'google_organic'
+                  : name
+                break
+              }
+            }
+
+            if (
+              host === 'youtu.be' ||
+              host.endsWith('.youtu.be')
+            ) {
+              referrerSource = 'youtube'
+            }
+
+            if (
+              host === 'zalo.me' ||
+              host.endsWith('.zalo.me')
+            ) {
+              referrerSource = 'zalo'
+            }
+          }
+        } catch {
+          // Invalid referrer must not interrupt tracking.
+        }
+      }
+
+      platform = platform || referrerSource
+
+      const paidMedium =
+        /^(cpc|ppc|paid|paidsearch|paid_search|paid-search|paid_social|paid-social|social_paid|paidsocial|display|cpm|cpv|ads|retargeting)$/
+          .test(medium)
+
+      const explicitPaidSocial =
+        /^(paid_social|paid-social|social_paid|paidsocial)$/
+          .test(medium)
+
+      const searchClickId = [
+        'gclid',
+        'gbraid',
+        'wbraid',
+        'msclkid',
+      ].some(key => params.has(key))
 
       if (
-        ['gclid', 'gbraid', 'wbraid', 'msclkid'].some(
-          key => params.has(key)
+        explicitPaidSocial ||
+        (paidMedium && social.includes(platform))
+      ) {
+        return 'paid_social'
+      }
+
+      if (
+        searchClickId ||
+        (
+          paidMedium &&
+          ['google_organic', 'bing'].includes(platform)
         ) ||
-        ['cpc', 'ppc', 'paidsearch', 'paid_search'].includes(medium)
+        /^(paidsearch|paid_search|paid-search)$/.test(medium)
       ) {
         return 'paid_search'
       }
 
+      if (paidMedium) return 'other'
+
+      if (platform) return platform
+
       if (!document.referrer) return 'direct'
 
-      const host = new URL(document.referrer).hostname
-
-      if (host === location.hostname) return 'direct'
-
-      for (const name of [
-        'google', 'facebook', 'tiktok',
-        'instagram', 'youtube', 'bing'
-      ]) {
-        if (host.split('.').includes(name)) {
-          return name === 'google' ? 'google_organic' : name
+      try {
+        if (
+          new URL(document.referrer).hostname ===
+          location.hostname
+        ) {
+          return 'direct'
         }
+      } catch {
+        return 'other'
       }
 
       return 'other'
