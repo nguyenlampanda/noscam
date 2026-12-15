@@ -177,7 +177,7 @@
 </footer>
 
 @if($tool)
-<script type="module" src="/free-tools-ui-v7.mjs"></script>
+<script type="module" src="/free-tools-ui-v7.js"></script>
 @endif
 <script src="/seo-analytics.js" defer></script>
 </body>

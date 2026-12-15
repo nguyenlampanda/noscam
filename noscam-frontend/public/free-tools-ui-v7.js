@@ -3,7 +3,7 @@ import {
     followerGrowth,
     checklistProgress,
     riskSummary
-} from './free-tools-v7.mjs';
+} from './free-tools-v7.js';
 
 const format = new Intl.NumberFormat('vi-VN', {
     maximumFractionDigits: 2
