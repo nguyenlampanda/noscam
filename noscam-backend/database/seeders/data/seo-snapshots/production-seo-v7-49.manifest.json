@@ -1,0 +1,38 @@
+{
+  "snapshot_date": "2026-12-16",
+  "snapshot_type": "production-content-archive",
+  "runtime_release": "fdeb7493d1cef8f8a7aaedb61c453f75688a6505",
+  "snapshot_file": "production-seo-v7-49.json",
+  "snapshot_sha256": "12c1d945760130a9f3ba5947d2d59de30e58565b26b78607c3c6693e9324827c",
+  "previous_snapshot": "production-seo-v7.json",
+  "previous_snapshot_sha256": "6b0800a344548d777bd55802d3984e856652ffa81663b53bc0febcaefbacf4ef",
+  "published_articles": 49,
+  "previous_articles_preserved": 41,
+  "new_articles": [
+    "cach-bao-mat-tai-khoan-instagram",
+    "kiem-tra-shop-online-uy-tin",
+    "kiem-tra-so-tai-khoan-ngan-hang-lua-dao",
+    "lam-gi-khi-chuyen-tien-cho-ke-lua-dao",
+    "nhan-biet-facebook-lua-dao",
+    "nhan-biet-instagram-gia-mao",
+    "phat-trien-instagram-cho-nguoi-ban-hang",
+    "phat-trien-tiktok-cho-shop-online"
+  ],
+  "categories": {
+    "guide": 17,
+    "digital": 2,
+    "social": 30
+  },
+  "sections": 678,
+  "faq": 378,
+  "public_html_passed": 49,
+  "knowledge_links": 46,
+  "sitemap_urls": 59,
+  "service_pages_verified": 32,
+  "service_html_tables_verified": 30,
+  "service_table_differences": 0,
+  "external_reference_semantics_verified": false,
+  "google_indexing_verified": false,
+  "non_table_price_rendering_verified": false,
+  "automatic_database_import": false
+}
