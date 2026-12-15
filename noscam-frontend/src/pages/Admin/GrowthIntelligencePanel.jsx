@@ -1,3 +1,5 @@
+import GrowthSourceChart from './GrowthSourceChart'
+import { trafficSourceLabels, pageLabel } from './controlCenterLabels.mjs'
 import { useEffect, useState } from 'react'
 import { adminService } from '../../services/adminService'
 
@@ -9,21 +11,7 @@ const periods = [
   ['90', '90 ngày'],
 ]
 
-const sourceLabels = {
-  google_organic: 'Google tự nhiên',
-  paid_search: 'Quảng cáo tìm kiếm',
-  google: 'Google (nguồn cũ)',
-  paid_social: 'Quảng cáo mạng xã hội',
-  instagram: 'Instagram',
-  facebook: 'Facebook',
-  tiktok: 'TikTok',
-  youtube: 'YouTube',
-  zalo: 'Zalo',
-  bing: 'Bing',
-  direct: 'Trực tiếp',
-  other: 'Nguồn khác',
-  unattributed: 'Chưa xác định',
-}
+const sourceLabels = trafficSourceLabels
 
 const number = value =>
   value == null || !Number.isFinite(Number(value))
@@ -108,7 +96,7 @@ function LandingTable({ rows, registration = false }) {
           className="flex items-center justify-between gap-4 py-3 text-sm"
         >
           <span className="min-w-0 break-all text-slate-700">
-            {registration ? row.landing_page : row.page}
+            {pageLabel(registration ? row.landing_page : row.page)}
           </span>
 
           <span className="shrink-0 font-semibold">
@@ -179,15 +167,15 @@ export default function GrowthIntelligencePanel() {
   const sources = report?.sources || []
 
   return (
-    <section className={panel}>
+    <section className={`${panel} cc-growth-panel`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-slate-900">
-            Growth Intelligence
+            Tăng trưởng kinh doanh
           </h2>
 
           <p className="mt-1 text-sm text-slate-600">
-            Nguồn khách hàng, chuyển đổi và doanh số
+            Theo dõi nguồn khách hàng, tỷ lệ chuyển đổi và doanh số theo thời gian
           </p>
         </div>
 
@@ -245,6 +233,11 @@ export default function GrowthIntelligencePanel() {
               lịch sử truy cập và chuyển đổi.
             </p>
           )}
+
+          <GrowthSourceChart
+            sources={sources}
+            total={traffic.sessions}
+          />
 
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <Metric
@@ -307,30 +300,7 @@ export default function GrowthIntelligencePanel() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className={panel}>
-              <h3 className="font-bold">
-                Nguồn truy cập
-              </h3>
 
-              <div className="mt-4 space-y-4">
-                {sources
-                  .filter(row => row.sessions > 0)
-                  .map(row => (
-                    <Bar
-                      key={row.source}
-                      label={sourceLabels[row.source] || row.source}
-                      value={row.sessions}
-                      total={traffic.sessions}
-                    />
-                  ))}
-
-                {traffic.sessions === 0 && (
-                  <p className="text-sm text-slate-600">
-                    Chưa ghi nhận phiên truy cập.
-                  </p>
-                )}
-              </div>
-            </div>
 
             <div className={panel}>
               <h3 className="font-bold">

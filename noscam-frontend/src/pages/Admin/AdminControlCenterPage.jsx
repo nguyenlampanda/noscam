@@ -128,15 +128,17 @@ export default function AdminControlCenterPage() {
 
   const tabs = [
     ['overview', 'Tổng quan'],
-    ['traffic', 'Traffic'],
+    ['traffic', 'Truy cập'],
+    ['cloudflare', 'Cloudflare'],
+    ['growth', 'Tăng trưởng'],
     ['customers', 'Khách hàng'],
-    ['seo', 'SEO'],
+    ['seo', 'SEO Google'],
     ['server', 'Máy chủ'],
     ['security', 'Bảo mật & Audit'],
   ]
 
   const showTraffic =
-    tab === 'overview' || tab === 'traffic'
+    tab === 'overview' || tab === 'traffic' || tab === 'cloudflare'
 
   const [traffic, setTraffic] = useState(null)
   const [internal, setInternal] = useState(null)
@@ -271,7 +273,7 @@ export default function AdminControlCenterPage() {
           </p>
 
           <div className="mt-5 text-xs text-slate-400">
-            Cloudflare Adaptive Analytics · Tự làm mới mỗi 60 giây
+            Giám sát hệ thống và tăng trưởng kinh doanh
           </div>
         </section>
 
@@ -289,9 +291,11 @@ export default function AdminControlCenterPage() {
           ))}
         </nav>
 
-        {showTraffic && (
+        {(tab === 'overview' || tab === 'traffic') && (
           <div className="space-y-4">
-            <GoogleTrafficOverview compact={tab === 'overview'} />
+            {tab === 'overview' && (
+              <GoogleTrafficOverview compact />
+            )}
             <CustomerTrafficOverview compact={tab === 'overview'} />
 
             {tab === 'traffic' && (
@@ -318,7 +322,7 @@ export default function AdminControlCenterPage() {
         )}
 
 
-        {showTraffic && (
+        {tab === 'cloudflare' && (
         <>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
@@ -576,7 +580,6 @@ export default function AdminControlCenterPage() {
         </section>
 
         <CustomerAnalyticsPanel />
-        <GrowthIntelligencePanel />
         </>
         )}
 
@@ -593,6 +596,10 @@ export default function AdminControlCenterPage() {
           ))}
         </div>
 
+        )}
+
+        {tab === 'growth' && (
+          <GrowthIntelligencePanel />
         )}
 
         {tab === 'seo' && <SearchConsolePanel />}

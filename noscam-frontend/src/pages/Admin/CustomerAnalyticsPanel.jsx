@@ -1,3 +1,4 @@
+import { sourceLabel, pageLabel, sharePercent } from './controlCenterLabels.mjs'
 import { useEffect, useState } from 'react'
 import adminService from '../../services/adminService'
 
@@ -6,16 +7,6 @@ const number = value =>
     ? '—'
     : Number(value).toLocaleString('vi-VN')
 
-const sourceNames = {
-  direct: 'Trực tiếp',
-  google: 'Google',
-  facebook: 'Facebook',
-  tiktok: 'TikTok',
-  instagram: 'Instagram',
-  youtube: 'YouTube',
-  bing: 'Bing',
-  other: 'Nguồn khác',
-}
 
 function Metric({ label, value, note }) {
   return (
@@ -37,7 +28,7 @@ function Metric({ label, value, note }) {
   )
 }
 
-function Breakdown({ title, rows, field }) {
+function Breakdown({ title, rows, field, total }) {
   const max = Math.max(
     1,
     ...(rows || []).map(row => Number(row.sessions))
@@ -59,18 +50,25 @@ function Breakdown({ title, rows, field }) {
             <div className="mb-1 flex justify-between gap-3 text-sm">
               <span className="break-all">
                 {field === 'source'
-                  ? sourceNames[row[field]] || row[field]
-                  : row[field]}
+                  ? sourceLabel(row[field])
+                  : pageLabel(row[field])}
               </span>
 
+              <div className="cc-breakdown-value">
               <strong>{number(row.sessions)}</strong>
+              {sharePercent(row.sessions, total) !== null && (
+                <span>
+                  {number(sharePercent(row.sessions, total))}%
+                </span>
+              )}
+            </div>
             </div>
 
             <div className="h-2 rounded-full bg-slate-100">
               <div
                 className="h-full rounded-full bg-blue-500"
                 style={{
-                  width: `${Number(row.sessions) / max * 100}%`,
+                  width: `${Math.min(100, sharePercent(row.sessions, total) ?? Number(row.sessions) / max * 100)}%`,
                 }}
               />
             </div>
@@ -113,7 +111,7 @@ export default function CustomerAnalyticsPanel() {
         }
       } catch {
         if (active) {
-          setError('Không thể cập nhật Analytics.')
+          setError('Không thể cập nhật thống kê khách hàng.')
         }
       } finally {
         running = false
@@ -174,7 +172,7 @@ export default function CustomerAnalyticsPanel() {
 
       <div>
         <h2 className="text-xl font-bold">
-          Customer Analytics
+          Thống kê khách hàng
         </h2>
 
         <p className="mt-1 text-xs text-slate-500">
@@ -185,7 +183,7 @@ export default function CustomerAnalyticsPanel() {
         {data?.checked_at && (
           <p className="mt-1 text-xs text-slate-500">
             Cập nhật: {
-              new Date(data.checked_at).toLocaleString('vi-VN')
+              new Date(data.checked_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
             }
           </p>
         )}
@@ -264,12 +262,14 @@ export default function CustomerAnalyticsPanel() {
           title="Trang được truy cập"
           rows={data?.pages}
           field="page"
+            total={data?.sessions_24h}
         />
 
         <Breakdown
           title="Nguồn truy cập"
           rows={data?.sources}
           field="source"
+            total={data?.sessions_24h}
         />
 
       </div>

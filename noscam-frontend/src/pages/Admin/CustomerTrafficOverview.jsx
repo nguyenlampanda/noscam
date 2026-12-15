@@ -1,3 +1,4 @@
+import { sourceLabel, pageLabel, sharePercent } from './controlCenterLabels.mjs'
 import { useEffect, useState } from 'react'
 import adminService from '../../services/adminService'
 
@@ -6,19 +7,6 @@ const number = value =>
     ? '—'
     : Number(value).toLocaleString('vi-VN')
 
-const sources = {
-  direct: 'Trực tiếp',
-  google: 'Google',
-  paid_search: 'Quảng cáo tìm kiếm',
-  paid_social: 'Quảng cáo mạng xã hội',
-  zalo: 'Zalo',
-  facebook: 'Facebook',
-  tiktok: 'TikTok',
-  instagram: 'Instagram',
-  youtube: 'YouTube',
-  bing: 'Bing',
-  other: 'Nguồn khác',
-}
 
 const colors = [
   '#2563eb',
@@ -47,7 +35,7 @@ function Metric({ label, value, note, color }) {
   )
 }
 
-function Breakdown({ title, rows, field }) {
+function Breakdown({ title, rows, field, total }) {
   const sorted = [...(rows || [])].sort(
     (a, b) => Number(b.sessions) - Number(a.sessions)
   )
@@ -74,20 +62,27 @@ function Breakdown({ title, rows, field }) {
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="min-w-0 break-all text-slate-700">
               {field === 'source'
-                ? sources[row[field]] || row[field]
-                : row[field]}
+                ? sourceLabel(row[field])
+                : pageLabel(row[field])}
             </span>
 
-            <strong className="tabular-nums">
+            <div className="cc-breakdown-value">
+              <strong className="tabular-nums">
               {number(row.sessions)}
             </strong>
+              {sharePercent(row.sessions, total) !== null && (
+                <span>
+                  {number(sharePercent(row.sessions, total))}%
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
             <div
               className="h-full rounded-full"
               style={{
-                width: `${Number(row.sessions) / max * 100}%`,
+                width: `${Math.min(100, sharePercent(row.sessions, total) ?? Number(row.sessions) / max * 100)}%`,
                 backgroundColor: colors[index % colors.length],
               }}
             />
@@ -177,7 +172,7 @@ export default function CustomerTrafficOverview({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-slate-900">
-            Traffic khách hàng
+            Truy cập khách hàng
           </h2>
 
           <p className="mt-1 text-xs text-slate-500">
@@ -251,12 +246,14 @@ export default function CustomerTrafficOverview({
             title="Nguồn truy cập trong 24 giờ"
             rows={data.sources}
             field="source"
+            total={data?.sessions_24h}
           />
 
           <Breakdown
             title="Trang được truy cập trong 24 giờ"
             rows={data.pages}
             field="page"
+            total={data?.sessions_24h}
           />
         </div>
       )}
@@ -265,13 +262,13 @@ export default function CustomerTrafficOverview({
         <p>Cập nhật: {checkedAt}</p>
 
         <p>
-          Không tính traffic nội bộ đã nhận diện.
+          Không tính truy cập nội bộ đã nhận diện.
           Số phiên không phải số người duy nhất.
         </p>
 
         {!compact && (
           <p>
-            Một phiên có thể truy cập nhiều trang hoặc
+            Tỷ lệ phần trăm tính trên tổng phiên 24 giờ. Một phiên có thể truy cập nhiều trang hoặc
             được ghi nhận ở nhiều nhóm.
             Không cộng các nhóm để tính tổng khách.
           </p>
