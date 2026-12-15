@@ -1,0 +1,172 @@
+[
+  {
+    "slug": "kiem-tra-rui-ro-giao-dich",
+    "title": "Kiểm tra rủi ro giao dịch online miễn phí",
+    "description": "Tự đánh giá các dấu hiệu đáng ngờ trước khi chuyển tiền, đặt cọc hoặc mua hàng trực tuyến.",
+    "type": "risk",
+    "intro": "Công cụ giúp bạn nhận diện những dấu hiệu cần kiểm tra thêm trước khi thực hiện giao dịch.",
+    "items": [
+      "Người bán yêu cầu chuyển tiền gấp.",
+      "Giá bán thấp bất thường so với thị trường.",
+      "Thông tin người nhận tiền không khớp với người bán.",
+      "Người bán yêu cầu cung cấp mật khẩu hoặc OTP.",
+      "Không thể xác minh thông tin liên hệ.",
+      "Bị yêu cầu đóng thêm phí để nhận hàng hoặc hoàn tiền.",
+      "Được gửi đường dẫn đăng nhập đáng ngờ.",
+      "Người bán từ chối phương thức thanh toán có bảo vệ người mua."
+    ],
+    "links": [
+      [
+        "/search",
+        "Tra cứu thông tin"
+      ],
+      [
+        "/kiem-tra-so-tai-khoan-ngan-hang-lua-dao",
+        "Hướng dẫn kiểm tra tài khoản ngân hàng"
+      ],
+      [
+        "/kiem-tra-shop-online-uy-tin",
+        "Hướng dẫn kiểm tra shop online"
+      ]
+    ]
+  },
+  {
+    "slug": "checklist-mua-hang-online",
+    "title": "Checklist mua hàng online an toàn",
+    "description": "Danh sách kiểm tra thông tin cửa hàng, sản phẩm và phương thức thanh toán trước khi mua hàng online.",
+    "type": "checklist",
+    "intro": "Đánh dấu những bước bạn đã thực hiện trước khi quyết định mua hàng.",
+    "items": [
+      "Kiểm tra thông tin liên hệ của cửa hàng.",
+      "Đọc đánh giá từ nhiều nguồn độc lập.",
+      "So sánh giá với các cửa hàng khác.",
+      "Kiểm tra chính sách đổi trả và bảo hành.",
+      "Xác nhận tổng chi phí và phí vận chuyển.",
+      "Kiểm tra thông tin người nhận thanh toán.",
+      "Ưu tiên phương thức thanh toán có bảo vệ người mua.",
+      "Lưu lại nội dung trao đổi và thông tin đơn hàng.",
+      "Không cung cấp OTP hoặc mật khẩu."
+    ],
+    "links": [
+      [
+        "/kiem-tra-shop-online-uy-tin",
+        "Kiểm tra shop online"
+      ],
+      [
+        "/search",
+        "Tra cứu thông tin"
+      ],
+      [
+        "/alerts",
+        "Xem cảnh báo"
+      ]
+    ]
+  },
+  {
+    "slug": "kiem-tra-bao-mat-tai-khoan",
+    "title": "Checklist kiểm tra bảo mật tài khoản mạng xã hội",
+    "description": "Kiểm tra các bước bảo vệ Facebook, Instagram và TikTok mà không cần cung cấp thông tin đăng nhập.",
+    "type": "checklist",
+    "intro": "Tự kiểm tra các biện pháp bảo vệ tài khoản mà bạn đang sử dụng.",
+    "items": [
+      "Sử dụng mật khẩu riêng cho từng tài khoản.",
+      "Bật xác thực hai yếu tố.",
+      "Kiểm tra thiết bị đang đăng nhập.",
+      "Xóa quyền truy cập của ứng dụng không còn sử dụng.",
+      "Kiểm tra email và số điện thoại khôi phục.",
+      "Bật thông báo đăng nhập bất thường nếu được hỗ trợ.",
+      "Lưu mã khôi phục ở nơi an toàn.",
+      "Kiểm tra quyền quản trị tài sản kinh doanh.",
+      "Không chia sẻ mật khẩu hoặc mã xác thực."
+    ],
+    "links": [
+      [
+        "/cach-bao-mat-tai-khoan-instagram",
+        "Cách bảo mật Instagram"
+      ],
+      [
+        "/bao-mat-tai-khoan",
+        "Thông tin bảo mật tài khoản"
+      ],
+      [
+        "/khoi-phuc-tai-khoan",
+        "Hướng dẫn khôi phục tài khoản"
+      ]
+    ]
+  },
+  {
+    "slug": "tinh-ty-le-tuong-tac",
+    "title": "Công cụ tính tỷ lệ tương tác Engagement Rate",
+    "description": "Tính tỷ lệ tương tác theo follower hoặc lượt tiếp cận cho nội dung mạng xã hội.",
+    "type": "engagement",
+    "intro": "Nhập tổng số lượt tương tác và số người theo dõi hoặc lượt tiếp cận tương ứng.",
+    "items": [],
+    "links": [
+      [
+        "/phat-trien-instagram-cho-nguoi-ban-hang",
+        "Phát triển Instagram"
+      ],
+      [
+        "/phat-trien-tiktok-cho-shop-online",
+        "Phát triển TikTok"
+      ],
+      [
+        "/tinh-tang-truong-follower",
+        "Tính tăng trưởng follower"
+      ]
+    ]
+  },
+  {
+    "slug": "tinh-tang-truong-follower",
+    "title": "Công cụ tính tốc độ tăng trưởng follower",
+    "description": "Tính số follower tăng giảm và tỷ lệ tăng trưởng người theo dõi giữa hai thời điểm.",
+    "type": "growth",
+    "intro": "So sánh số người theo dõi đầu kỳ và cuối kỳ để đánh giá mức thay đổi.",
+    "items": [],
+    "links": [
+      [
+        "/phat-trien-instagram-cho-nguoi-ban-hang",
+        "Phát triển Instagram"
+      ],
+      [
+        "/phat-trien-tiktok-cho-shop-online",
+        "Phát triển TikTok"
+      ],
+      [
+        "/tinh-ty-le-tuong-tac",
+        "Tính tỷ lệ tương tác"
+      ]
+    ]
+  },
+  {
+    "slug": "checklist-xu-ly-lua-dao",
+    "title": "Checklist xử lý khi nghi ngờ bị lừa đảo online",
+    "description": "Danh sách những việc cần ưu tiên khi nghi ngờ bị lừa đảo hoặc đã chuyển tiền cho đối tượng đáng ngờ.",
+    "type": "checklist",
+    "intro": "Nếu vừa chuyển tiền và nghi ngờ bị lừa đảo, hãy liên hệ ngay ngân hàng qua kênh chính thức, không chờ hoàn thành checklist.",
+    "items": [
+      "Dừng chuyển thêm tiền.",
+      "Liên hệ ngay ngân hàng qua kênh chính thức.",
+      "Lưu chứng từ và mã giao dịch.",
+      "Lưu nội dung trao đổi và đường dẫn liên quan.",
+      "Bảo vệ tài khoản nếu đã lộ thông tin đăng nhập.",
+      "Trình báo cơ quan công an có thẩm quyền.",
+      "Báo cáo tài khoản vi phạm trên nền tảng liên quan.",
+      "Không trả phí cho người hứa chắc chắn lấy lại tiền."
+    ],
+    "links": [
+      [
+        "/lam-gi-khi-chuyen-tien-cho-ke-lua-dao",
+        "Hướng dẫn xử lý sau khi chuyển tiền"
+      ],
+      [
+        "/report",
+        "Gửi báo cáo cộng đồng"
+      ],
+      [
+        "/guide",
+        "Hướng dẫn an toàn"
+      ]
+    ]
+  }
+]

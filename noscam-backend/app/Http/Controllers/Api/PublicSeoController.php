@@ -588,6 +588,12 @@ class PublicSeoController extends Controller
             $paths[] = '/blog';
         }
 
+        // NOSCAM_FREE_TOOLS_V7_SITEMAP
+        $paths = array_values(array_unique(array_merge(
+            $paths,
+            PublicFreeToolsController::paths()
+        )));
+
         $xml = new \XMLWriter();
         $xml->openMemory();
         $xml->startDocument('1.0', 'UTF-8');

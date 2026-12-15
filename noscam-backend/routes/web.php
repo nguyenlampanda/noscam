@@ -40,6 +40,44 @@ Route::get(
     [\App\Http\Controllers\Api\PublicSeoController::class, 'blog']
 );
 
+
+// NOSCAM_FREE_TOOLS_V7
+// Exact routes avoid duplicate dynamic route keys.
+Route::get(
+    '/cong-cu',
+    [\App\Http\Controllers\Api\PublicFreeToolsController::class, 'index']
+);
+
+Route::get(
+    '/kiem-tra-rui-ro-giao-dich',
+    [\App\Http\Controllers\Api\PublicFreeToolsController::class, 'show']
+)->defaults('slug', 'kiem-tra-rui-ro-giao-dich');
+
+Route::get(
+    '/checklist-mua-hang-online',
+    [\App\Http\Controllers\Api\PublicFreeToolsController::class, 'show']
+)->defaults('slug', 'checklist-mua-hang-online');
+
+Route::get(
+    '/kiem-tra-bao-mat-tai-khoan',
+    [\App\Http\Controllers\Api\PublicFreeToolsController::class, 'show']
+)->defaults('slug', 'kiem-tra-bao-mat-tai-khoan');
+
+Route::get(
+    '/tinh-ty-le-tuong-tac',
+    [\App\Http\Controllers\Api\PublicFreeToolsController::class, 'show']
+)->defaults('slug', 'tinh-ty-le-tuong-tac');
+
+Route::get(
+    '/tinh-tang-truong-follower',
+    [\App\Http\Controllers\Api\PublicFreeToolsController::class, 'show']
+)->defaults('slug', 'tinh-tang-truong-follower');
+
+Route::get(
+    '/checklist-xu-ly-lua-dao',
+    [\App\Http\Controllers\Api\PublicFreeToolsController::class, 'show']
+)->defaults('slug', 'checklist-xu-ly-lua-dao');
+
 Route::get(
     '/{slug}',
     [\App\Http\Controllers\Api\PublicSeoController::class, 'article']

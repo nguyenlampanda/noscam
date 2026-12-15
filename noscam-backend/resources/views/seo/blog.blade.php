@@ -81,6 +81,20 @@
 
 @section('content')
     <h1>Blog NoScam.vn</h1>
+
+            {{-- NOSCAM_FREE_TOOLS_V7_BLOG --}}
+            <section aria-label="Công cụ miễn phí">
+                <p>
+                    Khám phá bộ công cụ miễn phí của NoScam.vn:
+                    kiểm tra dấu hiệu rủi ro giao dịch,
+                    bảo mật tài khoản, checklist mua hàng
+                    và tính tăng trưởng mạng xã hội.
+                    <a href="/cong-cu">
+                        Xem tất cả công cụ miễn phí
+                    </a>.
+                </p>
+            </section>
+
     <p class="intro">
         Kiến thức mạng xã hội, hướng dẫn sử dụng dịch vụ và bảo mật tài khoản.
     </p>

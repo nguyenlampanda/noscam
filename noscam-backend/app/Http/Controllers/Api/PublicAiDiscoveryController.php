@@ -65,6 +65,27 @@ final class PublicAiDiscoveryController extends Controller
             '',
         ];
 
+        // NOSCAM_FREE_TOOLS_V7_DISCOVERY
+        // Keep the article heading after the tool directory.
+        array_pop($lines);
+        array_pop($lines);
+
+        $lines[] = '## Công cụ trực tuyến miễn phí';
+        $lines[] = '';
+        $lines[] = "- [Danh mục công cụ]({$site}/cong-cu)";
+
+        foreach (PublicFreeToolsController::catalog() as $tool) {
+            $title = $this->clean($tool['title']);
+            $description = $this->clean($tool['description']);
+            $slug = $tool['slug'];
+
+            $lines[] = "- [{$title}]({$site}/{$slug}): {$description}";
+        }
+
+        $lines[] = '';
+        $lines[] = '## Bài viết đã xuất bản';
+        $lines[] = '';
+
         $articles = SeoArticle::query()
             ->where('status', 'published')
             ->whereNotNull('published_at')
