@@ -16,9 +16,17 @@ export const ORGANIZATION_SCHEMA = {
   '@type': 'Organization',
   '@id': `${SITE_URL}/#organization`,
   name: SITE_NAME,
+  alternateName: 'NoScam',
   url: `${SITE_URL}/`,
   logo: SITE_LOGO,
   description: HOME_SEO.description,
+  telephone: '+84909172556',
+  contactPoint: {
+    '@type': 'ContactPoint',
+    telephone: '+84909172556',
+    contactType: 'customer support',
+    availableLanguage: ['vi'],
+  },
 }
 
 export const WEBSITE_SCHEMA = {

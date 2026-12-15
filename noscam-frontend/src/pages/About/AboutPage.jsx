@@ -3,6 +3,11 @@ import { motion } from 'motion/react'
 
 import Container from '../../components/layout/Container'
 
+import {
+  SITE_CONTACT,
+  SITE_NAME,
+} from '../../seo/site.mjs'
+
 const principles = [
   {
     number: '01',
@@ -503,6 +508,155 @@ function AboutPage() {
               ),
             )}
           </motion.div>
+        </Container>
+      </section>
+
+      {/* NOSCAM_BRAND_IDENTITY_V7 */}
+      <section
+        aria-labelledby="noscam-brand-identity"
+        className="border-t border-slate-200 bg-slate-50/70 py-14 sm:py-20"
+      >
+        <Container>
+          <div className="mx-auto max-w-5xl">
+            <p className="text-sm font-semibold text-blue-600">
+              Thông tin thương hiệu
+            </p>
+
+            <h2
+              id="noscam-brand-identity"
+              className="mt-2 text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl"
+            >
+              Dịch vụ và thông tin liên hệ NoScam.vn
+            </h2>
+
+            <p className="mt-4 text-sm leading-7 text-slate-600 sm:text-base">
+              NoScam.vn cung cấp dịch vụ mạng xã hội,
+              dịch vụ số và các công cụ hỗ trợ tra cứu
+              thông tin trước khi giao dịch. Người dùng
+              có thể tham khảo danh mục, bảng giá và
+              điều kiện của từng dịch vụ trên website.
+            </p>
+
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h3 className="font-bold text-slate-900">
+                  Các lĩnh vực hoạt động
+                </h3>
+
+                <ul className="mt-4 space-y-3 text-sm leading-6 text-slate-600">
+                  <li>
+                    <Link
+                      to="/social-services"
+                      className="font-semibold text-blue-700 hover:underline"
+                    >
+                      Dịch vụ mạng xã hội
+                    </Link>
+                    {' – '}
+                    Danh mục dịch vụ và bảng giá trực tuyến.
+                  </li>
+
+                  <li>
+                    <Link
+                      to="/social-services?platform=digital"
+                      className="font-semibold text-blue-700 hover:underline"
+                    >
+                      Dịch vụ số
+                    </Link>
+                    {' – '}
+                    Thông tin các dịch vụ đang cung cấp.
+                  </li>
+
+                  <li>
+                    <Link
+                      to="/search"
+                      className="font-semibold text-blue-700 hover:underline"
+                    >
+                      Tra cứu thông tin
+                    </Link>
+                    {' – '}
+                    Tham khảo dữ liệu và tín hiệu rủi ro.
+                  </li>
+
+                  <li>
+                    <Link
+                      to="/blog"
+                      className="font-semibold text-blue-700 hover:underline"
+                    >
+                      Blog và kiến thức
+                    </Link>
+                    {' – '}
+                    Hướng dẫn sử dụng và bảo mật tài khoản.
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+                <h3 className="font-bold text-slate-900">
+                  Kênh liên hệ chính thức
+                </h3>
+
+                <dl className="mt-4 space-y-4 text-sm">
+                  <div>
+                    <dt className="text-slate-500">
+                      Thương hiệu
+                    </dt>
+                    <dd className="mt-1 font-semibold text-slate-900">
+                      {SITE_NAME}
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt className="text-slate-500">
+                      Website
+                    </dt>
+                    <dd className="mt-1">
+                      <a
+                        href={SITE_CONTACT.website}
+                        className="font-semibold text-blue-700 hover:underline"
+                      >
+                        {SITE_CONTACT.website}
+                      </a>
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt className="text-slate-500">
+                      Hotline hỗ trợ
+                    </dt>
+                    <dd className="mt-1">
+                      <a
+                        href={`tel:${SITE_CONTACT.phone}`}
+                        className="font-semibold text-blue-700 hover:underline"
+                      >
+                        {SITE_CONTACT.displayPhone}
+                      </a>
+                    </dd>
+                  </div>
+
+                  <div>
+                    <dt className="text-slate-500">
+                      Zalo
+                    </dt>
+                    <dd className="mt-1">
+                      <a
+                        href={SITE_CONTACT.zaloUrl}
+                        className="font-semibold text-blue-700 hover:underline"
+                      >
+                        Liên hệ NoScam qua Zalo
+                      </a>
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+
+            <p className="mt-5 text-sm leading-6 text-slate-500">
+              Người dùng nên kiểm tra đúng tên miền
+              noscam.vn trước khi đăng nhập hoặc giao dịch.
+              Không cung cấp mật khẩu, mã OTP hoặc mã
+              khôi phục tài khoản qua tin nhắn tư vấn.
+            </p>
+          </div>
         </Container>
       </section>
 

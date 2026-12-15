@@ -345,11 +345,19 @@ class PublicSeoController extends Controller
             '@graph' => [
                 [
                     '@type' => 'Organization',
+                    'alternateName' => 'NoScam',
+                    'telephone' => '+84909172556',
+                    'contactPoint' => [
+                        '@type' => 'ContactPoint',
+                        'telephone' => '+84909172556',
+                        'contactType' => 'customer support',
+                        'availableLanguage' => ['vi'],
+                    ],
                     '@id' => $organizationId,
                     'name' => 'NoScam.vn',
                     'url' => $site.'/',
                     'logo' => $site.'/brand-logo-v1.png',
-                    'description' => 'NoScam.vn cung cấp dịch vụ tăng follow, like, view Facebook, TikTok, Instagram, YouTube và các giải pháp mạng xã hội. Bảng giá minh bạch, đặt hàng trực tuyến.',
+                    'description' => 'NoScam.vn cung cấp dịch vụ mạng xã hội: tăng follow, like, view Facebook, Instagram, TikTok và YouTube. Bảng giá minh bạch, đặt hàng trực tuyến.',
                 ],
                 [
                     '@type' => 'WebSite',
