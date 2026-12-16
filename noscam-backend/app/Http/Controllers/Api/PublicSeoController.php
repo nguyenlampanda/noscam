@@ -591,7 +591,8 @@ class PublicSeoController extends Controller
         // NOSCAM_FREE_TOOLS_V7_SITEMAP
         $paths = array_values(array_unique(array_merge(
             $paths,
-            PublicFreeToolsController::paths()
+            PublicFreeToolsController::paths(),
+            PublicTopicHubController::paths()
         )));
 
         $xml = new \XMLWriter();

@@ -1,0 +1,456 @@
+[
+  {
+    "slug": "instagram",
+    "name": "Instagram",
+    "title": "Instagram: Dịch vụ, phát triển và bảo mật tài khoản | NoScam.vn",
+    "heading": "Trung tâm dịch vụ và kiến thức Instagram",
+    "description": "Tổng hợp dịch vụ Instagram, hướng dẫn phát triển tài khoản, đo lường tương tác, bảo mật và xử lý các vấn đề thường gặp cùng NoScam.vn.",
+    "intro": "Instagram là một kênh xây dựng thương hiệu, giới thiệu sản phẩm và kết nối với khách hàng. Trung tâm này giúp bạn tìm đúng dịch vụ, hướng dẫn hoặc công cụ phù hợp với mục tiêu sử dụng tài khoản.",
+    "sections": [
+      [
+        "Bắt đầu từ mục tiêu của tài khoản",
+        "Tài khoản cá nhân, nhà sáng tạo nội dung và cửa hàng online có những mục tiêu khác nhau. Hãy xác định bạn cần tăng khả năng tiếp cận, cải thiện nội dung, xây dựng cộng đồng hay bảo vệ tài khoản trước khi lựa chọn giải pháp."
+      ],
+      [
+        "Phân biệt follower, lượt xem và tương tác",
+        "Follower phản ánh số người theo dõi. Lượt xem phản ánh số lần nội dung được xem theo cách nền tảng ghi nhận. Like, comment, lưu và chia sẻ thể hiện những hành động khác nhau. Không nên đánh giá hiệu quả kinh doanh chỉ dựa vào một chỉ số."
+      ],
+      [
+        "Đo lường hiệu quả phát triển Instagram",
+        "Theo dõi số follower đầu kỳ và cuối kỳ, lượt tiếp cận, tương tác và lượng khách hàng thực sự quan tâm. Có thể sử dụng công cụ tính miễn phí bên dưới để so sánh các giai đoạn theo cùng một phương pháp."
+      ],
+      [
+        "Lựa chọn dịch vụ phù hợp",
+        "Mỗi dịch vụ có mục đích, điều kiện và thời gian xử lý riêng. Đọc thông tin dịch vụ và bảng giá hiện hành trước khi đặt hàng. Không nên xem số lượng tương tác là cam kết về doanh thu, khách hàng hoặc thứ hạng."
+      ],
+      [
+        "Bảo vệ tài khoản trong quá trình sử dụng",
+        "Sử dụng mật khẩu riêng, xác thực hai yếu tố và kiểm tra thiết bị đăng nhập. Không cung cấp OTP hoặc mật khẩu cho người lạ. Khi gặp tài khoản giả mạo hoặc vấn đề truy cập, hãy ưu tiên các kênh hỗ trợ chính thức của nền tảng."
+      ]
+    ],
+    "groups": [
+      {
+        "title": "Dịch vụ Instagram",
+        "description": "Tìm hiểu từng loại dịch vụ và điều kiện sử dụng.",
+        "links": [
+          {
+            "path": "/tang-comment-instagram",
+            "label": "Tăng comment Instagram và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-follow-instagram",
+            "label": "Tăng follow Instagram và bảng giá dịch vụ trực tuyến"
+          },
+          {
+            "path": "/tang-like-instagram",
+            "label": "Tăng like Instagram và bảng giá lượt thích"
+          },
+          {
+            "path": "/tang-luu-instagram",
+            "label": "Tăng lượt lưu Instagram và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-repost-instagram",
+            "label": "Tăng repost Instagram và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-share-instagram",
+            "label": "Tăng share Instagram và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-view-instagram",
+            "label": "Tăng view Instagram Reels và bảng giá trực tuyến"
+          }
+        ]
+      },
+      {
+        "title": "Phát triển nội dung Instagram",
+        "description": "Xây dựng kế hoạch nội dung phù hợp với người xem và khách hàng.",
+        "links": [
+          {
+            "path": "/phat-trien-instagram-cho-nguoi-ban-hang",
+            "label": "Cách phát triển Instagram cho người bán hàng"
+          }
+        ]
+      },
+      {
+        "title": "Bảo mật và hỗ trợ tài khoản",
+        "description": "Hướng dẫn xử lý vấn đề đăng nhập, giả mạo và báo cáo vi phạm.",
+        "links": [
+          {
+            "path": "/cach-bao-mat-tai-khoan-instagram",
+            "label": "Cách bảo mật tài khoản Instagram"
+          },
+          {
+            "path": "/mo-khoa-instagram",
+            "label": "Dịch vụ mở khóa Instagram chính chủ"
+          },
+          {
+            "path": "/nhan-biet-instagram-gia-mao",
+            "label": "Cách nhận biết tài khoản Instagram giả mạo"
+          },
+          {
+            "path": "/report-instagram",
+            "label": "Dịch vụ hỗ trợ báo cáo vi phạm Instagram"
+          }
+        ]
+      },
+      {
+        "title": "Công cụ Instagram miễn phí",
+        "description": "Tự kiểm tra và đo lường mà không cần cung cấp mật khẩu.",
+        "links": [
+          {
+            "path": "/tinh-ty-le-tuong-tac",
+            "label": "Tính tỷ lệ tương tác"
+          },
+          {
+            "path": "/tinh-tang-truong-follower",
+            "label": "Tính tăng trưởng follower"
+          },
+          {
+            "path": "/kiem-tra-bao-mat-tai-khoan",
+            "label": "Checklist bảo mật tài khoản"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "tiktok",
+    "name": "TikTok",
+    "title": "TikTok: Dịch vụ, phát triển kênh và bảo mật | NoScam.vn",
+    "heading": "Trung tâm dịch vụ và kiến thức TikTok",
+    "description": "Khám phá dịch vụ TikTok, hướng dẫn phát triển kênh, đo lường lượt xem và tương tác, bảo mật tài khoản và công cụ miễn phí.",
+    "intro": "TikTok giúp người sáng tạo và cửa hàng tiếp cận người xem thông qua nội dung video. Trang này tập hợp các dịch vụ, kiến thức và công cụ để bạn lựa chọn theo nhu cầu thực tế.",
+    "sections": [
+      [
+        "Xác định đối tượng người xem",
+        "Trước khi xây dựng kênh, hãy xác định nhóm người xem mà bạn muốn tiếp cận, vấn đề họ quan tâm và dạng video có thể mang lại giá trị cho họ."
+      ],
+      [
+        "Xây dựng nội dung có tính nhất quán",
+        "Lựa chọn một số chủ đề chính, chuẩn bị lịch đăng phù hợp và thử nghiệm cách mở đầu video. Theo dõi phản hồi để điều chỉnh nội dung thay vì chỉ tập trung vào số lượt xem."
+      ],
+      [
+        "Đánh giá hiệu quả video",
+        "Lượt xem, thời gian xem, bình luận, chia sẻ và số người theo dõi mới phản ánh những khía cạnh khác nhau. Hãy so sánh các video có mục tiêu và thời gian theo dõi tương đương."
+      ],
+      [
+        "Tìm hiểu các dịch vụ TikTok",
+        "Đọc kỹ điều kiện, số lượng, bảng giá và thông tin xử lý của từng dịch vụ. Không có một chỉ số tương tác nào tự động bảo đảm video được đề xuất hoặc mang lại đơn hàng."
+      ],
+      [
+        "Giữ an toàn cho tài khoản TikTok",
+        "Kiểm tra thiết bị đăng nhập, thông tin khôi phục và các đường dẫn đáng ngờ. Nếu tài khoản bị hạn chế hoặc mất quyền truy cập, sử dụng quy trình hỗ trợ chính thức của TikTok."
+      ]
+    ],
+    "groups": [
+      {
+        "title": "Dịch vụ TikTok",
+        "description": "Tìm dịch vụ theo loại chỉ số bạn cần tìm hiểu.",
+        "links": [
+          {
+            "path": "/tang-comment-tiktok",
+            "label": "Tăng comment TikTok và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-follow-tiktok",
+            "label": "Dịch vụ tăng follow TikTok và bảng giá trực tuyến"
+          },
+          {
+            "path": "/tang-like-tiktok",
+            "label": "Dịch vụ lượt thích TikTok và bảng giá trực tuyến"
+          },
+          {
+            "path": "/tang-luu-tiktok",
+            "label": "Tăng lượt lưu TikTok và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-repost-tiktok",
+            "label": "Tăng repost TikTok và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-share-tiktok",
+            "label": "Tăng share TikTok và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-view-tiktok",
+            "label": "Dịch vụ lượt xem TikTok và bảng giá trực tuyến"
+          }
+        ]
+      },
+      {
+        "title": "Phát triển kênh TikTok",
+        "description": "Kiến thức xây dựng nội dung cho cửa hàng online.",
+        "links": [
+          {
+            "path": "/phat-trien-tiktok-cho-shop-online",
+            "label": "Cách phát triển TikTok cho shop online"
+          }
+        ]
+      },
+      {
+        "title": "Hỗ trợ và bảo mật TikTok",
+        "description": "Tìm hiểu cách báo cáo vi phạm và xử lý vấn đề tài khoản.",
+        "links": [
+          {
+            "path": "/mo-khoa-tiktok",
+            "label": "Dịch vụ mở khóa TikTok chính chủ"
+          },
+          {
+            "path": "/report-tiktok",
+            "label": "Dịch vụ hỗ trợ báo cáo vi phạm TikTok"
+          }
+        ]
+      },
+      {
+        "title": "Công cụ TikTok miễn phí",
+        "description": "Đo lường tăng trưởng và kiểm tra bảo mật.",
+        "links": [
+          {
+            "path": "/tinh-ty-le-tuong-tac",
+            "label": "Tính tỷ lệ tương tác"
+          },
+          {
+            "path": "/tinh-tang-truong-follower",
+            "label": "Tính tăng trưởng follower"
+          },
+          {
+            "path": "/kiem-tra-bao-mat-tai-khoan",
+            "label": "Checklist bảo mật tài khoản"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "facebook",
+    "name": "Facebook",
+    "title": "Facebook: Dịch vụ, tương tác và an toàn tài khoản | NoScam.vn",
+    "heading": "Trung tâm dịch vụ và kiến thức Facebook",
+    "description": "Tổng hợp dịch vụ Facebook, kiến thức quản lý trang, phát triển tương tác, bảo mật, khôi phục tài khoản và phòng tránh lừa đảo.",
+    "intro": "Facebook phục vụ nhiều nhu cầu khác nhau, từ kết nối cá nhân đến quản lý fanpage, nhóm cộng đồng và bán hàng. Trung tâm này giúp bạn tìm thông tin phù hợp với từng mục đích.",
+    "sections": [
+      [
+        "Phân biệt trang cá nhân, fanpage và nhóm",
+        "Trang cá nhân phục vụ kết nối cá nhân. Fanpage hỗ trợ xây dựng sự hiện diện của thương hiệu. Nhóm giúp tập hợp thành viên có cùng mối quan tâm. Mỗi loại tài sản cần cách quản lý và mục tiêu phát triển riêng."
+      ],
+      [
+        "Xây dựng tương tác có giá trị",
+        "Nội dung giải đáp thắc mắc, giới thiệu sản phẩm rõ ràng và phản hồi khách hàng có thể hỗ trợ việc xây dựng cộng đồng. Nên theo dõi chất lượng phản hồi thay vì chỉ nhìn tổng số lượt tương tác."
+      ],
+      [
+        "Tìm dịch vụ theo nhu cầu",
+        "Các dịch vụ dành cho lượt theo dõi, lượt thích, bình luận, chia sẻ, lượt xem và thành viên nhóm có mục đích khác nhau. Hãy đọc thông tin cụ thể trước khi lựa chọn."
+      ],
+      [
+        "Quản lý quyền truy cập an toàn",
+        "Kiểm tra người có quyền quản trị fanpage và tài sản kinh doanh. Thu hồi quyền không còn cần thiết, bật xác thực hai yếu tố và không chia sẻ mã đăng nhập."
+      ],
+      [
+        "Nhận biết giả mạo và xử lý sự cố",
+        "Cảnh giác với thông báo vi phạm giả, đường dẫn đăng nhập đáng ngờ và người tự nhận có thể mở khóa tài khoản chắc chắn. Ưu tiên xác minh qua kênh chính thức trước khi thực hiện bất kỳ yêu cầu nào."
+      ]
+    ],
+    "groups": [
+      {
+        "title": "Dịch vụ Facebook",
+        "description": "Thông tin từng nhóm dịch vụ Facebook hiện có.",
+        "links": [
+          {
+            "path": "/tang-comment-facebook",
+            "label": "Tăng comment Facebook và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-follow-facebook",
+            "label": "Dịch vụ tăng follow Facebook và bảng giá trực tuyến"
+          },
+          {
+            "path": "/tang-like-facebook",
+            "label": "Dịch vụ tăng like Facebook và bảng giá trực tuyến"
+          },
+          {
+            "path": "/tang-share-facebook",
+            "label": "Tăng share Facebook và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-thanh-vien-facebook",
+            "label": "Tăng thành viên nhóm Facebook và bảng giá dịch vụ"
+          },
+          {
+            "path": "/tang-view-facebook",
+            "label": "Dịch vụ lượt xem video Facebook và bảng giá"
+          }
+        ]
+      },
+      {
+        "title": "Khôi phục và bảo mật Facebook",
+        "description": "Hướng dẫn xử lý vấn đề tài khoản và nhận diện giả mạo.",
+        "links": [
+          {
+            "path": "/lay-lai-facebook-bi-hack",
+            "label": "Dịch vụ lấy lại Facebook bị hack chính chủ"
+          },
+          {
+            "path": "/mo-khoa-facebook",
+            "label": "Dịch vụ mở khóa Facebook bị khóa, vô hiệu hóa và đình chỉ"
+          },
+          {
+            "path": "/nhan-biet-facebook-lua-dao",
+            "label": "Cách nhận biết Facebook lừa đảo"
+          },
+          {
+            "path": "/report-facebook",
+            "label": "Dịch vụ hỗ trợ báo cáo vi phạm Facebook"
+          }
+        ]
+      },
+      {
+        "title": "Công cụ hỗ trợ miễn phí",
+        "description": "Kiểm tra các bước bảo vệ tài khoản và giao dịch.",
+        "links": [
+          {
+            "path": "/kiem-tra-bao-mat-tai-khoan",
+            "label": "Checklist bảo mật"
+          },
+          {
+            "path": "/kiem-tra-rui-ro-giao-dich",
+            "label": "Kiểm tra dấu hiệu rủi ro"
+          },
+          {
+            "path": "/tinh-ty-le-tuong-tac",
+            "label": "Tính tỷ lệ tương tác"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "chong-lua-dao",
+    "name": "Chống lừa đảo",
+    "title": "Chống lừa đảo online: Tra cứu, phòng tránh và xử lý | NoScam.vn",
+    "heading": "Trung tâm kiến thức chống lừa đảo online",
+    "description": "Tra cứu thông tin, nhận biết dấu hiệu lừa đảo online, kiểm tra giao dịch, bảo mật tài khoản và tìm hiểu các bước xử lý khi gặp sự cố.",
+    "intro": "Trung tâm chống lừa đảo của NoScam.vn tập hợp hướng dẫn, công cụ tự kiểm tra và các chức năng tra cứu để hỗ trợ người dùng đưa ra quyết định thận trọng hơn khi giao dịch trực tuyến.",
+    "sections": [
+      [
+        "Kiểm tra trước khi chuyển tiền",
+        "Xác minh danh tính người bán, thông tin người nhận tiền và nội dung giao dịch. Không chuyển tiền chỉ vì được thúc giục hoặc hứa hẹn một ưu đãi có thời hạn rất ngắn."
+      ],
+      [
+        "Hiểu đúng kết quả tra cứu",
+        "Thông tin cộng đồng có thể chưa đầy đủ hoặc cần xác minh thêm. Không tìm thấy cảnh báo không đồng nghĩa với việc một người bán hay giao dịch chắc chắn an toàn."
+      ],
+      [
+        "Nhận diện dấu hiệu đáng ngờ",
+        "Giá thấp bất thường, yêu cầu cung cấp OTP, đường dẫn đăng nhập lạ và yêu cầu đóng thêm phí để nhận tiền là những dấu hiệu cần kiểm tra kỹ. Một dấu hiệu riêng lẻ không đủ để kết luận một cá nhân phạm tội."
+      ],
+      [
+        "Xử lý khi nghi ngờ đã bị lừa đảo",
+        "Dừng chuyển thêm tiền, liên hệ ngay ngân hàng qua kênh chính thức, lưu chứng từ và nội dung trao đổi. Trình báo cơ quan có thẩm quyền và không trả phí cho người hứa chắc chắn lấy lại tiền."
+      ],
+      [
+        "Bảo vệ thông tin cá nhân",
+        "Không công khai mật khẩu, OTP, mã khôi phục hoặc giấy tờ cá nhân không cần thiết. Khi chia sẻ thông tin cảnh báo, cần tôn trọng quyền riêng tư và phân biệt thông tin đã xác minh với nghi vấn."
+      ]
+    ],
+    "groups": [
+      {
+        "title": "Tra cứu và cảnh báo cộng đồng",
+        "description": "Sử dụng các chức năng hiện có của NoScam.vn.",
+        "links": [
+          {
+            "path": "/search",
+            "label": "Tra cứu thông tin"
+          },
+          {
+            "path": "/alerts",
+            "label": "Xem cảnh báo"
+          },
+          {
+            "path": "/report",
+            "label": "Gửi báo cáo"
+          },
+          {
+            "path": "/guide",
+            "label": "Hướng dẫn sử dụng"
+          }
+        ]
+      },
+      {
+        "title": "Kiến thức giao dịch an toàn",
+        "description": "Hướng dẫn kiểm tra trước và xử lý sau giao dịch.",
+        "links": [
+          {
+            "path": "/bao-mat-tai-khoan",
+            "label": "Dịch vụ bảo mật tài khoản mạng xã hội chính chủ"
+          },
+          {
+            "path": "/khoi-phuc-tai-khoan",
+            "label": "Dịch vụ khôi phục tài khoản mạng xã hội"
+          },
+          {
+            "path": "/kiem-tra-shop-online-uy-tin",
+            "label": "Cách kiểm tra shop online có uy tín không"
+          },
+          {
+            "path": "/kiem-tra-so-tai-khoan-ngan-hang-lua-dao",
+            "label": "Cách kiểm tra số tài khoản ngân hàng lừa đảo"
+          },
+          {
+            "path": "/lam-gi-khi-chuyen-tien-cho-ke-lua-dao",
+            "label": "Phải làm gì khi chuyển tiền cho kẻ lừa đảo?"
+          }
+        ]
+      },
+      {
+        "title": "Nhận diện lừa đảo trên mạng xã hội",
+        "description": "Tìm hiểu các hình thức giả mạo và cách báo cáo.",
+        "links": [
+          {
+            "path": "/nhan-biet-facebook-lua-dao",
+            "label": "Nhận biết Facebook lừa đảo"
+          },
+          {
+            "path": "/nhan-biet-instagram-gia-mao",
+            "label": "Nhận biết Instagram giả mạo"
+          },
+          {
+            "path": "/report-facebook",
+            "label": "Hướng dẫn report Facebook"
+          },
+          {
+            "path": "/report-instagram",
+            "label": "Hướng dẫn report Instagram"
+          },
+          {
+            "path": "/report-tiktok",
+            "label": "Hướng dẫn report TikTok"
+          }
+        ]
+      },
+      {
+        "title": "Công cụ kiểm tra miễn phí",
+        "description": "Các checklist hỗ trợ tự đánh giá, không phải kết luận pháp lý.",
+        "links": [
+          {
+            "path": "/kiem-tra-rui-ro-giao-dich",
+            "label": "Kiểm tra rủi ro giao dịch"
+          },
+          {
+            "path": "/checklist-mua-hang-online",
+            "label": "Checklist mua hàng online"
+          },
+          {
+            "path": "/kiem-tra-bao-mat-tai-khoan",
+            "label": "Checklist bảo mật tài khoản"
+          },
+          {
+            "path": "/checklist-xu-ly-lua-dao",
+            "label": "Checklist xử lý lừa đảo"
+          }
+        ]
+      }
+    ]
+  }
+]

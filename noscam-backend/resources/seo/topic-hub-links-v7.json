@@ -1,0 +1,179 @@
+{
+  "articles": {
+    "tang-comment-instagram": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "tang-follow-instagram": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "tang-like-instagram": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "tang-luu-instagram": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "tang-repost-instagram": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "tang-share-instagram": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "tang-view-instagram": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "phat-trien-instagram-cho-nguoi-ban-hang": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "cach-bao-mat-tai-khoan-instagram": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "mo-khoa-instagram": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "nhan-biet-instagram-gia-mao": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "report-instagram": {
+      "path": "/instagram",
+      "label": "Trung tâm dịch vụ và kiến thức Instagram"
+    },
+    "tang-comment-tiktok": {
+      "path": "/tiktok",
+      "label": "Trung tâm dịch vụ và kiến thức TikTok"
+    },
+    "tang-follow-tiktok": {
+      "path": "/tiktok",
+      "label": "Trung tâm dịch vụ và kiến thức TikTok"
+    },
+    "tang-like-tiktok": {
+      "path": "/tiktok",
+      "label": "Trung tâm dịch vụ và kiến thức TikTok"
+    },
+    "tang-luu-tiktok": {
+      "path": "/tiktok",
+      "label": "Trung tâm dịch vụ và kiến thức TikTok"
+    },
+    "tang-repost-tiktok": {
+      "path": "/tiktok",
+      "label": "Trung tâm dịch vụ và kiến thức TikTok"
+    },
+    "tang-share-tiktok": {
+      "path": "/tiktok",
+      "label": "Trung tâm dịch vụ và kiến thức TikTok"
+    },
+    "tang-view-tiktok": {
+      "path": "/tiktok",
+      "label": "Trung tâm dịch vụ và kiến thức TikTok"
+    },
+    "phat-trien-tiktok-cho-shop-online": {
+      "path": "/tiktok",
+      "label": "Trung tâm dịch vụ và kiến thức TikTok"
+    },
+    "mo-khoa-tiktok": {
+      "path": "/tiktok",
+      "label": "Trung tâm dịch vụ và kiến thức TikTok"
+    },
+    "report-tiktok": {
+      "path": "/tiktok",
+      "label": "Trung tâm dịch vụ và kiến thức TikTok"
+    },
+    "tang-comment-facebook": {
+      "path": "/facebook",
+      "label": "Trung tâm dịch vụ và kiến thức Facebook"
+    },
+    "tang-follow-facebook": {
+      "path": "/facebook",
+      "label": "Trung tâm dịch vụ và kiến thức Facebook"
+    },
+    "tang-like-facebook": {
+      "path": "/facebook",
+      "label": "Trung tâm dịch vụ và kiến thức Facebook"
+    },
+    "tang-share-facebook": {
+      "path": "/facebook",
+      "label": "Trung tâm dịch vụ và kiến thức Facebook"
+    },
+    "tang-thanh-vien-facebook": {
+      "path": "/facebook",
+      "label": "Trung tâm dịch vụ và kiến thức Facebook"
+    },
+    "tang-view-facebook": {
+      "path": "/facebook",
+      "label": "Trung tâm dịch vụ và kiến thức Facebook"
+    },
+    "lay-lai-facebook-bi-hack": {
+      "path": "/facebook",
+      "label": "Trung tâm dịch vụ và kiến thức Facebook"
+    },
+    "mo-khoa-facebook": {
+      "path": "/facebook",
+      "label": "Trung tâm dịch vụ và kiến thức Facebook"
+    },
+    "nhan-biet-facebook-lua-dao": {
+      "path": "/facebook",
+      "label": "Trung tâm dịch vụ và kiến thức Facebook"
+    },
+    "report-facebook": {
+      "path": "/facebook",
+      "label": "Trung tâm dịch vụ và kiến thức Facebook"
+    },
+    "bao-mat-tai-khoan": {
+      "path": "/chong-lua-dao",
+      "label": "Trung tâm kiến thức chống lừa đảo online"
+    },
+    "khoi-phuc-tai-khoan": {
+      "path": "/chong-lua-dao",
+      "label": "Trung tâm kiến thức chống lừa đảo online"
+    },
+    "kiem-tra-shop-online-uy-tin": {
+      "path": "/chong-lua-dao",
+      "label": "Trung tâm kiến thức chống lừa đảo online"
+    },
+    "kiem-tra-so-tai-khoan-ngan-hang-lua-dao": {
+      "path": "/chong-lua-dao",
+      "label": "Trung tâm kiến thức chống lừa đảo online"
+    },
+    "lam-gi-khi-chuyen-tien-cho-ke-lua-dao": {
+      "path": "/chong-lua-dao",
+      "label": "Trung tâm kiến thức chống lừa đảo online"
+    }
+  },
+  "tools": {
+    "kiem-tra-rui-ro-giao-dich": [
+      "chong-lua-dao"
+    ],
+    "checklist-mua-hang-online": [
+      "chong-lua-dao"
+    ],
+    "kiem-tra-bao-mat-tai-khoan": [
+      "chong-lua-dao",
+      "instagram",
+      "facebook",
+      "tiktok"
+    ],
+    "checklist-xu-ly-lua-dao": [
+      "chong-lua-dao"
+    ],
+    "tinh-ty-le-tuong-tac": [
+      "instagram",
+      "tiktok",
+      "facebook"
+    ],
+    "tinh-tang-truong-follower": [
+      "instagram",
+      "tiktok",
+      "facebook"
+    ]
+  }
+}

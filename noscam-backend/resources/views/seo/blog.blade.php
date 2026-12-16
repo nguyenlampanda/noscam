@@ -99,6 +99,45 @@
         Kiến thức mạng xã hội, hướng dẫn sử dụng dịch vụ và bảo mật tài khoản.
     </p>
 
+
+    {{-- NOSCAM_TOPIC_HUB_DISCOVERY_V7 --}}
+    <section
+        class="panel"
+        data-seo-topic-discovery="v7"
+        aria-label="Khám phá theo chủ đề"
+    >
+        <h2>Khám phá kiến thức theo chủ đề</h2>
+
+        <p>
+            Tìm hiểu dịch vụ mạng xã hội, hướng dẫn
+            phát triển tài khoản, bảo mật và
+            phòng tránh lừa đảo.
+        </p>
+
+        <ul>
+            <li>
+                <a href="/instagram">
+                    Instagram: dịch vụ, phát triển và bảo mật
+                </a>
+            </li>
+            <li>
+                <a href="/tiktok">
+                    TikTok: dịch vụ và phát triển tài khoản
+                </a>
+            </li>
+            <li>
+                <a href="/facebook">
+                    Facebook: dịch vụ và bảo mật tài khoản
+                </a>
+            </li>
+            <li>
+                <a href="/chong-lua-dao">
+                    Chống lừa đảo và an toàn trực tuyến
+                </a>
+            </li>
+        </ul>
+    </section>
+
     <div class="article-grid">
         @forelse($articles as $article)
             <article class="panel">

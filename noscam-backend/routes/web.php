@@ -78,6 +78,28 @@ Route::get(
     [\App\Http\Controllers\Api\PublicFreeToolsController::class, 'show']
 )->defaults('slug', 'checklist-xu-ly-lua-dao');
 
+// NOSCAM_TOPIC_HUBS_V7
+
+Route::get(
+    '/instagram',
+    [\App\Http\Controllers\Api\PublicTopicHubController::class, 'show']
+)->defaults('slug', 'instagram');
+
+Route::get(
+    '/tiktok',
+    [\App\Http\Controllers\Api\PublicTopicHubController::class, 'show']
+)->defaults('slug', 'tiktok');
+
+Route::get(
+    '/facebook',
+    [\App\Http\Controllers\Api\PublicTopicHubController::class, 'show']
+)->defaults('slug', 'facebook');
+
+Route::get(
+    '/chong-lua-dao',
+    [\App\Http\Controllers\Api\PublicTopicHubController::class, 'show']
+)->defaults('slug', 'chong-lua-dao');
+
 Route::get(
     '/{slug}',
     [\App\Http\Controllers\Api\PublicSeoController::class, 'article']

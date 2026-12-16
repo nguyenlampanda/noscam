@@ -167,6 +167,53 @@
             @endforeach
         </div>
     </section>
+
+    {{-- NOSCAM_TOPIC_HUB_REVERSE_V7 --}}
+    @php
+        $topicHubCatalog = json_decode(
+            file_get_contents(
+                resource_path('seo/topic-hub-links-v7.json')
+            ),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $topicHubDefinitions = json_decode(
+            file_get_contents(
+                resource_path('seo/topic-hubs-v7.json')
+            ),
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+
+        $topicHubSelected = $tool
+            ? ($topicHubCatalog['tools'][$tool['slug']] ?? [])
+            : array_column($topicHubDefinitions, 'slug');
+
+        $topicHubLinks = [];
+
+        foreach ($topicHubDefinitions as $topicHubDefinition) {
+            if (
+                in_array(
+                    $topicHubDefinition['slug'],
+                    $topicHubSelected,
+                    true
+                )
+            ) {
+                $topicHubLinks[] = [
+                    'path' => '/' . $topicHubDefinition['slug'],
+                    'label' => $topicHubDefinition['heading'],
+                ];
+            }
+        }
+    @endphp
+
+    @include('seo.topic-hub-links', [
+        'topicHubLinks' => $topicHubLinks
+    ])
+
 </main>
 
 <footer class="tool-container tool-footer">

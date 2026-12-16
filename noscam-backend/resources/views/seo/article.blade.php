@@ -441,5 +441,28 @@
             </div>
         </section>
         @endif
+
+        {{-- NOSCAM_TOPIC_HUB_REVERSE_V7 --}}
+        @php
+            $topicHubCatalog = json_decode(
+                file_get_contents(
+                    resource_path('seo/topic-hub-links-v7.json')
+                ),
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+            $topicHubEntry =
+                $topicHubCatalog['articles'][$article->slug] ?? null;
+
+            $topicHubLinks =
+                $topicHubEntry ? [$topicHubEntry] : [];
+        @endphp
+
+        @include('seo.topic-hub-links', [
+            'topicHubLinks' => $topicHubLinks
+        ])
+
     </article>
 @endsection

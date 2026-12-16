@@ -126,6 +126,17 @@ final class PublicAiDiscoveryController extends Controller
 
         $lines[] = '';
 
+        // NOSCAM_TOPIC_HUB_DISCOVERY_V7
+        $lines[] = '## Chủ đề kiến thức NoScam.vn';
+        $lines[] = '';
+
+        $lines[] = "- [Instagram]({$site}/instagram): Dịch vụ, phát triển và bảo mật tài khoản.";
+        $lines[] = "- [TikTok]({$site}/tiktok): Dịch vụ và phát triển tài khoản.";
+        $lines[] = "- [Facebook]({$site}/facebook): Dịch vụ và bảo mật tài khoản.";
+        $lines[] = "- [Chống lừa đảo]({$site}/chong-lua-dao): An toàn giao dịch và bảo mật trực tuyến.";
+
+        $lines[] = '';
+
         return response(
             implode("\n", $lines),
             200,
