@@ -114,3 +114,18 @@ Schedule::command('monitoring:sync-gsc-recent')
     ->everyThirtyMinutes()
     ->withoutOverlapping(5)
     ->runInBackground();
+
+Artisan::command('seo:automation', function (\App\Services\SeoAutomation\AutomationRuntime $runtime) {
+    try {
+        $event = $runtime->run();
+        $this->line($event);
+        return str_starts_with($event, 'error_') ? 1 : 0;
+    } catch (\Throwable) {
+        $this->error('SEO automation unavailable or busy.');
+        return 1;
+    }
+})->purpose('Refresh cached research and process at most one SEO draft stage');
+
+if (config('seo_automation.enabled') === true) {
+    Schedule::command('seo:automation')->everyFiveMinutes()->withoutOverlapping(10);
+}

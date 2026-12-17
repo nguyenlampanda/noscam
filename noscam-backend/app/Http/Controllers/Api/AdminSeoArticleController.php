@@ -20,7 +20,7 @@ class AdminSeoArticleController extends Controller
         );
     }
 
-    private function rules(?SeoArticle $article = null): array
+    public function rules(?SeoArticle $article = null): array
     {
         $unique = Rule::unique('seo_articles', 'slug');
 
