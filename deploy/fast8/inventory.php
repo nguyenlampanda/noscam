@@ -24,6 +24,12 @@ if (getenv('FAST8_VERIFY_NEW')==='yes') {
     if (!class_exists(App\Services\SeoAutomation\AutomationRuntime::class) || config('seo_automation.enabled')!==false) exit(14);
     $routes=collect(app('router')->getRoutes()->getRoutes())->filter(fn($r)=>str_starts_with($r->uri(),'api/admin/seo/automation'));
     if ($routes->count()!==4) exit(15);
+    foreach ($routes as $route) {
+        if (array_diff(['auth:sanctum','moderator','throttle:admin-api'], $route->gatherMiddleware())) exit(17);
+    }
+    if (config('seo_automation.generation_enabled')!==false ||
+        config('seo_automation.auto_publish_enabled')!==false ||
+        config('seo_automation.manual_publish')!==false) exit(18);
 }
 if (!in_array(DB::connection()->getDriverName(),['mysql','mariadb'],true)) exit(16);
 DB::statement('SET TRANSACTION READ ONLY');

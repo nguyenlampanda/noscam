@@ -100,12 +100,54 @@ def safe_path(rel):
     return dest
 
 
+def verify_graph():
+    before=ROOT/'ui/baseline.sha256'
+    after=ROOT/'ui/candidate.sha256'
+    check(sha(before)=='80dd9f427a33de26e8b2df75f968d29b55d503f7bf6cb853c0b00443c5e69e60','Unapproved production graph')
+    check(sha(after)=='a44493df4b8e514040361da93799540f147234aa0ce6d1509f5454c753759ceb','Unapproved FAST 8 graph')
+    base=manifest(before)
+    new=manifest(after)
+    additions={k:v for k,v in new.items() if base.get(k)!=v}
+    for name in additions:
+        check(name=='spa.html' or (name.startswith('assets/') and name not in base),name)
+    payload={str(p.relative_to(ROOT/'ui')) for p in (ROOT/'ui/assets').iterdir()}|{'spa.html'}
+    check(payload==set(additions),'Missing or unexpected UI payload')
+    verify(ROOT/'ui',additions)
+
+
+def acceptance():
+    verify(LIVE/'backend',{k[len('noscam-backend/'):]:v for k,v in manifest(ROOT/'release.sha256').items()
+                            if k.startswith('noscam-backend/')})
+    old=manifest(ROOT/'ui/baseline.sha256')
+    new=manifest(ROOT/'ui/candidate.sha256')
+    verify(LIVE/'frontend',{**old,**new})
+    curl=['curl','--noproxy','*','--max-time','15','--silent','--show-error',
+          '--resolve','noscam.vn:443:127.0.0.1']
+    host='https://noscam.vn'
+    for url,name in [('/','index.html'),('/social-services','social-services/index.html'),
+                     ('/admin/seo','spa.html'),('/wallet','spa.html'),('/my-orders','spa.html'),
+                     ('/service-worker.js','service-worker.js'),('/manifest.webmanifest','manifest.webmanifest')]:
+        body=run(*curl,'--fail',host+url)
+        check(hashlib.sha256(body).hexdigest()==new.get(name,old.get(name)), 'HTTP content mismatch '+url)
+    for name,digest in new.items():
+        if name.startswith(('assets/index-','assets/AdminSeoPage-')):
+            body=run(*curl,'--fail',host+'/'+name)
+            check(hashlib.sha256(body).hexdigest()==digest,name)
+            if name.startswith('assets/AdminSeoPage-'):
+                check(b'SEO Automation' in body and 'Xem bản nháp'.encode() in body,'Admin panel missing')
+    for url in ['/api/admin/seo/automation','/api/admin/seo/automation/drafts/'+'a'*64]:
+        code=run(*curl,'-H','Accept: application/json','-o','/dev/null','-w','%{http_code}',host+url)
+        check(code in (b'401',b'403'),'Guest access check failed '+url)
+    print('PASS deployed checksums, HTTP admin bundle, guest denial, PWA and existing routes',flush=True)
+
+
 def preflight():
     check(ROOT == Path('/opt/noscam-source/fast8-release'), ROOT)
     release = manifest(ROOT/'release.sha256')
     actual = {str(p.relative_to(ROOT)) for p in ROOT.rglob('*') if not p.is_dir() and p.name != 'release.sha256'}
     check(actual == set(release), 'Unexpected release files: '+str(actual ^ set(release)))
     verify(ROOT, release)
+    verify_graph()
     errors = []
     for base, filename in [(LIVE/'backend', HERE/'baseline.sha256'), (LIVE/'frontend',ROOT/'ui/baseline.sha256')]:
         try:
@@ -251,6 +293,7 @@ def activate(backup, before):
     reload_fpm()
     after,xml=live_inventory(True)
     check(before == after,'SEO rows or sitemap changed')
+    acceptance()
     (backup/'after.xml').write_bytes(xml)
 
 
