@@ -18,7 +18,7 @@
     <script type="application/ld+json">{!! $schemaJson !!}</script>
     <script src="/seo-analytics.js" defer></script>
 
-    <link rel="stylesheet" href="/seo-public.css">
+    <link rel="stylesheet" href="/seo-public.css?v=09a96df7aed268ca">
 </head>
 <body>
 @include('seo.navigation')

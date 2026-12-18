@@ -18,7 +18,7 @@
     <link rel="icon" href="/brand-logo-v1.png">
     <link rel="stylesheet" href="/free-tools-v7.css">
     <script type="application/ld+json">{!! $schemaJson !!}</script>
-    <link rel="stylesheet" href="/seo-public.css">
+    <link rel="stylesheet" href="/seo-public.css?v=09a96df7aed268ca">
 </head>
 <body>
 @include('seo.navigation')

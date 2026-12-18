@@ -7,7 +7,7 @@
     <meta name="robots" content="@yield('robots', 'index, follow')">
     @yield('metadata')
     <link rel="icon" href="/brand-icon-v1.png">
-    <link rel="stylesheet" href="/seo-public.css">
+    <link rel="stylesheet" href="/seo-public.css?v=09a96df7aed268ca">
 </head>
 <body>
     @include('seo.navigation')

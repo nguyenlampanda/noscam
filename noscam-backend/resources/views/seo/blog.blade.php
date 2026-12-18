@@ -118,25 +118,25 @@
         <ul>
             <li>
                 <a href="/instagram">
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg>
+                    <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/></svg>
                     Instagram: dịch vụ, phát triển và bảo mật
                 </a>
             </li>
             <li>
                 <a href="/tiktok">
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 16V3q2 6 7 6M14 16a5 5 0 1 1-5-5"/></svg>
+                    <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 16V3q2 6 7 6M14 16a5 5 0 1 1-5-5"/></svg>
                     TikTok: dịch vụ và phát triển tài khoản
                 </a>
             </li>
             <li>
                 <a href="/facebook">
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 22V13H18L19 9H14V7Q14 5 16 5H19V2H15Q10 2 10 7V9H6V13H10V22Z"/></svg>
+                    <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 22V13H18L19 9H14V7Q14 5 16 5H19V2H15Q10 2 10 7V9H6V13H10V22Z"/></svg>
                     Facebook: dịch vụ và bảo mật tài khoản
                 </a>
             </li>
             <li>
                 <a href="/chong-lua-dao">
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2L3 6Q3 18 12 22Q21 18 21 6ZM8 12l3 3 5-6"/></svg>
+                    <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2L3 6Q3 18 12 22Q21 18 21 6ZM8 12l3 3 5-6"/></svg>
                     Chống lừa đảo và an toàn trực tuyến
                 </a>
             </li>
