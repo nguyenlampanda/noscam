@@ -1,30 +1,147 @@
-*{box-sizing:border-box}
-body{margin:0;background:#f8fafc;color:#1e293b;font:16px/1.8 system-ui,-apple-system,BlinkMacSystemFont,sans-serif;overflow-wrap:anywhere}
-a{color:#2563eb;text-decoration:none}
-a:hover{text-decoration:underline}
-.container{width:min(1100px,calc(100% - 32px));margin:auto}
-.header{background:#fff;border-bottom:1px solid #e2e8f0}
-.navigation{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:16px 0;font-size:14px}
-.brand{font-size:24px;font-weight:900;margin-right:auto}
-.main{padding:28px 0 48px}
-.panel{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:clamp(18px,4vw,40px)}
-h1,h2{line-height:1.4;color:#0f172a}
-h1{font-size:clamp(28px,4vw,40px);margin:0 0 20px}
-h2{font-size:clamp(20px,3vw,26px);margin-top:32px}
-.intro{font-size:18px;color:#475569}
-.muted,.breadcrumb{font-size:13px;color:#64748b}
-.breadcrumb{margin-bottom:20px}
-.button{display:inline-block;background:#2563eb;color:white;border-radius:10px;padding:10px 20px;font-weight:700}
-.toc,.contact{background:#eff6ff;border:1px solid #dbeafe;border-radius:12px;padding:20px;margin-top:24px}
-.body-text{white-space:pre-wrap}
-details{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:10px 0}
-summary{cursor:pointer;font-weight:700}
-.article-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.article-grid h2{margin-top:0}
-.pagination{display:flex;justify-content:center;gap:20px;padding:24px}
-.footer{background:#fff;border-top:1px solid #e2e8f0;padding:24px 0;font-size:14px}
-@media(max-width:640px){.article-grid{grid-template-columns:1fr}.navigation{gap:12px}.brand{width:100%}.main{padding-top:18px}}
-
+:root {
+    --blue: #2463eb;
+    --ink: #101d38;
+    --line: #dce7f6;
+    --shadow: 0 8px 28px rgb(24 67 141 / 6%);
+}
+* { box-sizing: border-box }
+body {
+    margin: 0;
+    background: linear-gradient(#edf5ff, #f7faff 600px);
+    color: #374962;
+    font: 16px/1.7 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    overflow-wrap: anywhere;
+}
+a { color: #184fc1; text-decoration: none }
+a:hover { text-decoration: underline; text-underline-offset: 3px }
+:focus-visible { outline: 3px solid #174cbd; outline-offset: 3px }
+.container { width: min(1240px, 100% - 64px); margin-inline: auto }
+.header { background: white; border-bottom: 1px solid var(--line) }
+.navigation, .menu, .footer .container, .jump-links, .pagination {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    font-size: 14px;
+    font-weight: 650;
+}
+.navigation { min-height: 64px; justify-content: space-between }
+.brand { color: #020617; font-size: 20px; font-weight: 900; letter-spacing: -.03em }
+.brand span, .menu a:hover { color: var(--blue) }
+.menu a, .footer nav a { color: #41516a; padding-block: 9px }
+.button, button:not(.tool-secondary) {
+    display: inline-block;
+    background: var(--blue);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 16px;
+    font: inherit;
+    font-weight: 750;
+    cursor: pointer;
+    box-shadow: 0 4px 10px #2463eb20;
+}
+.button:hover, button:not(.tool-secondary):hover { background: #164abc }
+.footer { border-top: 1px solid var(--line); background: linear-gradient(white,#eff6ff); padding: 32px 0 }
+.footer .container { align-items: start; justify-content: space-between; flex-wrap: wrap }
+.footer nav { display: grid }
+.footer p { font-weight: 400; margin: 6px 0 }
+.main { max-width: 1120px; padding-block: 26px 52px }
+.main:has(.seo-article-v4, [data-calculate]) { max-width: 864px }
+h1, h2, h3, summary, .panel h2 a, .tool-card h2 a { color: var(--ink); line-height: 1.35 }
+h1 { font-size: clamp(26px, 3vw, 38px); letter-spacing: -.035em; margin: 0 0 12px }
+h2 { font-size: clamp(21px, 2vw, 26px); margin: 0 0 10px; letter-spacing: -.02em }
+p { margin: 0 0 14px }
+p:last-child { margin-bottom: 0 }
+.intro { font-size: 17px }
+.muted, .breadcrumb, .breadcrumbs, .tool-breadcrumb { color: #4b607d; font-size: 14px }
+.breadcrumb, .breadcrumbs, .tool-breadcrumb { margin-bottom: 16px }
+.panel, .tool-card, .hero, .tool-hero, .discovery a, .tool-promo {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: clamp(18px, 2vw, 28px);
+    box-shadow: var(--shadow);
+    min-width: 0;
+}
+.hero, .tool-hero {
+    background: radial-gradient(ellipse at 91% 0, #c9dfff, transparent 55%), linear-gradient(120deg,#fff,#eff6ff);
+    padding: clamp(20px, 3vw, 40px);
+    margin: 0 0 20px;
+}
+.hero p, .tool-hero p { max-width: 72ch }
+.eyebrow, .tool-eyebrow { color: #194ebc; font-size: 12px; letter-spacing: .12em; font-weight: 800; margin-bottom: 10px }
+.tool-promo, .notice, .seo-authority, .contact, .toc {
+    padding: 18px;
+    background: #eff6ff;
+    border: 1px solid #d7e6fc;
+    border-radius: 14px;
+}
+.tool-promo { background: white; font-size: 15px }
+.tool-promo a, .tool-link { font-weight: 750; text-decoration: underline }
+.discovery, .other-topics { margin-block: 32px }
+.discovery ul, .article-grid, .groups, .tool-grid {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,305px),1fr));
+}
+.discovery ul { padding: 0; list-style: none; grid-template-columns: repeat(4,1fr) }
+.discovery a { display: block; height: 100%; padding: 18px; font-weight: 700; line-height: 1.5 }
+.discovery svg {
+    display: block;
+    width: 40px;
+    height: 40px;
+    margin-bottom: 12px;
+    padding: 9px;
+    background: #ebf3ff;
+    border-radius: 12px;
+    fill: none;
+    stroke: var(--blue);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.article-grid article, .tool-grid article { display: flex; flex-direction: column; font-size: 15px }
+.article-grid h2, .tool-grid h2, .groups h2 { font-size: 20px }
+.article-grid article > a, .tool-link { margin-top: auto; padding-top: 10px; font-weight: 750 }
+.article-grid article > a::after, .tool-link::after { content: " →" }
+.discovery a:hover, .article-grid article:hover, .tool-grid article:hover { border-color: #88afff }
+.pagination, .jump-links { flex-wrap: wrap; gap: 10px }
+.pagination { justify-content: center; margin-top: 24px }
+.pagination a, .jump-links a { background: white; border: 1px solid #cadcf6; padding: 10px 14px; border-radius: 12px }
+.groups { margin-bottom: 24px }
+.groups ul, .seo-article-v4 section ul { list-style: none; padding: 0 }
+.groups li, .seo-article-v4 section li { padding-block: 10px; border-top: 1px solid var(--line) }
+.content section { max-width: 74ch }
+.tool-field > * { min-width: 0 }
+.tool-check:has(:checked), .tool-result { background: #edf5ff; border-color: #94bafa }
+.tool-result { border-left: 4px solid var(--blue); color: #173e86 }
+.tool-card > h2 { margin-bottom: 18px }
+details { background: white; border: 1px solid var(--line); padding: 14px; border-radius: 12px }
+summary { cursor: pointer; font-weight: 700 }
+details[open] summary { color: #194fc1; margin-bottom: 12px }
+.seo-article-v4 { --pad: clamp(16px,4vw,42px); padding: var(--pad) }
+.seo-article-v4 .hero { margin: calc(-1 * var(--pad)); margin-bottom: 22px; border-radius: 20px 20px 0 0; padding: var(--pad) }
+.seo-article-v4 .toc details { background: transparent; padding: 0; border: 0 }
+.seo-article-v4 .seo-authority { background: #f8faff; font-size: 15px }
+.seo-article-v4 .seo-authority h2, .seo-article-v4 section[id^="section-"] h2 { margin-top: 14px }
+.seo-article-v4 .seo-authority h2 { margin-top: 0; font-size: 19px }
+.seo-cta-group .button:not(:first-child) { background: white; color: #174cb0; border: 1px solid #b5cdf5 }
+@media (max-width: 960px) {
+    .navigation { flex-wrap: wrap; gap: 6px; padding-top: 10px }
+    .menu { order: 3; width: 100%; flex-wrap: wrap; gap: 0 18px; padding-bottom: 6px }
+    .discovery ul { grid-template-columns: repeat(2,1fr) }
+}
+@media (max-width: 640px) {
+    .container { width: calc(100% - 28px) }
+    .main { padding-top: 16px }
+    .menu { display: grid; grid-template-columns: 1.5fr 1fr 1fr; font-size: 13px; gap: 0 6px }
+    .menu a { padding-block: 7px }
+    .discovery ul { gap: 10px }
+    .discovery a { padding: 13px; font-size: 14px }
+    .pagination { gap: 6px }
+    .pagination a { padding-inline: 10px }
+    .tool-actions button { flex-basis: 100% }
+}
 
 /* NOSCAM_SEO_PRICING_V2 */
 .seo-pricing{margin:28px 0}

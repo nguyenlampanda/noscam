@@ -18,19 +18,12 @@
     <link rel="icon" href="/brand-logo-v1.png">
     <link rel="stylesheet" href="/free-tools-v7.css">
     <script type="application/ld+json">{!! $schemaJson !!}</script>
+    <link rel="stylesheet" href="/seo-public.css">
 </head>
 <body>
-<header class="tool-header">
-    <nav class="tool-container" aria-label="Điều hướng chính">
-        <a class="tool-brand" href="/">NoScam.vn</a>
-        <a href="/cong-cu">Công cụ</a>
-        <a href="/blog">Blog</a>
-        <a href="/search">Tra cứu</a>
-        <a href="/social-services">Dịch vụ</a>
-    </nav>
-</header>
+@include('seo.navigation')
 
-<main class="tool-container tool-main">
+<main class="container main tool-main">
     <nav class="tool-breadcrumb" aria-label="Đường dẫn">
         <a href="/">Trang chủ</a>
         /
@@ -216,12 +209,7 @@
 
 </main>
 
-<footer class="tool-container tool-footer">
-    <a href="/about">Giới thiệu NoScam.vn</a>
-    <a href="/guide">Hướng dẫn</a>
-    <a href="/report">Báo cáo</a>
-    <p>© NoScam.vn</p>
-</footer>
+@include('seo.footer')
 
 @if($tool)
 <script type="module" src="/free-tools-ui-v7.js"></script>

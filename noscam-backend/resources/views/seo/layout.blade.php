@@ -10,32 +10,13 @@
     <link rel="stylesheet" href="/seo-public.css">
 </head>
 <body>
-    <header class="header">
-        <nav class="container navigation" aria-label="Điều hướng chính">
-            <a class="brand" href="/">NoScam.vn</a>
-            <a href="/social-services">Dịch vụ mạng xã hội</a>
-            <a href="/social-services?platform=digital">Dịch vụ khác</a>
-            <a href="/blog">Blog</a>
-            <a href="/guide">Hướng dẫn</a>
-            <a href="/login">Đăng nhập</a>
-        </nav>
-    </header>
+    @include('seo.navigation')
 
     <main class="container main">
         @yield('content')
     </main>
 
-    <footer class="footer">
-        <div class="container">
-            <strong>NoScam.vn</strong>
-            <p>
-                <a href="/">Trang chủ</a> ·
-                <a href="/about">Giới thiệu</a> ·
-                <a href="/blog">Blog</a>
-            </p>
-            <p>Zalo: {{ config('seo.contact_phone') }}</p>
-        </div>
-    </footer>
+    @include('seo.footer')
     @if (!str_contains(strtolower(trim($__env->yieldContent('robots', 'index, follow'))), 'noindex'))
         <script src="/seo-analytics.js" defer></script>
     @endif

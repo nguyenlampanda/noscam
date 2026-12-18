@@ -37,16 +37,48 @@
     </nav>
 
     <article class="panel seo-article-v4" data-seo-slug="{{ $article->slug }}">
-        <h1>{{ $article->heading }}</h1>
+        <header class="hero">
+            <h1>{{ $article->heading }}</h1>
+
+            <p class="intro">{{ $article->description }}</p>
+
+            <p class="muted">
+                NoScam.vn ·
+                Cập nhật {{ $article->updated_at->format('d/m/Y') }}
+            </p>
+
+        </header>
+
+        <nav class="toc" aria-label="Mục lục">
+            <details>
+                <summary>Nội dung bài viết</summary>
+                <ol>
+                    @if($socialPrices->isNotEmpty())
+                        <li><a href="#bang-gia">Bảng giá dịch vụ</a></li>
+                    @endif
+                    @if($customPrices->isNotEmpty())
+                        <li><a href="#bang-gia-custom">Bảng giá dịch vụ</a></li>
+                    @endif
+                    @foreach($article->sections as $index => $section)
+                        <li>
+                            <a href="#section-{{ $index + 1 }}">
+                                {{ $section[0] }}
+                            </a>
+                        </li>
+                    @endforeach
+                    @if(count($article->faq))
+                        <li><a href="#cau-hoi-thuong-gap">Câu hỏi thường gặp</a></li>
+                    @endif
+                    @if($knowledge['isKnowledge'] ?? false)
+                        <li><a href="#nguon-tham-khao">Nguồn tham khảo</a></li>
+                    @else
+                        <li><a href="#lien-he">Liên hệ tư vấn</a></li>
+                    @endif
+                </ol>
+            </details>
+        </nav>
 
         @include('seo.authority')
-
-        <p class="intro">{{ $article->description }}</p>
-
-        <p class="muted">
-            NoScam.vn ·
-            Cập nhật {{ $article->updated_at->format('d/m/Y') }}
-        </p>
 
         {{-- NOSCAM_KNOWLEDGE_V7 --}}
         @if(($knowledge['isKnowledge'] ?? false) && !empty($knowledge['tools']))
@@ -273,33 +305,6 @@
                 </a>
             </section>
         @endif
-
-        <nav class="toc" aria-label="Mục lục">
-            <strong>Nội dung bài viết</strong>
-            <ol>
-                @if($socialPrices->isNotEmpty())
-                    <li><a href="#bang-gia">Bảng giá dịch vụ</a></li>
-                @endif
-                @if($customPrices->isNotEmpty())
-                    <li><a href="#bang-gia-custom">Bảng giá dịch vụ</a></li>
-                @endif
-                @foreach($article->sections as $index => $section)
-                    <li>
-                        <a href="#section-{{ $index + 1 }}">
-                            {{ $section[0] }}
-                        </a>
-                    </li>
-                @endforeach
-                @if(count($article->faq))
-                    <li><a href="#cau-hoi-thuong-gap">Câu hỏi thường gặp</a></li>
-                @endif
-                @if($knowledge['isKnowledge'] ?? false)
-                    <li><a href="#nguon-tham-khao">Nguồn tham khảo</a></li>
-                @else
-                    <li><a href="#lien-he">Liên hệ tư vấn</a></li>
-                @endif
-            </ol>
-        </nav>
 
         {{-- NOSCAM_SEO_TOPIC_ARCHITECTURE_V6 --}}
         @php
