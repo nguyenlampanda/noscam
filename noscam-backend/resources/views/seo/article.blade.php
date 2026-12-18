@@ -49,6 +49,7 @@
 
         </header>
 
+        <div class="article-reading-layout">
         <nav class="toc" aria-label="Mục lục">
             <details>
                 <summary>Nội dung bài viết</summary>
@@ -78,6 +79,7 @@
             </details>
         </nav>
 
+        <div class="article-reading-body">
         @include('seo.authority')
 
         {{-- NOSCAM_KNOWLEDGE_V7 --}}
@@ -469,5 +471,7 @@
             'topicHubLinks' => $topicHubLinks
         ])
 
+        </div>
+        </div>
     </article>
 @endsection

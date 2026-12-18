@@ -18,7 +18,7 @@
     <link rel="icon" href="/brand-logo-v1.png">
     <link rel="stylesheet" href="/free-tools-v7.css">
     <script type="application/ld+json">{!! $schemaJson !!}</script>
-    <link rel="stylesheet" href="/seo-public.css?v=09a96df7aed268ca">
+    <link rel="stylesheet" href="/seo-public.css?v=e50e2e70fa441828">
 </head>
 <body>
 @include('seo.navigation')
@@ -150,7 +150,38 @@
             @foreach($tools as $entry)
                 @continue($tool && $tool['slug'] === $entry['slug'])
 
-                <article class="tool-card">
+                <article class="tool-card tool-directory-card"
+                         data-tool-slug="{{ $entry['slug'] }}">
+                    <div class="tool-card-icon" aria-hidden="true">
+                        <svg width="24" height="24" viewBox="0 0 24 24"
+                             fill="none" stroke="currentColor"
+                             stroke-width="1.8" stroke-linecap="round"
+                             stroke-linejoin="round">
+                            @switch($entry['slug'])
+                                @case('kiem-tra-rui-ro-giao-dich')
+                                    <path d="M12 3 3 7v5c0 5 4 8 9 10 5-2 9-5 9-10V7Z"/>
+                                    <path d="M12 8v5m0 3h.01"/>
+                                    @break
+                                @case('checklist-mua-hang-online')
+                                    <rect x="5" y="6" width="14" height="15" rx="2"/>
+                                    <path d="M9 6V5a3 3 0 0 1 6 0v1M9 13l2 2 4-4"/>
+                                    @break
+                                @case('kiem-tra-bao-mat-tai-khoan')
+                                    <rect x="4" y="10" width="16" height="11" rx="3"/>
+                                    <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>
+                                    @break
+                                @case('tinh-ty-le-tuong-tac')
+                                    <path d="M4 20V12m5 8V8m6 12V4m5 16V10"/>
+                                    @break
+                                @case('tinh-tang-truong-follower')
+                                    <path d="m3 18 6-6 4 4 8-10m-6 0h6v6"/>
+                                    @break
+                                @default
+                                    <rect x="5" y="3" width="14" height="18" rx="2"/>
+                                    <path d="m8 10 2 2 5-5m-7 9h8"/>
+                            @endswitch
+                        </svg>
+                    </div>
                     <h3>
                         <a href="/{{ $entry['slug'] }}">{{ $entry['title'] }}</a>
                     </h3>

@@ -329,3 +329,502 @@ nav.breadcrumb a[href] {
     text-decoration: underline;
     text-underline-offset: 0.15em;
 }
+
+
+/* NOSCAM SEO UI V2 */
+
+:root {
+    --blue: #2563eb;
+    --ink: #0f172a;
+    --line: #e2e8f0;
+    --shadow: 0 4px 18px rgba(30,64,175,.045);
+}
+
+body {
+    background: #f5f8fc;
+    color: #475569;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+.header {
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(15,23,42,.035);
+}
+
+.navigation {
+    min-height: 68px;
+}
+
+.brand {
+    font-size: 23px;
+    letter-spacing: -.055em;
+}
+
+.menu {
+    gap: 8px;
+}
+
+.menu a {
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.menu a:hover {
+    background: #eff6ff;
+    text-decoration: none;
+}
+
+.button,
+button:not(.tool-secondary) {
+    border-radius: 10px;
+    box-shadow: none;
+}
+
+.main {
+    max-width: 1160px;
+    padding-block: 24px 48px;
+}
+
+h1 {
+    font-size: clamp(27px,3vw,38px);
+    line-height: 1.25;
+    font-weight: 800;
+}
+
+h2 {
+    font-size: clamp(20px,2vw,24px);
+    font-weight: 750;
+}
+
+.hero,
+.tool-hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background:
+        radial-gradient(circle at 94% 12%,
+        #bfdbfe 0,transparent 40%),
+        linear-gradient(120deg,#fff 20%,#eff6ff 100%);
+    border-radius: 20px;
+    padding: clamp(22px,3vw,36px);
+    margin-bottom: 24px;
+}
+
+.hero::after,
+.tool-hero::after {
+    content: "";
+    position: absolute;
+    width: 250px;
+    height: 250px;
+    border: 35px solid rgba(59,130,246,.065);
+    border-radius: 50%;
+    right: -70px;
+    top: -100px;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.eyebrow,
+.tool-eyebrow {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1e40af;
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 10px;
+    letter-spacing: .09em;
+    margin-bottom: 14px;
+}
+
+.hero p,
+.tool-hero p {
+    max-width: 70ch;
+    font-size: 15px;
+}
+
+.panel,
+.tool-card {
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+.tool-grid,
+.article-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 16px;
+}
+
+.tool-grid .tool-directory-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding: 22px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    border-radius: 16px;
+    --accent: #2563eb;
+    --tint: #eff6ff;
+}
+
+.tool-directory-card[data-tool-slug="kiem-tra-rui-ro-giao-dich"] {
+    --accent: #b45309;
+    --tint: #fff7ed;
+}
+
+.tool-directory-card[data-tool-slug="checklist-mua-hang-online"] {
+    --accent: #047857;
+    --tint: #ecfdf5;
+}
+
+.tool-directory-card[data-tool-slug="kiem-tra-bao-mat-tai-khoan"] {
+    --accent: #2563eb;
+    --tint: #eff6ff;
+}
+
+.tool-directory-card[data-tool-slug="tinh-ty-le-tuong-tac"] {
+    --accent: #7c3aed;
+    --tint: #f5f3ff;
+}
+
+.tool-directory-card[data-tool-slug="tinh-tang-truong-follower"] {
+    --accent: #0e7490;
+    --tint: #ecfeff;
+}
+
+.tool-directory-card[data-tool-slug="checklist-xu-ly-lua-dao"] {
+    --accent: #be123c;
+    --tint: #fff1f2;
+}
+
+.tool-card-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    background: var(--tint);
+    color: var(--accent);
+    border-radius: 13px;
+    margin-bottom: 16px;
+}
+
+.tool-card-icon svg {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.tool-grid .tool-directory-card h3 {
+    margin: 0 0 10px;
+    font-size: 17px;
+    line-height: 1.45;
+}
+
+.tool-grid .tool-directory-card h3 a {
+    color: #0f172a;
+}
+
+.tool-grid .tool-directory-card p {
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 18px;
+}
+
+.tool-grid .tool-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: auto;
+    padding: 10px 12px;
+    border-radius: 9px;
+    background: var(--tint);
+    color: var(--accent);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 750;
+}
+
+.tool-grid .tool-link:hover {
+    outline: 1px solid currentColor;
+}
+
+.tool-directory-card:hover,
+.blog-card:hover {
+    box-shadow: 0 8px 24px rgba(30,64,175,.08);
+    border-color: #bfdbfe;
+}
+
+.tool-promo {
+    padding: 18px 20px;
+    border-left: 4px solid #2563eb;
+    background: #fff;
+}
+
+.discovery {
+    margin-block: 26px;
+}
+
+.discovery ul {
+    gap: 14px;
+}
+
+.discovery a {
+    padding: 18px;
+    border-radius: 14px;
+    font-size: 14px;
+    color: #1e293b;
+}
+
+.discovery svg {
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+}
+
+.discovery a[href="/instagram"] svg {
+    background: #fdf2f8;
+    stroke: #be185d;
+}
+
+.discovery a[href="/tiktok"] svg {
+    background: #f1f5f9;
+    stroke: #0f172a;
+}
+
+.discovery a[href="/facebook"] svg {
+    background: #eff6ff;
+    stroke: #2563eb;
+}
+
+.discovery a[href="/chong-lua-dao"] svg {
+    background: #ecfdf5;
+    stroke: #047857;
+}
+
+.article-list-heading {
+    margin: 28px 0 14px;
+}
+
+.article-grid .blog-card {
+    padding: 16px;
+    overflow: hidden;
+}
+
+.blog-card-art {
+    display: grid;
+    place-items: center;
+    height: 92px;
+    border-radius: 11px;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg,#eff6ff,#dbeafe);
+    color: #2563eb;
+}
+
+.blog-card:nth-child(3n+2) .blog-card-art {
+    background: linear-gradient(135deg,#f5f3ff,#ede9fe);
+    color: #7c3aed;
+}
+
+.blog-card:nth-child(3n+3) .blog-card-art {
+    background: linear-gradient(135deg,#ecfeff,#cffafe);
+    color: #0e7490;
+}
+
+.article-grid .blog-card h2 {
+    font-size: 17px;
+    line-height: 1.5;
+}
+
+.article-grid .blog-card p {
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+.article-grid .blog-card > a {
+    background: #eff6ff;
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.main:has(.seo-article-v4) {
+    max-width: 1160px;
+}
+
+.seo-article-v4 {
+    --pad: clamp(18px,3vw,30px);
+}
+
+.article-reading-layout {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.article-reading-body {
+    min-width: 0;
+}
+
+.seo-article-v4 .toc {
+    margin: 0;
+    background: #f8fafc;
+}
+
+.seo-article-v4 .toc a {
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.seo-article-v4 .toc a:hover {
+    text-decoration: underline;
+}
+
+.seo-article-v4 .body-text {
+    color: #334155;
+    font-size: 16px;
+    line-height: 1.85;
+}
+
+.seo-article-v4 .seo-authority,
+.seo-article-v4 .contact {
+    border-radius: 14px;
+    padding: 20px;
+}
+
+.seo-price-table th {
+    background: #eff6ff;
+    color: #1e3a8a;
+}
+
+.seo-price-table td,
+.seo-price-table th {
+    padding: 14px 12px;
+}
+
+.seo-faq-v4 details {
+    background: #f8fafc;
+}
+
+.groups .panel {
+    padding: 22px;
+}
+
+.groups li a {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.tool-main form input:not([type="checkbox"]),
+.tool-main form select {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 16px;
+}
+
+.footer {
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+}
+
+@media (min-width: 1000px) {
+    .article-reading-layout {
+        grid-template-columns: 245px minmax(0,1fr);
+    }
+
+    .seo-article-v4 .toc {
+        position: sticky;
+        top: 20px;
+        max-height: calc(100vh - 40px);
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 960px) {
+    .tool-grid,
+    .article-grid {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+
+    .menu {
+        gap: 4px;
+    }
+}
+
+@media (max-width: 640px) {
+    .container {
+        width: calc(100% - 24px);
+    }
+
+    .main {
+        padding-block: 16px 32px;
+    }
+
+    .navigation {
+        min-height: 58px;
+    }
+
+    .menu {
+        grid-template-columns: 1.5fr 1fr 1fr;
+        gap: 3px;
+    }
+
+    .menu a {
+        padding: 8px 4px;
+        font-size: 12px;
+    }
+
+    .brand {
+        font-size: 21px;
+    }
+
+    .hero,
+    .tool-hero {
+        padding: 20px;
+        border-radius: 15px;
+    }
+
+    .tool-grid,
+    .article-grid {
+        grid-template-columns: minmax(0,1fr);
+        gap: 12px;
+    }
+
+    .tool-grid .tool-directory-card {
+        padding: 17px;
+    }
+
+    .tool-card-icon {
+        width: 42px;
+        height: 42px;
+        margin-bottom: 12px;
+    }
+
+    .blog-card-art {
+        height: 74px;
+    }
+
+    .discovery ul {
+        gap: 10px;
+    }
+
+    .discovery a {
+        padding: 13px;
+        font-size: 13px;
+    }
+
+    .article-reading-layout {
+        gap: 18px;
+    }
+
+    .seo-article-v4 .toc {
+        padding: 14px;
+    }
+}

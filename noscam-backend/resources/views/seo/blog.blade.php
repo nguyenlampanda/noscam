@@ -80,7 +80,8 @@
 @endsection
 
 @section('content')
-    <div class="hero">
+    <div class="hero blog-hero">
+        <div class="eyebrow">TRUNG TÂM KIẾN THỨC</div>
         <h1>Blog NoScam.vn</h1>
 
         <p class="intro">
@@ -143,9 +144,18 @@
         </ul>
     </section>
 
+    <h2 class="article-list-heading">Bài viết và hướng dẫn</h2>
     <div class="article-grid">
         @forelse($articles as $article)
-            <article class="panel">
+            <article class="panel blog-card">
+                <div class="blog-card-art" aria-hidden="true">
+                    <svg width="36" height="36" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor"
+                         stroke-width="1.5" stroke-linecap="round">
+                        <rect x="4" y="3" width="16" height="18" rx="3"/>
+                        <path d="M8 8h8M8 12h8M8 16h5"/>
+                    </svg>
+                </div>
                 <h2>
                     <a href="/{{ $article->slug }}">
                         {{ $article->heading }}
