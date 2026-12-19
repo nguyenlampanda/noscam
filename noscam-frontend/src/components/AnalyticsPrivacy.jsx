@@ -29,6 +29,9 @@ export default function AnalyticsPrivacy() {
       }
 
       setDisabled(next)
+      window.dispatchEvent(
+        new Event('noscam-analytics-privacy-changed')
+      )
       setError(false)
     } catch {
       setError(true)
@@ -56,6 +59,16 @@ export default function AnalyticsPrivacy() {
           khoảng 30 ngày kể từ thời điểm ghi nhận.
           Bạn có thể tắt cả hai loại thống kê trên
           trình duyệt này.
+        </p>
+
+        <p>
+          Khi bật thống kê, NoScam còn ghi nhận trạng thái
+          hoạt động gần đây, nhóm trang và loại thiết bị.
+          Nếu đã đăng nhập, trạng thái này được liên kết
+          với tài khoản để quản trị viên hỗ trợ vận hành.
+          Dữ liệu trạng thái được dọn định kỳ sau khi
+          không còn hoạt động, thông thường trong 10–15 phút.
+          Bạn có thể tắt tính năng này cùng thống kê truy cập.
         </p>
 
         <p>

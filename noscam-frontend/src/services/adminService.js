@@ -48,6 +48,23 @@ async function adminRequest(
 }
 
 export const adminService = {
+
+  liveUsers(signal) {
+    if (!getAdminToken()) {
+      const error = new Error('Phiên đăng nhập đã hết hạn.')
+      error.status = 401
+      return Promise.reject(error)
+    }
+
+    return apiClient.get(
+      '/admin/live-users',
+      {
+        ...authOptions(),
+        signal,
+      },
+    )
+  },
+
   systemMonitoring() {
     return adminRequest(() =>
       apiClient.get(

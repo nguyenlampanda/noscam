@@ -1524,3 +1524,19 @@ Route::get('/admin/control-center/search-console/recent', [
     \App\Http\Controllers\Api\AdminSearchConsoleController::class,
     'recent',
 ])->middleware(['auth:sanctum']);
+
+
+// NOSCAM_LIVE_USERS_V1
+Route::post('/monitoring/live-presence', [
+    \App\Http\Controllers\Api\WebsiteLivePresenceController::class,
+    'store',
+])->middleware('throttle:30,1');
+
+Route::get('/admin/live-users', [
+    \App\Http\Controllers\Api\AdminLiveUsersController::class,
+    'index',
+])->middleware([
+    'auth:sanctum',
+    'moderator',
+    'throttle:admin-api',
+]);

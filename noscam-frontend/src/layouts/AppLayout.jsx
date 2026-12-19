@@ -1,5 +1,6 @@
 import PwaStatus from '../pwa/PwaStatus'
 import WebsiteVisitTracker from '../components/WebsiteVisitTracker'
+import LivePresenceTracker from '../components/LivePresenceTracker'
 import { Outlet } from 'react-router-dom'
 
 import Header from '../components/layout/Header'
@@ -14,6 +15,7 @@ function AppLayout() {
 
       <main className="flex-1">
         <WebsiteVisitTracker />
+        <LivePresenceTracker />
         <Outlet />
       </main>
 

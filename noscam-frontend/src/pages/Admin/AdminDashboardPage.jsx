@@ -1,4 +1,5 @@
 import GoogleTrafficOverview from './GoogleTrafficOverview'
+import LiveUsersPanel from './LiveUsersPanel'
 import CustomerTrafficOverview from './CustomerTrafficOverview'
 import CustomServiceFinancePanel from '../../components/admin/social/CustomServiceFinancePanel'
 // NOSCAM_OVERVIEW_SAFE_V2
@@ -330,6 +331,9 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* NOSCAM_WALLET_PANEL_V1 */}
+        {/* NOSCAM_LIVE_USERS_PANEL_V1 */}
+        <LiveUsersPanel />
+
         {/* NOSCAM_TRAFFIC_DASHBOARD_V2 */}
         <div className="space-y-3">
           <GoogleTrafficOverview compact />

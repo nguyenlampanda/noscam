@@ -129,3 +129,9 @@ Artisan::command('seo:automation', function (\App\Services\SeoAutomation\Automat
 if (config('seo_automation.enabled') === true) {
     Schedule::command('seo:automation')->everyFiveMinutes()->withoutOverlapping(10);
 }
+
+
+// NOSCAM_LIVE_USERS_RETENTION_V1
+Schedule::command('monitoring:prune-live-presence')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(10);
