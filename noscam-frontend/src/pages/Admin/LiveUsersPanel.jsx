@@ -1,3 +1,4 @@
+import AdminChatLink from '../../components/chat/AdminChatLink'
 import { useEffect, useState } from 'react'
 import adminService from '../../services/adminService'
 
@@ -323,6 +324,11 @@ export default function LiveUsersPanel() {
 
                     <div className="mt-0.5 text-[11px] font-medium text-blue-700">
                       {PAGE_LABELS[user.page] ?? 'Trang khác'}
+                    {user.type === 'customer' && (
+                      <div>
+                        <AdminChatLink customerId={user.user_id} />
+                      </div>
+                    )}
                     </div>
                   </div>
 

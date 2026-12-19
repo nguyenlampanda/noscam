@@ -1,3 +1,4 @@
+import AdminChatLink from '../../components/chat/AdminChatLink'
 import DigitalOrderAttachments from '../../components/digital/DigitalOrderAttachments'
 import NoScamSelect from '../../components/ui/NoScamSelect'
 import { useNoScamUI } from '../../components/ui/NoScamUI'
@@ -560,7 +561,14 @@ export default function AdminDigitalOrdersPage() {
                       <td className="px-4 py-4 font-bold">{digitalOrderCode(item.id)}</td>
                       <td className="px-4 py-4">{item.user?.username ||
                           item.guest_name ||
-                          (item.user_id ? `#${item.user_id}` : 'Khách vãng lai')}</td>
+                          (item.user_id ? `#${item.user_id}` : 'Khách vãng lai')}
+                        <div>
+                          <AdminChatLink
+                            customerId={item.user_id ?? item.user?.id}
+                            digitalOrderCode={digitalOrderCode(item.id)}
+                          />
+                        </div>
+                      </td>
                        <td className="px-4 py-4 whitespace-nowrap">
                          <ZaloLink phone={item.request_data?.zalo_phone || item.request_data?.zalo} />
                        </td>

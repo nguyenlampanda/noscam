@@ -1,3 +1,4 @@
+import ChatMessageBody from '../chat/ChatMessageBody'
 import ChatOrderCard from '../chat/ChatOrderCard'
 import { ChatDayDivider, ChatTimestamp } from '../chat/ChatTimestamp'
 import { startsNewChatDay, vietnamDateTime } from '../../utils/vietnamDateTime'
@@ -226,7 +227,7 @@ export default function AdminFloatingChat() {
                               admin
                             />
                           )}
-                          {message.body && <div>{message.body}</div>}
+                          {message.body && <ChatMessageBody body={message.body} />}
                           <ChatTimestamp value={message.created_at} mine={!isCustomer} />
                       </div>
                     </div>
@@ -267,7 +268,7 @@ export default function AdminFloatingChat() {
               onClick={() => setOpen(false)}
               className="text-xs font-semibold text-blue-600 hover:underline"
             >
-              Mở trang quản lý Chat đầy đủ
+              Nhắn tin mới / Quản lý Chat
             </Link>
           </div>
         </section>

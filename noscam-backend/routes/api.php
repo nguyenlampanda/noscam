@@ -1138,6 +1138,21 @@ Route::prefix('admin')
     );
 });
 
+
+// NOSCAM_CHAT_V2_ADMIN_INITIATION
+\Illuminate\Support\Facades\Route::middleware([
+    'auth:sanctum', 'moderator', 'throttle:admin-api',
+])->prefix('admin/chat')->group(function () {
+    \Illuminate\Support\Facades\Route::get(
+        '/customers',
+        [\App\Http\Controllers\Api\ChatController::class, 'adminCustomers']
+    );
+    \Illuminate\Support\Facades\Route::post(
+        '/start',
+        [\App\Http\Controllers\Api\ChatController::class, 'adminStart']
+    );
+});
+
 \Illuminate\Support\Facades\Route::prefix('admin/chat')
     ->middleware([
         'auth:sanctum',

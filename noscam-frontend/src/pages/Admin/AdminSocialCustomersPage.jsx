@@ -1,3 +1,4 @@
+import AdminChatLink from '../../components/chat/AdminChatLink'
 import { vietnamDateTime } from '../../utils/vietnamDateTime'
 import {
   useCallback,
@@ -501,6 +502,9 @@ export default function AdminSocialCustomersPage() {
                       <td className="px-5 py-4">
                         <div className="font-black text-slate-900">
                           @{item.username || '—'}
+                          <span className="block">
+                            <AdminChatLink customerId={item.id} />
+                          </span>
                         </div>
 
                         <div className="mt-1 text-xs text-slate-400">

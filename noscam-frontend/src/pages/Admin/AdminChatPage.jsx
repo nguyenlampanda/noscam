@@ -1,3 +1,6 @@
+import AdminChatCustomerPicker from '../../components/chat/AdminChatCustomerPicker'
+import { useLocation, useNavigate } from 'react-router-dom'
+import ChatMessageBody from '../../components/chat/ChatMessageBody'
 import ChatOrderCard from '../../components/chat/ChatOrderCard'
 import { ChatDayDivider, ChatTimestamp } from '../../components/chat/ChatTimestamp'
 import { startsNewChatDay, vietnamDateTime } from '../../utils/vietnamDateTime'
@@ -29,6 +32,46 @@ export default function AdminChatPage() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const bottomRef = useRef(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [attachedOrder, setAttachedOrder] = useState(null)
+  const [starting, setStarting] = useState(false)
+  const startRef = useRef(false)
+  const messageRequestRef = useRef(0)
+
+  const startConversation = useCallback(async (
+    customerId, socialOrderId = null, draft = ''
+  ) => {
+    if (startRef.current) return
+    startRef.current = true
+    setStarting(true)
+    setError('')
+
+    try {
+      const response = await chatService.admin.start(
+        customerId, socialOrderId
+      )
+      const data = response?.data ?? response
+
+      if (!data?.conversation?.id) {
+        throw new Error('Invalid conversation')
+      }
+
+      messageRequestRef.current += 1
+      setMessages([])
+      setSelected(data.conversation)
+      setAttachedOrder(data.order_attachment ?? null)
+      setBody(draft)
+      setImage(null)
+    } catch {
+      setError('Không thể mở cuộc trò chuyện với khách hàng.')
+    } finally {
+      startRef.current = false
+      setStarting(false)
+    }
+  }, [])
+
+
 
   const loadConversations = useCallback(async () => {
     try {
@@ -45,9 +88,11 @@ export default function AdminChatPage() {
   const loadMessages = useCallback(async (conversationId) => {
     if (!conversationId) return
 
+    const requestId = ++messageRequestRef.current
     setLoadingMessages(true)
     try {
       const response = await chatService.admin.messages(conversationId)
+      if (requestId !== messageRequestRef.current) return
       setMessages(extractItems(response, 'messages'))
       setError('')
 
@@ -61,7 +106,9 @@ export default function AdminChatPage() {
     } catch (err) {
       setError('Không tải được tin nhắn.')
     } finally {
-      setLoadingMessages(false)
+      if (requestId === messageRequestRef.current) {
+        setLoadingMessages(false)
+      }
     }
   }, [loadConversations])
 
@@ -84,6 +131,28 @@ export default function AdminChatPage() {
 
     return () => { active = false }
   }, [])
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const customerId = Number(params.get('customer'))
+    const orderId = Number(params.get('social_order'))
+    const digitalCode = params.get('digital_order') || ''
+
+    if (!Number.isSafeInteger(customerId) || customerId <= 0) return
+    if (sending || starting || startRef.current) return
+
+    const draft = /^[A-Za-z0-9-]{1,50}$/.test(digitalCode)
+      ? `Về đơn hàng ${digitalCode}: `
+      : ''
+
+    startConversation(
+      customerId,
+      Number.isSafeInteger(orderId) && orderId > 0 ? orderId : null,
+      draft,
+    )
+
+    navigate('/admin/chat', { replace: true })
+  }, [location.search, navigate, startConversation, sending, starting])
 
   useEffect(() => {
     loadConversations()
@@ -161,13 +230,16 @@ export default function AdminChatPage() {
   async function sendMessage(event) {
     event.preventDefault()
     const text = body.trim()
-    if (!selected || (!text && !image) || sending) return
+    if (!selected || (!text && !image && !attachedOrder) || sending || starting) return
 
     setSending(true)
     setError('')
 
     try {
-      await chatService.admin.send(selected.id, text, image)
+      await chatService.admin.send(
+        selected.id, text, image, attachedOrder?.id ?? null
+      )
+      setAttachedOrder(null)
       setBody('')
       setImage(null)
       await loadMessages(selected.id)
@@ -212,6 +284,11 @@ export default function AdminChatPage() {
               </button>
             </div>
 
+            <AdminChatCustomerPicker
+              onSelect={startConversation}
+              disabled={sending || starting}
+            />
+
             <div className="max-h-[550px] overflow-y-auto">
               {loading && (
                 <p className="p-5 text-sm text-slate-500">Đang tải...</p>
@@ -227,7 +304,7 @@ export default function AdminChatPage() {
                 <button
                   key={conversation.id}
                   type="button"
-                  onClick={() => { if (sending) return; setImage(null); setBody(''); setSelected(conversation) }}
+                  onClick={() => { if (sending || starting) return; messageRequestRef.current += 1; setMessages([]); setAttachedOrder(null); setImage(null); setBody(''); setSelected(conversation) }}
                   className={`block w-full border-b border-slate-100 px-5 py-4 text-left hover:bg-blue-50 ${
                     selected?.id === conversation.id ? 'bg-blue-50' : ''
                   }`}
@@ -261,7 +338,7 @@ export default function AdminChatPage() {
                 <header className="border-b border-slate-100 px-5 py-4">
                   <button
                     type="button"
-                    onClick={() => { if (sending) return; setImage(null); setBody(''); setSelected(null) }}
+                    onClick={() => { if (sending || starting) return; messageRequestRef.current += 1; setMessages([]); setAttachedOrder(null); setImage(null); setBody(''); setSelected(null) }}
                     className="mb-3 rounded-lg bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700 md:hidden"
                   >
                     ← Quay lại danh sách
@@ -311,7 +388,7 @@ export default function AdminChatPage() {
                               admin
                             />
                           )}
-                          {message.body && <div>{message.body}</div>}
+                          {message.body && <ChatMessageBody body={message.body} />}
                           <ChatTimestamp value={message.created_at} mine={mine} />
                         </div>
                       </div>
@@ -323,8 +400,19 @@ export default function AdminChatPage() {
 
                 <form
                   onSubmit={sendMessage}
-                  className="flex gap-3 border-t border-slate-200 p-4"
+                  className="relative flex gap-3 border-t border-slate-200 p-4"
                 >
+                  {attachedOrder && (
+                    <div className="absolute bottom-full left-0 w-full bg-white p-2">
+                      <ChatOrderCard
+                        order={attachedOrder}
+                        admin
+                        draft
+                        disabled={sending || starting}
+                        onRemove={() => setAttachedOrder(null)}
+                      />
+                    </div>
+                  )}
                   <ChatImagePicker
                     image={image}
                     onChange={setImage}
@@ -341,7 +429,7 @@ export default function AdminChatPage() {
                   />
                   <button
                     type="submit"
-                    disabled={sending || (!body.trim() && !image)}
+                    disabled={sending || starting || (!body.trim() && !image && !attachedOrder)}
                     className="rounded-xl bg-blue-600 px-5 py-3 font-bold text-white disabled:opacity-50"
                   >
                     Gửi

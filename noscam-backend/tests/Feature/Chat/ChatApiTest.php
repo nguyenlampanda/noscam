@@ -20,6 +20,81 @@ class ChatApiTest extends TestCase
         return $user;
     }
 
+    public function test_admin_can_initiate_chat_and_customer_receives_message(): void
+    {
+        $customer = User::factory()->create(['role' => 'user']);
+        $this->login('admin');
+
+        $response = $this->postJson('/api/admin/chat/start', [
+            'customer_id' => $customer->id,
+        ])->assertOk()
+          ->assertJsonPath('conversation.customer_id', $customer->id);
+
+        $id = $response->json('conversation.id');
+
+        $this->postJson('/api/admin/chat/start', [
+            'customer_id' => $customer->id,
+        ])->assertOk()
+          ->assertJsonPath('conversation.id', $id);
+
+        $this->assertDatabaseCount('chat_conversations', 1);
+        $this->assertDatabaseCount('chat_messages', 0);
+
+        $this->postJson("/api/admin/chat/conversations/{$id}/messages", [
+            'body' => 'https://noscam.vn/my-orders',
+        ])->assertCreated();
+
+        Sanctum::actingAs($customer);
+
+        $this->getJson('/api/chat/unread-count')
+            ->assertOk()
+            ->assertJsonPath('unread_count', 1);
+
+        $this->getJson('/api/chat/messages')
+            ->assertOk()
+            ->assertJsonPath('messages.0.body', 'https://noscam.vn/my-orders');
+    }
+
+    public function test_only_admin_can_start_chat(): void
+    {
+        $customer = User::factory()->create(['role' => 'user']);
+
+        $this->postJson('/api/admin/chat/start', [
+            'customer_id' => $customer->id,
+        ])->assertUnauthorized();
+
+        foreach (['user', 'moderator'] as $role) {
+            $this->login($role);
+
+            $this->postJson('/api/admin/chat/start', [
+                'customer_id' => $customer->id,
+            ])->assertForbidden();
+
+            $this->getJson('/api/admin/chat/customers')
+                ->assertForbidden();
+        }
+    }
+
+    public function test_admin_customer_search_excludes_staff(): void
+    {
+        $customer = User::factory()->create([
+            'role' => 'user',
+            'name' => 'Chat Search Customer',
+        ]);
+
+        $admin = $this->login('admin');
+
+        $this->getJson('/api/admin/chat/customers?q=Chat%20Search')
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $customer->id)
+            ->assertJsonMissingPath('data.0.email')
+            ->assertJsonMissingPath('data.0.password');
+
+        $this->postJson('/api/admin/chat/start', [
+            'customer_id' => $admin->id,
+        ])->assertNotFound();
+    }
+
     public function test_guest_cannot_access_chat(): void
     {
         $this->getJson('/api/chat/messages')->assertUnauthorized();

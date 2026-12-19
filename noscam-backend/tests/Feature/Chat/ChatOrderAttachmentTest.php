@@ -64,6 +64,54 @@ class ChatOrderAttachmentTest extends TestCase
         return SocialOrder::findOrFail($id);
     }
 
+    public function test_admin_can_send_owned_order_attachment(): void
+    {
+        $customer = $this->customer();
+        $order = $this->order($customer);
+
+        $admin = $this->customer('admin');
+        \Laravel\Sanctum\Sanctum::actingAs($admin);
+
+        $response = $this->postJson('/api/admin/chat/start', [
+            'customer_id' => $customer->id,
+            'social_order_id' => $order->id,
+        ])->assertOk()
+          ->assertJsonPath('order_attachment.id', $order->id);
+
+        $id = $response->json('conversation.id');
+
+        $this->postJson("/api/admin/chat/conversations/{$id}/messages", [
+            'social_order_id' => $order->id,
+        ])->assertCreated()
+          ->assertJsonPath('message.social_order_id', $order->id)
+          ->assertJsonPath('message.order_attachment.id', $order->id);
+    }
+
+    public function test_admin_cannot_attach_another_customers_order(): void
+    {
+        $customer = $this->customer();
+        $other = $this->customer();
+        $order = $this->order($other);
+
+        $admin = $this->customer('admin');
+        \Laravel\Sanctum\Sanctum::actingAs($admin);
+
+        $this->postJson('/api/admin/chat/start', [
+            'customer_id' => $customer->id,
+            'social_order_id' => $order->id,
+        ])->assertUnprocessable();
+
+        $id = $this->postJson('/api/admin/chat/start', [
+            'customer_id' => $customer->id,
+        ])->assertOk()->json('conversation.id');
+
+        $this->postJson("/api/admin/chat/conversations/{$id}/messages", [
+            'social_order_id' => $order->id,
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseCount('chat_messages', 0);
+    }
+
     public function test_customer_can_send_order_only(): void
     {
         $user = $this->customer();

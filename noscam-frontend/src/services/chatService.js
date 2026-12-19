@@ -110,6 +110,24 @@ const chatService = {
   },
 
   admin: {
+    customers(q = '', page = 1) {
+      return apiClient.get(
+        `/admin/chat/customers?q=${encodeURIComponent(q)}&page=${encodeURIComponent(page)}`,
+        adminAuth(),
+      )
+    },
+
+    start(customerId, socialOrderId = null) {
+      return apiClient.post(
+        '/admin/chat/start',
+        {
+          customer_id: customerId,
+          ...(socialOrderId ? { social_order_id: socialOrderId } : {}),
+        },
+        adminAuth(),
+      )
+    },
+
     image(messageId, signal) {
       return fetchImage(
         `/admin/chat/messages/${encodeURIComponent(messageId)}/image`,
@@ -138,10 +156,10 @@ const chatService = {
       )
     },
 
-    send(conversationId, body, image = null) {
+    send(conversationId, body, image = null, socialOrderId = null) {
       return apiClient.post(
         `/admin/chat/conversations/${encodeURIComponent(conversationId)}/messages`,
-        messagePayload(body, image),
+        messagePayload(body, image, socialOrderId),
         adminAuth(),
       )
     },

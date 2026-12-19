@@ -201,6 +201,71 @@ class ChatController extends Controller
         return response()->json(['success' => true]);
     }
 
+    public function adminCustomers(Request $request)
+    {
+        abort_unless($this->isAdmin($request), 403);
+
+        $data = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $q = trim($data['q'] ?? '');
+
+        $customers = \App\Models\User::query()
+            ->where('role', 'user')
+            ->when($q !== '', function ($query) use ($q) {
+                $query->where(function ($query) use ($q) {
+                    $query->where('name', 'like', '%'.$q.'%')
+                        ->orWhere('username', 'like', '%'.$q.'%');
+
+                    if (ctype_digit($q)) {
+                        $query->orWhere('id', (int) $q);
+                    }
+                });
+            })
+            ->orderByDesc('id')
+            ->paginate(20, ['id', 'name', 'username']);
+
+        return response()->json($customers)
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    public function adminStart(Request $request)
+    {
+        abort_unless($this->isAdmin($request), 403);
+
+        $data = $request->validate([
+            'customer_id' => ['required', 'integer', 'min:1'],
+            'social_order_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        $customer = \App\Models\User::query()
+            ->where('role', 'user')
+            ->findOrFail($data['customer_id']);
+
+        $attachment = null;
+
+        if (!empty($data['social_order_id'])) {
+            $order = ChatOrderAttachment::ownedOrder(
+                (int) $data['social_order_id'],
+                (int) $customer->id
+            );
+
+            $attachment = ChatOrderAttachment::snapshot($order);
+        }
+
+        $conversation = ChatConversation::firstOrCreate([
+            'customer_id' => $customer->id,
+        ]);
+
+        $conversation->load('customer:id,name,username');
+
+        return response()->json([
+            'conversation' => $conversation,
+            'order_attachment' => $attachment,
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
     public function adminConversations(Request $request)
     {
         if (!$this->isAdmin($request)) {
@@ -245,10 +310,13 @@ class ChatController extends Controller
         }
 
         $data = $request->validate([
-            'body' => ['nullable', 'required_without:image', 'string', 'max:5000'],
+            'body' => ['nullable', 'required_without_all:image,social_order_id', 'string', 'max:5000'],
+            'social_order_id' => [
+                'nullable', 'integer', 'min:1',
+            ],
             'image' => [
                 'nullable',
-                'required_without:body',
+                'required_without_all:body,social_order_id',
                 'file',
                 'image',
                 'mimes:jpg,jpeg,png,webp',
@@ -257,15 +325,37 @@ class ChatController extends Controller
             ],
         ]);
 
+        $orderId = isset($data['social_order_id'])
+            ? (int) $data['social_order_id'] : null;
+
+        if ($orderId !== null) {
+            ChatOrderAttachment::ownedOrder(
+                $orderId,
+                (int) $conversation->customer_id
+            );
+        }
+
         $imagePath = $this->storeChatImage($request);
 
         try {
-            $message = DB::transaction(function () use ($request, $conversation, $data, $imagePath) {
+            $message = DB::transaction(function () use ($request, $conversation, $data, $imagePath, $orderId) {
             $message = new ChatMessage();
             $message->conversation_id = $conversation->id;
             $message->sender_id = $request->user()->id;
             $message->body = $data['body'] ?? '';
             $message->image_path = $imagePath;
+            if ($orderId !== null) {
+                $order = ChatOrderAttachment::ownedOrder(
+                    $orderId,
+                    (int) $conversation->customer_id,
+                    true
+                );
+
+                $message->social_order_id = $order->id;
+                $message->order_attachment =
+                    ChatOrderAttachment::snapshot($order);
+            }
+
             $message->save();
 
             // NOSCAM_CARE_FAILURE_ISOLATION

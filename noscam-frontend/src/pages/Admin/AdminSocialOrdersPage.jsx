@@ -1,3 +1,4 @@
+import AdminChatLink from '../../components/chat/AdminChatLink'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import NoScamSelect from '../../components/ui/NoScamSelect'
@@ -1120,6 +1121,12 @@ export default function AdminSocialOrdersPage() {
                         </div>
                         <div className="mt-2 text-xs font-semibold text-slate-700">
                           Người đặt: {item.user?.name || 'Chưa có tên'}
+                          <div>
+                            <AdminChatLink
+                              customerId={item.user_id ?? item.user?.id}
+                              socialOrderId={item.id}
+                            />
+                          </div>
                         </div>
                         <div className="mt-1 break-all text-xs text-slate-500">
                           {item.user?.email || 'Chưa có email'}

@@ -1,3 +1,4 @@
+import ChatMessageBody from './ChatMessageBody'
 import ChatOrderCard from './ChatOrderCard'
 import useCustomerSession from '../customer-homepage/useCustomerSession'
 import { ChatDayDivider, ChatTimestamp } from './ChatTimestamp'
@@ -375,7 +376,7 @@ function CustomerChatSession({ sessionToken }) {
                               unavailable={message.social_order_id === null}
                             />
                           )}
-                          {message.body && <div>{message.body}</div>}
+                          {message.body && <ChatMessageBody body={message.body} />}
                           <ChatTimestamp value={message.created_at} mine={mine} />
                       </div>
                     </div>
