@@ -206,22 +206,40 @@ export default function WalletPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-3 pb-20 pt-3 sm:px-5 sm:py-5">
-      <div className="mx-auto max-w-5xl">
-        <h1 className="text-xl font-black text-slate-950 sm:text-2xl">
-          Ví của tôi
-        </h1>
+    <main className="min-h-screen bg-white px-3 pb-20 pt-3 sm:px-5 sm:py-4">
+      <div className="mx-auto max-w-6xl">
+        <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+          <h1 className="text-lg font-black tracking-tight text-slate-900 sm:text-xl">
+            Ví của tôi
+          </h1>
 
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-blue-600 px-4 py-3 text-white sm:px-5">
-          <span className="text-sm font-medium text-blue-100">
-            Số dư khả dụng
-          </span>
-          <strong className="text-xl font-black sm:text-2xl">
-            {money(wallet?.balance)}
-          </strong>
-        </div>
+          <div className="mt-3 flex min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 sm:px-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                className="h-5 w-5"
+                aria-hidden="true"
+              >
+                <rect x="3" y="5" width="18" height="15" rx="3" />
+                <path d="M3 9h18M16 14h2" />
+              </svg>
+            </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1">
+            <div className="min-w-0">
+              <div className="text-[11px] font-medium text-slate-500">
+                Số dư khả dụng
+              </div>
+              <div className="break-all text-base font-black tabular-nums text-blue-700 sm:text-lg">
+                {money(wallet?.balance)}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="mt-3 grid grid-cols-2 gap-2">
           {[
             ['topup', 'Nạp ví'],
             ['stats', 'Thống kê'],
@@ -231,10 +249,10 @@ export default function WalletPage() {
               type="button"
               aria-pressed={activeTab === key}
               onClick={() => setActiveTab(key)}
-              className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${
+              className={`inline-flex min-h-10 items-center justify-center rounded-xl border px-3 text-xs font-bold transition sm:text-sm ${
                 activeTab === key
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-50'
+                  ? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600'
               }`}
             >
               {label}
