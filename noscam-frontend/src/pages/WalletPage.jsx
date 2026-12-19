@@ -54,6 +54,7 @@ function CopyButton({
 }
 
 export default function WalletPage() {
+  const [activeTab, setActiveTab] = useState('topup')
   const [wallet, setWallet] =
     useState(null)
 
@@ -205,35 +206,41 @@ export default function WalletPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-b from-blue-50/40 via-slate-50 to-white px-3 py-6 sm:px-5 sm:py-10">
-      <div className="mx-auto max-w-6xl">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="text-sm font-black uppercase tracking-[0.18em] text-blue-600">
-              NoScam Wallet
-            </div>
+    <main className="min-h-screen bg-slate-50 px-3 pb-20 pt-3 sm:px-5 sm:py-5">
+      <div className="mx-auto max-w-5xl">
+        <h1 className="text-xl font-black text-slate-950 sm:text-2xl">
+          Ví của tôi
+        </h1>
 
-            <h1 className="mt-2 text-3xl font-black text-slate-950">
-              Ví của tôi
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to="/spending"
-              className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white"
-            >
-              Thống kê chi tiêu
-            </Link>
-          <Link
-            to="/my-orders"
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black"
-          >
-            Đơn của tôi
-          </Link>
-          </div>
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-blue-600 px-4 py-3 text-white sm:px-5">
+          <span className="text-sm font-medium text-blue-100">
+            Số dư khả dụng
+          </span>
+          <strong className="text-xl font-black sm:text-2xl">
+            {money(wallet?.balance)}
+          </strong>
         </div>
 
+        <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-white p-1">
+          {[
+            ['topup', 'Nạp ví'],
+            ['stats', 'Thống kê'],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={activeTab === key}
+              onClick={() => setActiveTab(key)}
+              className={`rounded-lg px-3 py-2.5 text-sm font-bold transition ${
+                activeTab === key
+                  ? 'bg-blue-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
         {error && (
           <div className="mt-5 rounded-2xl bg-red-50 p-4 font-semibold text-red-600">
@@ -241,57 +248,20 @@ export default function WalletPage() {
           </div>
         )}
 
-        <div className="mt-7 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {[
-            [
-              'Số dư',
-              wallet?.balance,
-            ],
-            [
-              'Đã nạp',
-              wallet?.total_deposited,
-            ],
-            [
-              'Đã chi',
-              wallet?.total_spent,
-            ],
-            [
-              'Hoàn tiền',
-              wallet?.total_refunded,
-            ],
-          ].map(
-            ([label, value]) => (
-              <motion.div
-                key={label}
-                whileHover={{
-                  y: -3,
-                }}
-                className="rounded-3xl border border-slate-200 bg-white p-5"
-              >
-                <div className="text-sm font-semibold text-slate-400">
-                  {label}
-                </div>
-
-                <div className="mt-2 text-2xl font-black">
-                  {money(value)}
-                </div>
-              </motion.div>
-            ),
-          )}
-        </div>
-
-        <div className="mt-7 grid gap-3 sm:grid-cols-2">
+        {activeTab === 'topup' ? (
+          <>
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => setSelectedBank('vietinbank')}
-            className={`rounded-2xl border p-5 text-left transition ${
+            className={`min-w-0 rounded-xl border p-3 text-left transition ${
               selectedBank === 'vietinbank'
                 ? 'border-emerald-500 bg-emerald-50'
                 : 'border-slate-200 bg-white hover:border-emerald-200'
             }`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-base font-black text-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="text-sm font-black text-slate-900">
                 VietinBank
               </span>
               <span className="rounded-full bg-emerald-100 px-2 py-1 text-[10px] font-black text-emerald-700">
@@ -305,13 +275,13 @@ export default function WalletPage() {
           <button
             type="button"
             onClick={() => setSelectedBank('techcombank')}
-            className={`rounded-2xl border p-5 text-left transition ${
+            className={`min-w-0 rounded-xl border p-3 text-left transition ${
               selectedBank === 'techcombank'
                 ? 'border-blue-500 bg-blue-50'
                 : 'border-slate-200 bg-white hover:border-blue-200'
             }`}
           >
-            <div className="text-base font-black text-slate-900">
+            <div className="text-sm font-black text-slate-900">
               Techcombank
             </div>
             <div className="mt-1 text-sm text-slate-500">
@@ -321,14 +291,25 @@ export default function WalletPage() {
 
         </div>
 
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900 sm:text-sm">
+            <strong>Lưu ý: Số tiền nạp tối thiểu là 10.000 VNĐ.</strong>
+            <p>Vui lòng chuyển khoản đúng nội dung để được cộng tiền vào ví.</p>
+          </div>
+
+          {amount !== '' && numericAmount < 10000 && (
+            <p role="alert" className="mt-2 text-xs font-semibold text-red-600">
+              Vui lòng nhập số tiền từ 10.000 VNĐ trở lên.
+            </p>
+          )}
+
         {selectedBank === 'techcombank' ? (
-        <div className="mt-7 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6">
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
             <div className="text-sm font-black uppercase tracking-[0.15em] text-blue-600">
               Nạp tiền
             </div>
 
-            <h2 className="mt-2 text-2xl font-black">
+            <h2 className="mt-1 text-lg font-black">
               Nhập số tiền
             </h2>
 
@@ -336,7 +317,7 @@ export default function WalletPage() {
               QR chuyển khoản sẽ được tạo tự động.
             </p>
 
-            <label className="mt-6 block text-sm font-bold">
+            <label className="mt-3 block text-sm font-bold">
               Số tiền muốn nạp
             </label>
 
@@ -344,13 +325,16 @@ export default function WalletPage() {
               <input
                 type="number"
                 min="10000"
+                max="100000000"
+                step="1"
+                inputMode="numeric"
                 value={amount}
                 onChange={(e) => {
                   setAmount(e.target.value)
-                                    
+
                 }}
-                placeholder="100000"
-                className="w-full rounded-2xl border border-slate-200 px-4 py-4 pr-12 text-xl font-black outline-none focus:border-blue-500"
+                placeholder="10000"
+                className="w-full rounded-2xl border border-slate-200 px-3 py-3 pr-10 text-lg font-black outline-none focus:border-blue-500"
               />
 
               <span className="absolute right-4 top-1/2 -translate-y-1/2 font-black text-slate-400">
@@ -360,26 +344,33 @@ export default function WalletPage() {
 
             <div className="mt-3 grid grid-cols-3 gap-2">
               {[
+                10000,
                 50000,
                 100000,
                 200000,
+                500000,
+                1000000,
               ].map((value) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => {
                     setAmount(String(value))
-                                        
+
                   }}
-                  className="rounded-xl bg-slate-50 px-2 py-3 text-xs font-black transition hover:bg-blue-50 hover:text-blue-600"
+                  className={`rounded-lg border px-2 py-2 text-xs font-bold transition ${
+                    numericAmount === value
+                      ? 'border-blue-500 bg-blue-50 text-blue-700'
+                      : 'border-slate-100 bg-slate-50 text-slate-700 hover:bg-blue-50'
+                  }`}
                 >
                   {money(value)}
                 </button>
               ))}
             </div>
 
-            <div className="mt-6 space-y-3">
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4">
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3">
                 <div>
                   <div className="text-xs font-bold text-slate-400">
                     NGÂN HÀNG
@@ -433,7 +424,7 @@ export default function WalletPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 rounded-2xl bg-slate-50 p-4">
+              <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-3">
                 <div>
                   <div className="text-xs font-bold text-slate-400">
                     SỐ TÀI KHOẢN
@@ -451,7 +442,7 @@ export default function WalletPage() {
                 </CopyButton>
               </div>
 
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4">
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3">
                 <div>
                   <div className="text-xs font-bold text-slate-400">
                     CHỦ TÀI KHOẢN
@@ -481,7 +472,7 @@ export default function WalletPage() {
             </div>
           </div>
 
-          <div className="flex min-h-[520px] items-center justify-center rounded-3xl border border-slate-200 bg-white p-6">
+          <div className="flex min-h-[180px] lg:min-h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
             {qrUrl ? (
               <motion.div
                 key={qrUrl}
@@ -548,13 +539,13 @@ export default function WalletPage() {
           </div>
         </div>
         ) : (
-          <div className="mt-7 grid gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6">
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
             <div className="text-sm font-black uppercase tracking-[0.15em] text-blue-600">
               Nạp tiền
             </div>
 
-            <h2 className="mt-2 text-2xl font-black">
+            <h2 className="mt-1 text-lg font-black">
               Nhập số tiền
             </h2>
 
@@ -562,7 +553,7 @@ export default function WalletPage() {
               QR chuyển khoản sẽ được tạo tự động.
             </p>
 
-            <label className="mt-6 block text-sm font-bold">
+            <label className="mt-3 block text-sm font-bold">
               Số tiền muốn nạp
             </label>
 
@@ -570,13 +561,16 @@ export default function WalletPage() {
               <input
                 type="number"
                 min="10000"
+                max="100000000"
+                step="1"
+                inputMode="numeric"
                 value={amount}
                 onChange={(e) => {
                   setAmount(e.target.value)
-                                    
+
                 }}
-                placeholder="100000"
-                className="w-full rounded-2xl border border-slate-200 px-4 py-4 pr-12 text-xl font-black outline-none focus:border-blue-500"
+                placeholder="10000"
+                className="w-full rounded-2xl border border-slate-200 px-3 py-3 pr-10 text-lg font-black outline-none focus:border-blue-500"
               />
 
               <span className="absolute right-4 top-1/2 -translate-y-1/2 font-black text-slate-400">
@@ -586,26 +580,33 @@ export default function WalletPage() {
 
             <div className="mt-3 grid grid-cols-3 gap-2">
               {[
+                10000,
                 50000,
                 100000,
                 200000,
+                500000,
+                1000000,
               ].map((value) => (
                 <button
                   key={value}
                   type="button"
                   onClick={() => {
                     setAmount(String(value))
-                                        
+
                   }}
-                  className="rounded-xl bg-slate-50 px-2 py-3 text-xs font-black transition hover:bg-blue-50 hover:text-blue-600"
+                  className={`rounded-lg border px-2 py-2 text-xs font-bold transition ${
+                    numericAmount === value
+                      ? 'border-blue-500 bg-blue-50 text-blue-700'
+                      : 'border-slate-100 bg-slate-50 text-slate-700 hover:bg-blue-50'
+                  }`}
                 >
                   {money(value)}
                 </button>
               ))}
             </div>
 
-            <div className="mt-6 space-y-3">
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4">
+            <div className="mt-3 space-y-2">
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3">
                 <div>
                   <div className="text-xs font-bold text-slate-400">
                     NGÂN HÀNG
@@ -650,7 +651,7 @@ export default function WalletPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 rounded-2xl bg-slate-50 p-4">
+              <div className="flex items-center justify-between gap-4 rounded-xl bg-slate-50 p-3">
                 <div>
                   <div className="text-xs font-bold text-slate-400">
                     SỐ TÀI KHOẢN
@@ -668,7 +669,7 @@ export default function WalletPage() {
                 </CopyButton>
               </div>
 
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4">
+              <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3">
                 <div>
                   <div className="text-xs font-bold text-slate-400">
                     CHỦ TÀI KHOẢN
@@ -698,7 +699,7 @@ export default function WalletPage() {
             </div>
           </div>
 
-          <div className="flex min-h-[520px] items-center justify-center rounded-3xl border border-slate-200 bg-white p-6">
+          <div className="flex min-h-[180px] lg:min-h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
             {qrUrl ? (
               <motion.div
                 key={qrUrl}
@@ -738,7 +739,7 @@ export default function WalletPage() {
                   {transferContent}
                 </p>
 
-                
+
                 {!vietinReady && (
                   <p className="mx-auto mt-3 max-w-sm rounded-2xl bg-amber-50 p-3 text-sm text-amber-800">
                     Nạp tự động chưa được kích hoạt.
@@ -773,13 +774,59 @@ export default function WalletPage() {
         </div>
         )}
 
+          </>
+        ) : (
+          <>
+        <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {[
+            [
+              'Số dư',
+              wallet?.balance,
+            ],
+            [
+              'Đã nạp',
+              wallet?.total_deposited,
+            ],
+            [
+              'Đã chi',
+              wallet?.total_spent,
+            ],
+            [
+              'Hoàn tiền',
+              wallet?.total_refunded,
+            ],
+          ].map(
+            ([label, value]) => (
+              <motion.div
+                key={label}
+                whileHover={{
+                  y: -3,
+                }}
+                className="rounded-xl border border-slate-200 bg-white p-3"
+              >
+                <div className="text-sm font-semibold text-slate-400">
+                  {label}
+                </div>
+
+                <div className="mt-1 text-lg font-black sm:text-xl">
+                  {money(value)}
+                </div>
+              </motion.div>
+            ),
+          )}
+        </div>
+
+            <Link
+              to="/spending"
+              className="mt-3 flex items-center justify-center rounded-xl border border-blue-100 bg-blue-50 px-3 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-100"
+            >
+              Xem thống kê chi tiêu chi tiết
+            </Link>
         {/* NOSCAM_WALLET_HISTORY_CSS_V4 */}
-        <section className="mt-7 overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm shadow-slate-900/5 sm:p-6">
+        <section className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm shadow-slate-900/5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-blue-600">
-                NOSCAM WALLET
-              </p>
+
               <h2 className="mt-1 text-xl font-black text-slate-950 sm:text-2xl">
                 Lịch sử giao dịch
               </h2>
@@ -900,6 +947,9 @@ export default function WalletPage() {
             </div>
           )}
         </section>
+          </>
+        )}
+
 
       </div>
     </main>
