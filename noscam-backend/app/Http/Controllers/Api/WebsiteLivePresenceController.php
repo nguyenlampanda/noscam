@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\Monitoring\InternalTraffic;
+use App\Services\Monitoring\LiveDeviceDetector;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,11 @@ class WebsiteLivePresenceController extends Controller
                 'in:home,social,digital,wallet,orders,digital_orders,profile,spending,search,community,report,alerts,mediators,exchange,guide,about,seo,login,register,other',
             ],
             'event' => ['required', 'in:heartbeat,leave'],
+            'device_hints' => ['sometimes', 'array:model,platform_version,ipad_like,pwa'],
+            'device_hints.model' => ['nullable', 'string', 'max:80'],
+            'device_hints.platform_version' => ['nullable', 'string', 'max:30'],
+            'device_hints.ipad_like' => ['sometimes', 'boolean'],
+            'device_hints.pwa' => ['sometimes', 'boolean'],
         ]);
 
         $hash = hash_hmac(
@@ -53,14 +59,10 @@ class WebsiteLivePresenceController extends Controller
             return response()->noContent();
         }
 
-        $agent = $request->userAgent() ?? '';
-
-        $device = match (true) {
-            (bool) preg_match('/iPad|Tablet/i', $agent) => 'tablet',
-            (bool) preg_match('/Mobile|Android|iPhone/i', $agent) => 'mobile',
-            $agent === '' => 'unknown',
-            default => 'desktop',
-        };
+        $details = app(LiveDeviceDetector::class)->detect(
+            $request->userAgent() ?? '',
+            $data['device_hints'] ?? []
+        );
 
         $now = now();
 
@@ -69,7 +71,7 @@ class WebsiteLivePresenceController extends Controller
                 'browser_hash' => $hash,
                 'user_id' => $user?->id,
                 'page' => $data['page'],
-                'device' => $device,
+                ...$details,
                 'last_seen_at' => $now,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -78,6 +80,13 @@ class WebsiteLivePresenceController extends Controller
             'user_id',
             'page',
             'device',
+            'device_brand',
+            'device_model',
+            'device_os',
+            'os_version',
+            'browser_name',
+            'browser_version',
+            'is_pwa',
             'last_seen_at',
             'updated_at',
         ]);

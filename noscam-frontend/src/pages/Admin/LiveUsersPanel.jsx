@@ -33,6 +33,37 @@ const DEVICE_LABELS = {
   unknown: 'Không xác định',
 }
 
+function deviceTitle(user) {
+  const brand = user.device_brand || ''
+  const model = user.device_model || ''
+
+  if (model) {
+    return model.toLowerCase().startsWith(brand.toLowerCase())
+      ? model
+      : [brand, model].filter(Boolean).join(' ')
+  }
+
+  return [
+    brand,
+    DEVICE_LABELS[user.device] ?? 'Không xác định',
+  ].filter(Boolean).join(' ')
+}
+
+function deviceSoftware(user) {
+  const os = [
+    user.device_os,
+    user.os_version,
+  ].filter(Boolean).join(' ')
+
+  const browser = [
+    user.browser_name,
+    user.browser_version,
+  ].filter(Boolean).join(' ')
+
+  return [os, browser, user.is_pwa ? 'PWA' : null]
+    .filter(Boolean).join(' · ')
+}
+
 const formatNumber = value =>
   Number(value ?? 0).toLocaleString('vi-VN')
 
@@ -295,10 +326,15 @@ export default function LiveUsersPanel() {
                     </div>
                   </div>
 
-                  <div className="shrink-0 text-right">
-                    <div className="text-[10px] text-slate-500">
-                      {DEVICE_LABELS[user.device] ?? 'Không xác định'}
+                  <div className="min-w-0 max-w-[48%] text-right">
+                    <div className="break-words text-[11px] font-semibold text-slate-800">
+                      {deviceTitle(user)}
                     </div>
+                    {deviceSoftware(user) && (
+                      <div className="break-words text-[10px] leading-4 text-slate-500">
+                        {deviceSoftware(user)}
+                      </div>
+                    )}
 
                     <div className={`text-[11px] font-semibold ${
                       stale

@@ -19,7 +19,7 @@
     @include('seo.footer')
     @if (!str_contains(strtolower(trim($__env->yieldContent('robots', 'index, follow'))), 'noindex'))
         <script src="/seo-analytics.js" defer></script>
-    <script src="/seo-live-presence.js?v=2" defer></script>
+    <script src="/seo-live-presence.js?v=3" defer></script>
     @endif
     <details style="max-width:960px;margin:16px auto;padding:12px">
         <summary>Quyền riêng tư và thống kê truy cập</summary>
@@ -33,7 +33,7 @@
         trình duyệt này.</p>
         <p>Lựa chọn này không tắt nhật ký bảo mật,
         giao dịch hoặc thống kê mạng Cloudflare.</p>
-        <p>Khi bật thống kê, NoScam ghi nhận trạng thái hoạt động gần đây, nhóm trang và loại thiết bị. Nếu đã đăng nhập, trạng thái được liên kết với tài khoản để quản trị viên hỗ trợ vận hành. Dữ liệu được dọn định kỳ, thông thường trong 10–15 phút sau lần hoạt động cuối. Bạn có thể tắt tính năng này cùng thống kê truy cập.</p>
+        <p>Khi bật thống kê, NoScam ghi nhận trạng thái hoạt động gần đây, nhóm trang và thông tin thiết bị (hãng, model nếu có, hệ điều hành, trình duyệt và chế độ PWA). Nếu đã đăng nhập, trạng thái được liên kết với tài khoản để quản trị viên hỗ trợ vận hành. Dữ liệu được dọn định kỳ, thông thường trong 10–15 phút sau lần hoạt động cuối. Bạn có thể tắt tính năng này cùng thống kê truy cập.</p>
         <button type="button" id="seo-analytics-toggle">
             Tùy chọn thống kê truy cập
         </button>

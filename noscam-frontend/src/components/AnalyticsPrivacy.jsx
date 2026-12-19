@@ -63,7 +63,9 @@ export default function AnalyticsPrivacy() {
 
         <p>
           Khi bật thống kê, NoScam còn ghi nhận trạng thái
-          hoạt động gần đây, nhóm trang và loại thiết bị.
+          hoạt động gần đây, nhóm trang và thông tin thiết bị
+          (hãng, model nếu có, hệ điều hành, trình duyệt
+          và chế độ PWA).
           Nếu đã đăng nhập, trạng thái này được liên kết
           với tài khoản để quản trị viên hỗ trợ vận hành.
           Dữ liệu trạng thái được dọn định kỳ sau khi

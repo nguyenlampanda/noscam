@@ -82,6 +82,54 @@ function browserId(create = true) {
   return id
 }
 
+let cachedDeviceHints = null
+
+async function getDeviceHints() {
+  if (!cachedDeviceHints) {
+    cachedDeviceHints = (async () => {
+      const hints = {
+        ipad_like:
+          navigator.platform === 'MacIntel' &&
+          navigator.maxTouchPoints > 1,
+      }
+
+      try {
+        if (navigator.userAgentData?.getHighEntropyValues) {
+          const data = await Promise.race([
+            navigator.userAgentData.getHighEntropyValues([
+              'model',
+              'platformVersion',
+            ]),
+            new Promise(resolve =>
+              setTimeout(() => resolve(null), 800),
+            ),
+          ])
+
+          if (data?.model) {
+            hints.model = String(data.model).slice(0, 80)
+          }
+
+          if (data?.platformVersion) {
+            hints.platform_version =
+              String(data.platformVersion).slice(0, 30)
+          }
+        }
+      } catch {
+        // Fall back to ordinary User-Agent detection.
+      }
+
+      return hints
+    })()
+  }
+
+  return {
+    ...await cachedDeviceHints,
+    pwa:
+      window.matchMedia('(display-mode: standalone)').matches ||
+      navigator.standalone === true,
+  }
+}
+
 async function sendPresence(browser, page, event, token, signal) {
   const base = String(API_BASE_URL).replace(/\/+$/, '')
 
@@ -104,6 +152,9 @@ async function sendPresence(browser, page, event, token, signal) {
       browser,
       page,
       event,
+      ...(event === 'heartbeat'
+        ? { device_hints: await getDeviceHints() }
+        : {}),
     }),
   })
 }
