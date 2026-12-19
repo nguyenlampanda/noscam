@@ -1,4 +1,3 @@
-import SeoAutomationPanel from './SeoAutomationPanel'
 import { useEffect, useState } from 'react'
 import adminService from '../../services/adminService'
 
@@ -277,7 +276,6 @@ export default function AdminSeoPage() {
         </button>
       </div>
 
-      {!editor && <SeoAutomationPanel />}
 
       {error && (
         <div role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">

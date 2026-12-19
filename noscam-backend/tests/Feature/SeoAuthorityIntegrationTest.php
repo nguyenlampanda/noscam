@@ -524,11 +524,58 @@ final class SeoAuthorityIntegrationTest extends TestCase
             $locations[] = (string) $url->loc;
         }
 
-        $this->assertCount(49, $locations);
+        // Public pages, free tools and topic hubs.
+        $expectedPaths = [
+            '/',
+            '/about',
+            '/alerts',
+            '/blog',
+            '/checklist-mua-hang-online',
+            '/checklist-xu-ly-lua-dao',
+            '/chong-lua-dao',
+            '/community',
+            '/cong-cu',
+            '/facebook',
+            '/guide',
+            '/instagram',
+            '/kiem-tra-bao-mat-tai-khoan',
+            '/kiem-tra-rui-ro-giao-dich',
+            '/mediators',
+            '/report',
+            '/search',
+            '/social-services',
+            '/tiktok',
+            '/tinh-tang-truong-follower',
+            '/tinh-ty-le-tuong-tac',
+        ];
+
+        $expectedLocations = array_map(
+            fn ($path) => 'https://noscam.vn'.$path,
+            $expectedPaths
+        );
+
+        foreach ($this->publishedRows() as $row) {
+            $expectedLocations[] =
+                'https://noscam.vn/'.$row['slug'];
+        }
+
+        $this->assertCount(21, $expectedPaths);
+
+        $this->assertCount(39, $this->publishedRows());
 
         $this->assertCount(
-            49,
+            count($expectedLocations),
+            $locations
+        );
+
+        $this->assertCount(
+            count($expectedLocations),
             array_unique($locations)
+        );
+
+        $this->assertEqualsCanonicalizing(
+            $expectedLocations,
+            $locations
         );
 
         foreach ($this->catalog as $row) {

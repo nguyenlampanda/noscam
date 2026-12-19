@@ -194,22 +194,9 @@ export const adminService = {
     )
   },
 
-  seoAutomation() {
-    return apiClient.get('/admin/seo/automation', authOptions())
-  },
 
-  seoAutomationDraft(id) {
-    return apiClient.get('/admin/seo/automation/drafts/' + encodeURIComponent(id), authOptions())
-  },
 
-  reviewSeoDraft(draft, action) {
-    return apiClient.post('/admin/seo/automation/drafts/' + encodeURIComponent(draft.id) + '/' + action,
-      { digest: draft.digest, confirmed: true }, authOptions())
-  },
 
-  pauseSeoAutomation() {
-    return apiClient.post('/admin/seo/automation/pause', {}, authOptions())
-  },
 
   seoArticles(query = {}) {
     const params = new URLSearchParams(query)

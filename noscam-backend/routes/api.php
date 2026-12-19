@@ -1286,12 +1286,6 @@ Route::prefix('admin/seo')
         'moderator',
         'throttle:admin-api',
     ])->group(function () {
-        $automation = \App\Http\Controllers\Api\AdminSeoAutomationController::class;
-        Route::get('automation', $automation);
-        Route::get('automation/drafts/{id}', $automation)->where('id', '[a-f0-9]{64}');
-        Route::post('automation/drafts/{id}/{action}', [$automation, 'review'])
-            ->where(['id'=>'[a-f0-9]{64}', 'action'=>'approve|reject|publish|rollback']);
-        Route::post('automation/pause', $automation);
 
         Route::apiResource(
             'articles',
