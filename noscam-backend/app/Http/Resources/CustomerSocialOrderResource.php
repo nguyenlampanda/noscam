@@ -13,6 +13,10 @@ class CustomerSocialOrderResource extends JsonResource
             ? $this->order_options
             : [];
 
+        $promotion = $this->resource->exists
+            ? $this->resource->promotionRedemption
+            : null;
+
         $comments = $options['comments'] ?? null;
         $reaction = $options['reaction'] ?? null;
 
@@ -47,6 +51,12 @@ class CustomerSocialOrderResource extends JsonResource
             'target' => $this->target,
             'quantity' => $this->quantity,
             'sell_amount' => $this->sell_amount,
+            'has_promotion' => $promotion !== null,
+            'promotion_code' => $promotion?->code_snapshot,
+            'original_amount' => $promotion
+                ? $promotion->original_amount : $this->sell_amount,
+            'discount_amount' => $promotion
+                ? $promotion->discount_amount : '0.0000',
             'status' => $this->status,
             'customer_error_code' => $errorCode,
             'start_count' => $this->start_count,

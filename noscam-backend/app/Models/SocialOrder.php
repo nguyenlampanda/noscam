@@ -57,6 +57,14 @@ class SocialOrder extends Model
         ];
     }
 
+    public function promotionRedemption(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(
+            PromotionRedemption::class,
+            'reference_id'
+        )->where('reference_type', self::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

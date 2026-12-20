@@ -1,3 +1,4 @@
+import PromotionOrderSummary from '../../components/PromotionOrderSummary'
 import AdminChatLink from '../../components/chat/AdminChatLink'
 import { useLocation, useNavigate } from 'react-router-dom'
 
@@ -495,6 +496,8 @@ export default function AdminSocialOrdersPage() {
   const [page, setPage] =
     useState(1)
 
+  const [promotionFilter, setPromotionFilter] = useState('')
+
   const [auditOnly, setAuditOnly] =
     useState(false)
 
@@ -661,6 +664,7 @@ export default function AdminSocialOrdersPage() {
                 search,
                 status,
                 page,
+                promotion: promotionFilter,
               }))
 
         const payload =
@@ -692,7 +696,7 @@ export default function AdminSocialOrdersPage() {
         if (!silent) setLoading(false)
       }
     },
-    [auditOnly, page, search, status],
+    [auditOnly, page, search, status, promotionFilter],
   )
 
   useEffect(() => {
@@ -927,6 +931,21 @@ export default function AdminSocialOrdersPage() {
             className="rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition focus:border-blue-400"
           />
 
+          <select
+            aria-label="Lọc mã khuyến mãi"
+            value={auditOnly ? '' : promotionFilter}
+            disabled={auditOnly}
+            onChange={(e) => {
+              setPromotionFilter(e.target.value)
+              setPage(1)
+            }}
+            className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 outline-none focus:border-blue-500 disabled:opacity-50"
+          >
+            <option value="">Tất cả khuyến mãi</option>
+            <option value="used">Có sử dụng mã</option>
+            <option value="unused">Không sử dụng mã</option>
+          </select>
+
           <NoScamSelect
             value={status}
             onChange={(e) => {
@@ -1102,6 +1121,7 @@ export default function AdminSocialOrdersPage() {
                         <span className="hidden items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 group-open/order:inline-flex">Thu gọn <span>⌃</span></span>
                       </summary>
                       <div className="noscam-order-detail border-l-4 border-l-blue-500 border-t border-t-blue-100 bg-blue-50/20 p-4 sm:p-5">
+                        <PromotionOrderSummary order={item} />
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
                           <div>
                             <div className="text-[10px] font-black uppercase tracking-widest text-blue-500">Thông tin mở rộng</div>

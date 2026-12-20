@@ -22,6 +22,7 @@ class SocialOrderController extends Controller
             )
             ->with([
                 'service:id,code,name,platform,category',
+                'promotionRedemption',
             ])
             ->latest()
             ->paginate(30);
@@ -46,6 +47,7 @@ class SocialOrderController extends Controller
 
         $order->load([
             'service:id,code,name,platform,category',
+                'promotionRedemption',
         ]);
 
         return response()->json([
@@ -81,6 +83,52 @@ class SocialOrderController extends Controller
         }
     }
 
+
+    public function quotePromotion(
+        Request $request,
+        SocialOrderService $orderService
+    ): JsonResponse {
+        $data = $request->validate([
+            'service_id' => ['required', 'integer', 'exists:social_services,id'],
+            'quantity' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'promotion_code' => ['required', 'string', 'max:64'],
+        ]);
+
+        try {
+            $quote = $orderService->quotePromotion(
+                $request->user(),
+                SocialService::findOrFail($data['service_id']),
+                (int) $data['quantity'],
+                $data['promotion_code']
+            );
+
+            return response()->json(['data' => $quote]);
+        } catch (\RuntimeException $e) {
+            $allowed = [
+                'Dịch vụ hiện đang tạm ngưng.',
+                'Số lượng không nằm trong giới hạn dịch vụ.',
+                'Mã khuyến mãi không hợp lệ.',
+                'Mã đang tạm ngưng.',
+                'Mã chưa đến thời gian sử dụng.',
+                'Mã đã hết hạn.',
+                'Mã không áp dụng cho giao dịch này.',
+                'Mã không áp dụng cho dịch vụ này.',
+                'Giá trị giao dịch không đủ điều kiện.',
+                'Mã đã hết lượt sử dụng.',
+                'Bạn đã hết lượt sử dụng mã này.',
+                'Mã không áp dụng được cho giá trị đơn hiện tại.',
+                'Giao dịch không đủ điều kiện khuyến mãi.',
+                'Đối tượng khuyến mãi chưa được hỗ trợ.',
+            ];
+
+            return response()->json([
+                'message' => in_array($e->getMessage(), $allowed, true)
+                    ? $e->getMessage()
+                    : 'Không thể áp dụng mã cho dịch vụ hiện tại.',
+            ], 422);
+        }
+    }
+
     public function store(
         Request $request,
         SocialOrderService $orderService
@@ -112,6 +160,20 @@ class SocialOrderController extends Controller
                 'string',
                 'max:100000',
             ],
+            'promotion_code' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'max:64',
+            ],
+            'expected_paid_amount' => [
+                'required_with:promotion_code',
+                'nullable',
+                'numeric',
+                'gt:0',
+                'max:99999999999',
+                'decimal:0,4',
+            ],
             'idempotency_key' => [
                 'required',
                 'string',
@@ -137,7 +199,11 @@ class SocialOrderController extends Controller
                 options: array_filter([
                     'reaction' => $data['reaction'] ?? null,
                     'comments' => $data['comments'] ?? null,
-                ], fn ($value) => $value !== null)
+                ], fn ($value) => $value !== null),
+                promotionCode: $data['promotion_code'] ?? null,
+                expectedPaidAmount: isset($data['expected_paid_amount'])
+                    ? (float) $data['expected_paid_amount']
+                    : null
             );
         } catch (\RuntimeException $e) {
             $message = $e->getMessage();
@@ -151,6 +217,20 @@ class SocialOrderController extends Controller
                 'Cảm xúc Facebook không hợp lệ.',
                 'Dịch vụ này không hỗ trợ Comment/Reaction.',
                 'Khóa đặt đơn đã được sử dụng cho nội dung khác.',
+                'Mã khuyến mãi không hợp lệ.',
+                'Mã đang tạm ngưng.',
+                'Mã chưa đến thời gian sử dụng.',
+                'Mã đã hết hạn.',
+                'Mã không áp dụng cho giao dịch này.',
+                'Mã không áp dụng cho dịch vụ này.',
+                'Giá trị giao dịch không đủ điều kiện.',
+                'Mã đã hết lượt sử dụng.',
+                'Bạn đã hết lượt sử dụng mã này.',
+                'Mã không áp dụng được cho giá trị đơn hiện tại.',
+                'Giao dịch không đủ điều kiện khuyến mãi.',
+                'Đối tượng khuyến mãi chưa được hỗ trợ.',
+                'Giao dịch đã sử dụng mã khuyến mãi khác.',
+                'Giá thanh toán đã thay đổi. Vui lòng áp dụng lại mã khuyến mãi.',
             ];
 
             if (in_array($message, $allowed, true)) {

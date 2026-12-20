@@ -19,6 +19,7 @@ class AdminSocialOrderController extends Controller
         $query = SocialOrder::query()
             ->with([
                 'user:id,name,email',
+                'promotionRedemption:id,reference_type,reference_id,code_snapshot,original_amount,discount_amount,paid_amount',
                 'service:id,code,name,platform,category',
                 'provider:id,name,slug,status,balance,currency,exchange_rate_to_vnd,last_checked_at,wallet_balance_vnd,wallet_checked_at,wallet_group,wallet_error',
                 'providerService:id,social_provider_id,provider_service_id,provider_service_name,cost_price_per_1000,priority,is_active',
@@ -26,10 +27,17 @@ class AdminSocialOrderController extends Controller
 
         $filter = $request->validate([
             'order_id' => ['nullable', 'integer', 'min:1'],
+            'promotion' => ['nullable', 'in:used,unused'],
         ]);
 
         if (isset($filter['order_id'])) {
             $query->whereKey((int) $filter['order_id']);
+        }
+
+        if (($filter['promotion'] ?? null) === 'used') {
+            $query->whereHas('promotionRedemption');
+        } elseif (($filter['promotion'] ?? null) === 'unused') {
+            $query->whereDoesntHave('promotionRedemption');
         }
 
         // NOSCAM_SOCIAL_ORDER_FILTER_V3
@@ -128,6 +136,7 @@ class AdminSocialOrderController extends Controller
         $orders = SocialOrder::query()
             ->with([
                 'user:id,name,email',
+                'promotionRedemption:id,reference_type,reference_id,code_snapshot,original_amount,discount_amount,paid_amount',
                 'service:id,name,platform',
                 'provider:id,name,slug,status,balance,currency,exchange_rate_to_vnd,last_checked_at,wallet_balance_vnd,wallet_checked_at,wallet_group,wallet_error',
             ])
@@ -161,6 +170,7 @@ class AdminSocialOrderController extends Controller
     ): JsonResponse {
         $order->load([
             'user:id,name,email',
+            'promotionRedemption:id,reference_type,reference_id,code_snapshot,original_amount,discount_amount,paid_amount',
             'service',
             'provider:id,name,slug,status,balance,currency,exchange_rate_to_vnd,last_checked_at,wallet_balance_vnd,wallet_checked_at,wallet_group,wallet_error',
             'providerService',

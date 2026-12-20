@@ -402,6 +402,36 @@ export const adminService = {
     }
   },
 
+  getPromotionCodes(page = 1) {
+    return adminRequest(() =>
+      apiClient.get(`/admin/finance/promotion-codes?page=${page}`, authOptions()),
+    )
+  },
+
+  createPromotionCode(data) {
+    return adminRequest(() =>
+      apiClient.post('/admin/finance/promotion-codes', data, authOptions()),
+    )
+  },
+
+  updatePromotionCode(id, data) {
+    return adminRequest(() =>
+      apiClient.put(`/admin/finance/promotion-codes/${id}`, data, authOptions()),
+    )
+  },
+
+  togglePromotionCode(id, is_enabled) {
+    return adminRequest(() =>
+      apiClient.patch(`/admin/finance/promotion-codes/${id}/toggle`, { is_enabled }, authOptions()),
+    )
+  },
+
+  getPromotionCodeHistory(id, page = 1) {
+    return adminRequest(() =>
+      apiClient.get(`/admin/finance/promotion-codes/${id}/history?page=${page}`, authOptions()),
+    )
+  },
+
   async getFinancePromotions() {
     return adminRequest(() =>
       apiClient.get('/admin/finance/promotions', authOptions()),
@@ -933,6 +963,7 @@ export const adminService = {
     search = '',
     page = 1,
     orderId = null,
+    promotion = '',
   } = {}) {
     const params = new URLSearchParams()
 
@@ -946,6 +977,10 @@ export const adminService = {
 
     if (search.trim()) {
       params.set('search', search.trim())
+    }
+
+    if (promotion) {
+      params.set('promotion', promotion)
     }
 
     params.set('page', String(page))

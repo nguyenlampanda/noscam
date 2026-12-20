@@ -3,6 +3,8 @@
 namespace App\Services\Social;
 
 use App\Models\SocialOrder;
+use App\Models\PromotionRedemption;
+use App\Services\Promotion\PromotionEngine;
 use App\Models\SocialProviderService;
 use App\Models\SocialService;
 use App\Models\User;
@@ -17,171 +19,57 @@ class SocialOrderService
     ) {
     }
 
-    public function create(
+
+    public function quotePromotion(
         User $user,
         SocialService $service,
-        string $target,
         int $quantity,
-        string $idempotencyKey,
-        array $options = []
-    ): SocialOrder {
+        string $code
+    ): array {
         if (!$service->is_active) {
-            throw new RuntimeException(
-                'Dịch vụ hiện đang tạm ngưng.'
-            );
+            throw new RuntimeException('Dịch vụ hiện đang tạm ngưng.');
         }
 
         if (
             $quantity < (int) $service->min_quantity ||
             $quantity > (int) $service->max_quantity
         ) {
-            throw new RuntimeException(
-                'Số lượng không nằm trong giới hạn dịch vụ.'
-            );
+            throw new RuntimeException('Số lượng không nằm trong giới hạn dịch vụ.');
         }
 
-        /*
-         * Normalize options before idempotency comparison.
-         * Reject invalid combinations before wallet debit.
-         */
         $platform = strtolower(trim((string) $service->platform));
         $category = strtolower(trim((string) $service->category));
 
-        // NOSCAM_INSTAGRAM_COMMENT_OPTIONS_V1
         if (
-            in_array($platform, ['facebook', 'instagram'], true)
-            && $category === 'comment'
+            $platform === 'facebook' &&
+            in_array($category, ['comment', 'reaction'], true)
         ) {
-            if (
-                !isset($options['comments'])
-                || array_key_exists('reaction', $options)
-                || array_diff(array_keys($options), ['comments'])
-            ) {
-                throw new RuntimeException(
-                    'Vui lòng nhập nội dung bình luận hợp lệ.'
-                );
-            }
-
-            $comments = str_replace(
-                ["\r\n", "\r"],
-                "\n",
-                (string) $options['comments']
-            );
-
-            $lines = explode("\n", trim($comments));
-
-            if (
-                count($lines) !== $quantity
-                || count(array_filter(
-                    $lines,
-                    fn ($line) => trim($line) !== ''
-                )) !== $quantity
-            ) {
-                throw new RuntimeException(
-                    'Số dòng bình luận phải bằng số lượng đặt.'
-                );
-            }
-
-            $options = [
-                'comments' => implode(
-                    "\n",
-                    array_map('trim', $lines)
-                ),
-            ];
-        } elseif (
-            $platform === 'facebook'
-            && (
-                $category === 'reaction'
-                || (
-                    $category === 'like'
-                    && (string) $service->code === 'FACEBOOK_LIKE_BUFF_LIKE_KENH_1'
-                )
-            )
-        ) {
-            if (
-                array_key_exists('comments', $options)
-                || array_diff(array_keys($options), ['reaction'])
-            ) {
-                throw new RuntimeException(
-                    'Tùy chọn Reaction không hợp lệ.'
-                );
-            }
-
-            $reaction = strtoupper(
-                trim((string) ($options['reaction'] ?? 'LIKE'))
-            );
-
-            if (!in_array($reaction, [
-                'LIKE', 'LOVE', 'CARE', 'HAHA',
-                'WOW', 'SAD', 'ANGRY'
-            ], true)) {
-                throw new RuntimeException(
-                    'Cảm xúc Facebook không hợp lệ.'
-                );
-            }
-
-            $options = ['reaction' => $reaction];
-        } elseif ($options !== []) {
-            throw new RuntimeException(
-                'Dịch vụ này không hỗ trợ Comment/Reaction.'
-            );
+            throw new RuntimeException('Dịch vụ hiện đang tạm ngưng.');
         }
 
-        // Temporary safety gate until VietnamFB URL support is verified.
-        if (
-            $platform === 'facebook'
-            && in_array($category, ['comment', 'reaction'], true)
-        ) {
-            throw new RuntimeException(
-                'Dịch vụ đang được kiểm tra kết nối API. Vui lòng thử lại sau.'
-            );
+        if ((float) $service->sell_price_per_1000 <= 0) {
+            throw new RuntimeException('Dịch vụ hiện đang tạm ngưng.');
         }
 
-        $existing = SocialOrder::query()
-            ->where(
-                'idempotency_key',
-                $idempotencyKey
-            )
-            ->first();
+        [$providerService, $sellAmount, $costAmount] =
+            $this->resolveOrderPricing($service, $quantity, $platform, $category);
 
-        if ($existing) {
-            if (
-                (int) $existing->user_id !==
-                (int) $user->id
-            ) {
-                throw new RuntimeException(
-                    'Idempotency key không hợp lệ.'
-                );
-            }
+        return app(PromotionEngine::class)->quote(
+            $user,
+            $code,
+            'social',
+            $sellAmount,
+            $costAmount,
+            (int) $service->id
+        );
+    }
 
-            if (
-                (int) $existing->social_service_id !== (int) $service->id
-                || trim((string) $existing->target) !== trim($target)
-                || (int) $existing->quantity !== $quantity
-                || (array) ($existing->order_options ?? []) !== $options
-            ) {
-                throw new RuntimeException(
-                    'Khóa đặt đơn đã được sử dụng cho nội dung khác.'
-                );
-            }
-
-            return $existing;
-        }
-
-        /*
-         * Admin chưa thiết lập giá:
-         * không tạo đơn, không trừ ví.
-         * Khách chỉ nhận thông báo chung.
-         */
-        if (
-            $service->sell_price_per_1000 === null ||
-            (float) $service->sell_price_per_1000 <= 0
-        ) {
-            throw new RuntimeException(
-                'Liên hệ Admin'
-            );
-        }
-
+    private function resolveOrderPricing(
+        SocialService $service,
+        int $quantity,
+        string $platform,
+        string $category
+    ): array {
         $providerService =
             SocialProviderService::query()
                 ->with('provider')
@@ -372,6 +260,189 @@ class SocialOrderService
             4
         );
 
+        return [$providerService, $sellAmount, $costAmount];
+    }
+
+    public function create(
+        User $user,
+        SocialService $service,
+        string $target,
+        int $quantity,
+        string $idempotencyKey,
+        array $options = [],
+        ?string $promotionCode = null,
+        ?float $expectedPaidAmount = null
+    ): SocialOrder {
+        $promotionCode = strtoupper(trim((string) $promotionCode));
+        $promotionCode = $promotionCode !== '' ? $promotionCode : null;
+
+        if (!$service->is_active) {
+            throw new RuntimeException(
+                'Dịch vụ hiện đang tạm ngưng.'
+            );
+        }
+
+        if (
+            $quantity < (int) $service->min_quantity ||
+            $quantity > (int) $service->max_quantity
+        ) {
+            throw new RuntimeException(
+                'Số lượng không nằm trong giới hạn dịch vụ.'
+            );
+        }
+
+        /*
+         * Normalize options before idempotency comparison.
+         * Reject invalid combinations before wallet debit.
+         */
+        $platform = strtolower(trim((string) $service->platform));
+        $category = strtolower(trim((string) $service->category));
+
+        // NOSCAM_INSTAGRAM_COMMENT_OPTIONS_V1
+        if (
+            in_array($platform, ['facebook', 'instagram'], true)
+            && $category === 'comment'
+        ) {
+            if (
+                !isset($options['comments'])
+                || array_key_exists('reaction', $options)
+                || array_diff(array_keys($options), ['comments'])
+            ) {
+                throw new RuntimeException(
+                    'Vui lòng nhập nội dung bình luận hợp lệ.'
+                );
+            }
+
+            $comments = str_replace(
+                ["\r\n", "\r"],
+                "\n",
+                (string) $options['comments']
+            );
+
+            $lines = explode("\n", trim($comments));
+
+            if (
+                count($lines) !== $quantity
+                || count(array_filter(
+                    $lines,
+                    fn ($line) => trim($line) !== ''
+                )) !== $quantity
+            ) {
+                throw new RuntimeException(
+                    'Số dòng bình luận phải bằng số lượng đặt.'
+                );
+            }
+
+            $options = [
+                'comments' => implode(
+                    "\n",
+                    array_map('trim', $lines)
+                ),
+            ];
+        } elseif (
+            $platform === 'facebook'
+            && (
+                $category === 'reaction'
+                || (
+                    $category === 'like'
+                    && (string) $service->code === 'FACEBOOK_LIKE_BUFF_LIKE_KENH_1'
+                )
+            )
+        ) {
+            if (
+                array_key_exists('comments', $options)
+                || array_diff(array_keys($options), ['reaction'])
+            ) {
+                throw new RuntimeException(
+                    'Tùy chọn Reaction không hợp lệ.'
+                );
+            }
+
+            $reaction = strtoupper(
+                trim((string) ($options['reaction'] ?? 'LIKE'))
+            );
+
+            if (!in_array($reaction, [
+                'LIKE', 'LOVE', 'CARE', 'HAHA',
+                'WOW', 'SAD', 'ANGRY'
+            ], true)) {
+                throw new RuntimeException(
+                    'Cảm xúc Facebook không hợp lệ.'
+                );
+            }
+
+            $options = ['reaction' => $reaction];
+        } elseif ($options !== []) {
+            throw new RuntimeException(
+                'Dịch vụ này không hỗ trợ Comment/Reaction.'
+            );
+        }
+
+        // Temporary safety gate until VietnamFB URL support is verified.
+        if (
+            $platform === 'facebook'
+            && in_array($category, ['comment', 'reaction'], true)
+        ) {
+            throw new RuntimeException(
+                'Dịch vụ đang được kiểm tra kết nối API. Vui lòng thử lại sau.'
+            );
+        }
+
+        $existing = SocialOrder::query()
+            ->where(
+                'idempotency_key',
+                $idempotencyKey
+            )
+            ->first();
+
+        if ($existing) {
+            if (
+                (int) $existing->user_id !==
+                (int) $user->id
+            ) {
+                throw new RuntimeException(
+                    'Idempotency key không hợp lệ.'
+                );
+            }
+
+            if (
+                (int) $existing->social_service_id !== (int) $service->id
+                || trim((string) $existing->target) !== trim($target)
+                || (int) $existing->quantity !== $quantity
+                || (array) ($existing->order_options ?? []) !== $options
+                || $this->usedPromotionCode($existing) !== $promotionCode
+                || (
+                    $promotionCode !== null
+                    && $expectedPaidAmount !== null
+                    && round((float) $existing->sell_amount, 4)
+                        !== round($expectedPaidAmount, 4)
+                )
+            ) {
+                throw new RuntimeException(
+                    'Khóa đặt đơn đã được sử dụng cho nội dung khác.'
+                );
+            }
+
+            return $existing;
+        }
+
+        /*
+         * Admin chưa thiết lập giá:
+         * không tạo đơn, không trừ ví.
+         * Khách chỉ nhận thông báo chung.
+         */
+        if (
+            $service->sell_price_per_1000 === null ||
+            (float) $service->sell_price_per_1000 <= 0
+        ) {
+            throw new RuntimeException(
+                'Liên hệ Admin'
+            );
+        }
+
+        [$providerService, $sellAmount, $costAmount] =
+            $this->resolveOrderPricing($service, $quantity, $platform, $category);
+
         return DB::transaction(
             function () use (
                 $user,
@@ -381,6 +452,8 @@ class SocialOrderService
                 $quantity,
                 $idempotencyKey,
                 $options,
+                $promotionCode,
+                $expectedPaidAmount,
                 $sellAmount,
                 $costAmount
             ) {
@@ -400,6 +473,13 @@ class SocialOrderService
                         || trim((string) $existing->target) !== trim($target)
                         || (int) $existing->quantity !== $quantity
                         || (array) ($existing->order_options ?? []) !== $options
+                || $this->usedPromotionCode($existing) !== $promotionCode
+                || (
+                    $promotionCode !== null
+                    && $expectedPaidAmount !== null
+                    && round((float) $existing->sell_amount, 4)
+                        !== round($expectedPaidAmount, 4)
+                )
                     ) {
                         throw new RuntimeException(
                             'Khóa đặt đơn đã được sử dụng cho nội dung khác.'
@@ -499,9 +579,44 @@ class SocialOrderService
 
                 $order->save();
 
+                // NOSCAM_PROMOTION_SOCIAL_PAYMENT_V1
+                // Redemption and wallet debit share the outer transaction.
+                $paidAmount = $sellAmount;
+                $promotion = null;
+
+                if ($promotionCode !== null) {
+                    $promotion = app(PromotionEngine::class)->consume(
+                        user: $user,
+                        code: $promotionCode,
+                        scope: 'social',
+                        amount: $sellAmount,
+                        cost: $costAmount,
+                        serviceId: (int) $service->id,
+                        referenceType: SocialOrder::class,
+                        referenceId: (int) $order->id
+                    );
+
+                    $paidAmount = (float) $promotion->paid_amount;
+
+                    if (
+                        $expectedPaidAmount !== null
+                        && round($expectedPaidAmount, 4) !== round($paidAmount, 4)
+                    ) {
+                        throw new RuntimeException(
+                            'Giá thanh toán đã thay đổi. Vui lòng áp dụng lại mã khuyến mãi.'
+                        );
+                    }
+
+                    $order->sell_amount = $paidAmount;
+                    $order->profit_amount = round(
+                        $paidAmount - $costAmount, 4
+                    );
+                    $order->save();
+                }
+
                 $this->walletService->debit(
                     user: $user,
-                    amount: $sellAmount,
+                    amount: $paidAmount,
                     type: 'order',
                     referenceType:
                         SocialOrder::class,
@@ -517,6 +632,12 @@ class SocialOrderService
                             $service->id,
                         'quantity' =>
                             $quantity,
+                        ...($promotion ? [
+                            'promotion_code' => $promotion->code_snapshot,
+                            'original_amount' => $promotion->original_amount,
+                            'discount_amount' => $promotion->discount_amount,
+                            'paid_amount' => $promotion->paid_amount,
+                        ] : []),
                     ]
                 );
 
@@ -530,6 +651,19 @@ class SocialOrderService
             },
             3
         );
+    }
+
+    private function usedPromotionCode(SocialOrder $order): ?string
+    {
+        $query = PromotionRedemption::query()
+            ->where('reference_type', SocialOrder::class)
+            ->where('reference_id', $order->id);
+
+        if (DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        return $query->value('code_snapshot');
     }
 
     public function refund(

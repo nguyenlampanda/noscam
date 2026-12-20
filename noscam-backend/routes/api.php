@@ -521,6 +521,11 @@ Route::get(
     );
 
     Route::post(
+        '/social/orders/promotion-quote',
+        [SocialOrderController::class, 'quotePromotion']
+    )->middleware('throttle:30,1');
+
+    Route::post(
         '/social/orders',
         [SocialOrderController::class, 'store']
     );
@@ -987,6 +992,13 @@ Route::prefix('admin')
             '/finance/summary',
             [\App\Http\Controllers\Api\AdminFinanceController::class, 'summary']
         );
+
+
+        Route::get('/finance/promotion-codes', [\App\Http\Controllers\Api\AdminPromotionCodeController::class, 'index']);
+        Route::post('/finance/promotion-codes', [\App\Http\Controllers\Api\AdminPromotionCodeController::class, 'store']);
+        Route::put('/finance/promotion-codes/{id}', [\App\Http\Controllers\Api\AdminPromotionCodeController::class, 'update'])->whereNumber('id');
+        Route::patch('/finance/promotion-codes/{id}/toggle', [\App\Http\Controllers\Api\AdminPromotionCodeController::class, 'toggle'])->whereNumber('id');
+        Route::get('/finance/promotion-codes/{id}/history', [\App\Http\Controllers\Api\AdminPromotionCodeController::class, 'history'])->whereNumber('id');
 
         Route::get('/finance/promotions', [\App\Http\Controllers\Api\AdminTopupPromotionController::class, 'index']);
         Route::post('/finance/promotions', [\App\Http\Controllers\Api\AdminTopupPromotionController::class, 'store']);

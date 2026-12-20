@@ -480,6 +480,16 @@ const customerService = {
     )
   },
 
+  async quoteSocialPromotion(data) {
+    return customerRequest(() =>
+      apiClient.post(
+        '/social/orders/promotion-quote',
+        data,
+        authOptions(),
+      ),
+    )
+  },
+
   async createOrder(data) {
     return customerRequest(() =>
       apiClient.post(

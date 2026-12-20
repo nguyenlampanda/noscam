@@ -1,3 +1,4 @@
+import PromotionOrderSummary from '../components/PromotionOrderSummary'
 import { useLocation as useCareLocation } from 'react-router-dom'
 import { useRef as useCareRef } from 'react'
 import CustomerOrderTimeline from '../components/customer-care/CustomerOrderTimeline'
@@ -1054,6 +1055,11 @@ async function handleCancelOrder(item) {
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-black text-slate-950">{item.code}</div>
+                          {item.promotion_code && (
+                            <div className="text-[11px] font-bold text-blue-600">
+                              KM: {item.promotion_code}
+                            </div>
+                          )}
                           <div className="truncate text-xs text-slate-500">{item.service?.name || 'Dịch vụ'}</div>
                           <div className="mt-1 text-[11px] text-slate-400">{number(item.quantity)} lượt · {customerProgressLabel(item)}</div>
                         </div>
@@ -1065,6 +1071,7 @@ async function handleCancelOrder(item) {
                         </div>
                       </summary>
                       <div className="noscam-customer-order-detail border-l-4 border-l-blue-500 border-t border-blue-100 bg-blue-50/20 p-4 md:p-5">
+                        <PromotionOrderSummary order={item} />
                         <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
                           <div>
                             <div className="text-[10px] font-black uppercase tracking-widest text-blue-500">Thông tin mở rộng</div>

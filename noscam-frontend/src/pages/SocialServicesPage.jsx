@@ -91,13 +91,14 @@ function isFacebookLikeService(service) {
   )
 }
 
-function getOrderKey(serviceId, target, quantity, options = {}) {
+function getOrderKey(serviceId, target, quantity, options = {}, promotion = '') {
   const fingerprint = JSON.stringify([
     String(serviceId),
     String(target).trim(),
     Number(quantity),
     options.reaction || '',
     options.comments || '',
+    ...(promotion ? [promotion] : []),
   ])
 
   const storageKey = 'noscam-social-pending-order'
@@ -391,6 +392,11 @@ function SocialServicesContent({ customerSessionToken }) {
     useState(false)
 
   const [invalidFields, setInvalidFields] = useState([])
+  const [promotionCode, setPromotionCode] = useState('')
+  const [promotionQuote, setPromotionQuote] = useState(null)
+  const [promotionError, setPromotionError] = useState('')
+  const [promotionLoading, setPromotionLoading] = useState(false)
+  const promotionRequestRef = useRef(0)
 
   useEffect(() => {
     if (!invalidFields.length) return
@@ -725,6 +731,23 @@ function SocialServicesContent({ customerSessionToken }) {
     selected,
     numericQuantity,
   ])
+
+  const activePromotion =
+    promotionQuote &&
+    promotionQuote.code === promotionCode.trim().toUpperCase() &&
+    promotionQuote.serviceId === selected?.id &&
+    promotionQuote.quantity === numericQuantity &&
+    promotionQuote.sessionToken === customerSessionToken &&
+    Math.abs(Number(promotionQuote.original_amount) - total) < 0.0001
+      ? promotionQuote
+      : null
+
+  const payableTotal = activePromotion
+    ? Number(activePromotion.paid_amount)
+    : total
+
+  const checkoutInsufficient =
+    balance === null || payableTotal > balance
 
   const [depositQrOpen, setDepositQrOpen] = useState(false)
 
@@ -1210,10 +1233,6 @@ function SocialServicesContent({ customerSessionToken }) {
       return
     }
 
-    if (insufficient) {
-      return
-    }
-
     if (
       !targetValidation.valid
     ) {
@@ -1222,6 +1241,11 @@ function SocialServicesContent({ customerSessionToken }) {
       return
     }
 
+    promotionRequestRef.current += 1
+    setPromotionCode('')
+    setPromotionQuote(null)
+    setPromotionError('')
+    setPromotionLoading(false)
     setConfirmOpen(true)
   }
 
@@ -1365,6 +1389,74 @@ function SocialServicesContent({ customerSessionToken }) {
   ])
 
 
+  function clearPromotion(value = '') {
+    promotionRequestRef.current += 1
+    setPromotionCode(value)
+    setPromotionQuote(null)
+    setPromotionError('')
+    setPromotionLoading(false)
+  }
+
+  async function applyPromotion() {
+    const code = promotionCode.trim().toUpperCase()
+    if (!selected || submitting || promotionLoading) return
+
+    if (!code) {
+      setPromotionError('Vui lòng nhập mã khuyến mãi.')
+      return
+    }
+
+    const token = customerSessionToken
+    const requestId = ++promotionRequestRef.current
+    const serviceId = selected.id
+    const quantity = numericQuantity
+
+    setPromotionQuote(null)
+    setPromotionError('')
+    setPromotionLoading(true)
+
+    const isCurrent = () =>
+      promotionRequestRef.current === requestId &&
+      Boolean(token) &&
+      getCustomerToken() === token
+
+    try {
+      const response = await customerService.quoteSocialPromotion({
+        service_id: serviceId,
+        quantity,
+        promotion_code: code,
+      })
+
+      if (!isCurrent()) return
+
+      const quote = response?.data?.data ?? response?.data ?? response
+
+      if (
+        quote?.code !== code ||
+        !Number.isFinite(Number(quote.paid_amount)) ||
+        Number(quote.paid_amount) <= 0 ||
+        Number(quote.discount_amount) <= 0 ||
+        Math.abs(Number(quote.original_amount) - total) >= 0.0001
+      ) {
+        throw new Error('Giá dịch vụ đã thay đổi. Vui lòng kiểm tra lại.')
+      }
+
+      setPromotionCode(code)
+      setPromotionQuote({
+        ...quote,
+        serviceId,
+        quantity,
+        sessionToken: token,
+      })
+    } catch (err) {
+      if (isCurrent()) {
+        setPromotionError(err?.message || 'Không thể áp dụng mã.')
+      }
+    } finally {
+      if (isCurrent()) setPromotionLoading(false)
+    }
+  }
+
   async function confirmOrder() {
     const requestToken = customerSessionToken
     const sameOrderAccount = () =>
@@ -1378,6 +1470,22 @@ function SocialServicesContent({ customerSessionToken }) {
       submitting ||
       !selected
     ) {
+      return
+    }
+
+    if (promotionLoading || checkoutInsufficient) return
+
+    if (promotionCode.trim() && !activePromotion) {
+      setPromotionError('Vui lòng áp dụng hoặc bỏ mã trước khi đặt đơn.')
+      return
+    }
+
+    if (
+      activePromotion &&
+      Date.parse(activePromotion.ends_at) <= Date.now()
+    ) {
+      setPromotionQuote(null)
+      setPromotionError('Mã đã hết hạn.')
       return
     }
 
@@ -1404,6 +1512,14 @@ function SocialServicesContent({ customerSessionToken }) {
       await customerService.createOrder({
         service_id: selected.id,
         ...orderOptions,
+        ...(activePromotion
+          ? {
+              promotion_code: activePromotion.code,
+              expected_paid_amount: Number(
+                activePromotion.paid_amount
+              ).toFixed(4),
+            }
+          : {}),
         target: target.trim(),
         quantity:
           numericQuantity,
@@ -1413,6 +1529,7 @@ function SocialServicesContent({ customerSessionToken }) {
             target,
             numericQuantity,
             orderOptions,
+            activePromotion?.code || '',
           ),
       })
 
@@ -2550,12 +2667,11 @@ function SocialServicesContent({ customerSessionToken }) {
                       </button>
                     ) : insufficient ? (
                       <button
-                        type="button"
-                        onClick={() => setDepositQrOpen(true)}
-                        className="flex w-full items-center justify-center rounded-2xl bg-slate-950 px-5 py-4 font-black text-white"
+                        type="submit"
+                        disabled={submitting}
+                        className="w-full rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 disabled:opacity-50"
                       >
-                        Nạp thêm{' '}
-                        {money(depositAmount)}
+                        Tiếp tục / Nhập mã khuyến mãi
                       </button>
                     ) : (
                       <button
@@ -2703,7 +2819,7 @@ function SocialServicesContent({ customerSessionToken }) {
                 onClick={(e) =>
                   e.stopPropagation()
                 }
-                className="w-full max-w-lg rounded-[28px] bg-white p-6 shadow-2xl"
+                className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-4 shadow-xl sm:p-5"
               >
                 <div className="flex items-center gap-3">
                   <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50">
@@ -2777,11 +2893,79 @@ function SocialServicesContent({ customerSessionToken }) {
                       </div>
 
                       <div className="mt-1 text-lg font-black text-blue-600">
-                        {money(total)}
+                        {money(payableTotal)}
                       </div>
                     </div>
                   </div>
                 </div>
+
+
+                <div className="mt-3 space-y-2 rounded-xl border border-slate-200 p-3">
+                  <label htmlFor="social-promotion-code" className="text-xs font-bold text-slate-700">
+                    Mã khuyến mãi
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="social-promotion-code"
+                      value={promotionCode}
+                      maxLength={64}
+                      autoComplete="off"
+                      placeholder="Nhập mã khuyến mãi"
+                      disabled={submitting}
+                      onChange={event => clearPromotion(event.target.value.toUpperCase())}
+                      className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm uppercase outline-none focus:border-blue-500"
+                    />
+                    <button
+                      type="button"
+                      disabled={submitting || promotionLoading || !promotionCode.trim()}
+                      onClick={applyPromotion}
+                      className="shrink-0 rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+                    >
+                      {promotionLoading ? 'Đang kiểm tra...' : 'Áp dụng'}
+                    </button>
+                  </div>
+
+                  {promotionError && (
+                    <p role="alert" className="text-xs text-red-600">{promotionError}</p>
+                  )}
+
+                  {promotionCode && (
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => clearPromotion()}
+                      className="text-xs font-bold text-slate-500 hover:text-red-600"
+                    >
+                      Bỏ mã
+                    </button>
+                  )}
+
+                  {activePromotion && (
+                    <div className="space-y-2 rounded-lg bg-slate-50 p-3 text-sm">
+                      <div className="text-xs font-bold text-emerald-600">
+                        Đã áp dụng {activePromotion.code}
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500">Giá gốc</span>
+                        <strong>{money(activePromotion.original_amount)}</strong>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-slate-500">Giảm giá</span>
+                        <strong className="text-emerald-600">-{money(activePromotion.discount_amount)}</strong>
+                      </div>
+                      <div className="flex justify-between gap-2 border-t border-slate-200 pt-2">
+                        <span className="font-bold">Thực thanh toán</span>
+                        <strong className="text-blue-700">{money(payableTotal)}</strong>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {checkoutInsufficient && (
+                  <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                    Số dư chưa đủ để thanh toán. Bạn có thể áp dụng mã hoặc quay lại để nạp thêm.
+                  </div>
+                )}
 
                 <div className="mt-3 rounded-2xl border border-blue-100 bg-blue-50/60 p-4">
                   <div className="flex justify-between gap-3 text-sm">
@@ -2793,7 +2977,7 @@ function SocialServicesContent({ customerSessionToken }) {
                   <div className="mt-2 flex justify-between gap-3 text-sm">
                     <span className="text-slate-600">Dự kiến sau thanh toán</span>
                     <strong className="text-blue-600">
-                      {balance === null ? 'Chưa xác định' : money(balance - total)}
+                      {balance === null ? 'Chưa xác định' : money(balance - payableTotal)}
                     </strong>
                   </div>
                 </div>
@@ -2816,9 +3000,7 @@ function SocialServicesContent({ customerSessionToken }) {
 
                   <button
                     type="button"
-                    disabled={
-                      submitting
-                    }
+                    disabled={submitting || promotionLoading || checkoutInsufficient || Boolean(promotionCode.trim() && !activePromotion)}
                     onClick={
                       confirmOrder
                     }

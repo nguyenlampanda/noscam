@@ -3,7 +3,7 @@ import './AdminFinance.css'
 import AdminNav from '../../components/admin/AdminNav'
 import { useEffect, useState } from 'react'
 import { adminService } from '../../services/adminService'
-import AdminTopupPromotions from './AdminTopupPromotions'
+import AdminPromotionCenter from './AdminPromotionCenter'
 
 const money = (value) =>
   Number(value ?? 0).toLocaleString('vi-VN', {
@@ -340,7 +340,7 @@ export default function AdminFinancePage() {
           />
 
           <ManualWalletCredit />
-            <AdminTopupPromotions />
+            <AdminPromotionCenter />
 
           <p className="text-xs leading-6 text-slate-500">
             Các chỉ số theo kỳ dùng ngày phát sinh giao dịch ví hoặc ngày tạo đơn.
