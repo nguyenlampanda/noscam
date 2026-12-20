@@ -874,7 +874,7 @@ function AdminPage({
         </div>
       </header>
 
-      <main className="relative overflow-hidden">
+      <main className="admin-compact-v16 relative overflow-hidden">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-[900px] -translate-x-1/2 rounded-full bg-blue-400/10 blur-[140px]"

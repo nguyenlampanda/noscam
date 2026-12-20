@@ -536,3 +536,52 @@
     font-size: 22px !important;
   }
 }
+
+
+/* NOSCAM_FINANCE_COMPACT_V15 */
+.finance-compact-v15 .finance-stat {
+    min-height: 0;
+    padding: 10px;
+    border-radius: 12px;
+    box-shadow: none;
+}
+.finance-compact-v15 .finance-stat > p:first-child {
+    font-size: 11px;
+    line-height: 16px;
+}
+.finance-compact-v15 .finance-stat > p:nth-child(2) {
+    font-size: 16px;
+    line-height: 22px;
+    margin-top: 4px;
+}
+.finance-compact-v15 .finance-stat > p:nth-child(3) {
+    font-size: 10px;
+    line-height: 15px;
+    margin-top: 4px;
+}
+.finance-compact-v15 .finance-recent {
+    padding: 12px;
+    border-radius: 12px;
+    box-shadow: none;
+}
+.finance-compact-v15 .finance-recent-list {
+    display: grid;
+    gap: 4px;
+}
+.finance-compact-v15 .finance-recent-item {
+    min-height: 42px;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+.finance-compact-v15 .finance-recent-avatar {
+    width: 30px;
+    height: 30px;
+}
+.finance-compact-v15 .finance-recent-person,
+.finance-compact-v15 .finance-recent-right {
+    font-size: 12px;
+}
+.finance-compact-v15 .finance-recent-person small,
+.finance-compact-v15 .finance-recent-right small {
+    font-size: 10px;
+}

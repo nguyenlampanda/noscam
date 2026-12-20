@@ -154,7 +154,7 @@ export default function AdminCustomServicesPage() {
     <div className="min-h-screen bg-slate-50">
       <AdminNav />
 
-      <main className="mx-auto max-w-[1600px] px-3 py-6 sm:px-6">
+      <main className="admin-compact-v16 admin-business-compact-v14 mx-auto max-w-[1600px] px-3 py-6 sm:px-6">
         <h1 className="text-2xl font-black text-slate-950">
           Quản lý dịch vụ khác
         </h1>

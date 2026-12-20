@@ -1,4 +1,3 @@
-import AdminFloatingChat from './AdminFloatingChat'
 import {
   useEffect,
   useState,
@@ -121,7 +120,11 @@ function ProtectedAdminRoute({
     )
   }
 
-  return <>{children}<AdminFloatingChat /></>
+  return (
+    <>
+      <div className="noscam-admin-shell">{children}</div>
+    </>
+  )
 }
 
 export default ProtectedAdminRoute

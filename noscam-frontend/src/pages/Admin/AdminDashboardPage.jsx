@@ -318,7 +318,7 @@ export default function AdminDashboardPage() {
     <div className="min-h-screen bg-slate-50">
       <AdminNav />
 
-      <main className="mx-auto max-w-7xl space-y-2 px-2 py-1.5 sm:px-4 lg:px-6">
+      <main className="noscam-admin-dashboard mx-auto max-w-7xl space-y-2 px-2 py-1.5 sm:px-4 lg:px-6">
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-base font-bold text-slate-950">
@@ -332,21 +332,303 @@ export default function AdminDashboardPage() {
 
         {/* NOSCAM_WALLET_PANEL_V1 */}
         {/* NOSCAM_LIVE_USERS_PANEL_V1 */}
-        <LiveUsersPanel />
 
-        {/* NOSCAM_TRAFFIC_DASHBOARD_V2 */}
-        <div className="space-y-3">
-          <GoogleTrafficOverview compact />
-          <CustomerTrafficOverview compact />
 
-          <Link
+
+
+
+
+
+        {/* NOSCAM_ADMIN_DASHBOARD_V12F */}
+        <div className="admin-dashboard-traffic-first">
+          <div className="admin-traffic-detail-link">
+            <Link
             to="/admin/control-center"
             className="inline-flex rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
           >
             Xem Traffic và SEO chi tiết →
           </Link>
+          </div>
+          <div className="admin-dashboard-visible admin-traffic-online">
+            <LiveUsersPanel />
+          </div>
+          <div className="admin-dashboard-visible admin-traffic-customer">
+            <CustomerTrafficOverview compact />
+          </div>
+          <div className="admin-dashboard-visible admin-traffic-google">
+            <GoogleTrafficOverview compact />
+          </div>
+
         </div>
 
+        <details className="rounded-lg border border-slate-200 bg-white px-2 py-1.5">
+          <summary className="cursor-pointer text-xs font-bold text-blue-600">
+            Bộ lọc thời gian
+          </summary>
+
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {[
+              ['today', 'Hôm nay'],
+              ['7', '7 ngày'],
+              ['30', '30 ngày'],
+              ['month', 'Tháng này'],
+              ['year', 'Năm nay'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => quickRange(key)}
+                className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-600"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
+            <select
+              aria-label="Chế độ thời gian"
+              value={mode}
+              onChange={e => setMode(e.target.value)}
+              className={inputClass}
+            >
+              <option value="day">Theo ngày</option>
+              <option value="month">Theo tháng</option>
+              <option value="year">Theo năm</option>
+              <option value="range">Tùy chọn</option>
+            </select>
+
+            {mode === 'day' && (
+              <input aria-label="Ngày" type="date" value={date}
+                onChange={e => setDate(e.target.value)} className={inputClass} />
+            )}
+
+            {mode === 'month' && (
+              <input aria-label="Tháng" type="month" value={month}
+                onChange={e => setMonth(e.target.value)} className={inputClass} />
+            )}
+
+            {mode === 'year' && (
+              <input aria-label="Năm" type="number" min="2000" max="2100"
+                value={year} onChange={e => setYear(e.target.value)}
+                className={inputClass} />
+            )}
+
+            {mode === 'range' && <>
+              <input aria-label="Từ ngày" type="date" value={from}
+                onChange={e => setFrom(e.target.value)} className={inputClass} />
+              <input aria-label="Đến ngày" type="date" value={to}
+                onChange={e => setTo(e.target.value)} className={inputClass} />
+            </>}
+
+            <button
+              type="button"
+              onClick={applyRange}
+              className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white"
+            >
+              Áp dụng
+            </button>
+          </div>
+
+          {rangeError && (
+            <p className="mt-2 text-xs text-red-600">{rangeError}</p>
+          )}
+        </details>
+
+        {error && (
+          <div className="rounded-lg bg-red-50 p-3 text-xs text-red-700">
+            {error}
+          </div>
+        )}
+
+
+
+        <section className="admin-business-kpis grid grid-cols-2 gap-1.5 lg:grid-cols-4">
+          {[
+            ['Doanh thu', showMoney(finance.revenue), 'text-blue-700'],
+            ['Giá vốn API', showMoney(finance.cost), 'text-orange-700'],
+            ['Lợi nhuận gộp', showMoney(finance.profit),
+              Number(finance.profit) < 0 ? 'text-red-700' : 'text-emerald-700'],
+            ['Đơn hoàn thành / một phần', show(finance.orders), 'text-violet-700'],
+          ].map(([label, value, color]) => (
+            <div key={label} className={panel}>
+              <div className="text-[11px] font-semibold text-slate-500">
+                {label}
+              </div>
+              <div className={`mt-1 break-words text-sm font-bold tabular-nums sm:text-lg ${color}`}>
+                {value}
+              </div>
+            </div>
+          ))}
+        </section>
+
+        <section className={panel}>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-xs font-bold text-slate-900">
+              Việc cần theo dõi
+            </h2>
+            <span className="text-[10px] text-slate-400">Toàn hệ thống</span>
+          </div>
+
+          {loading || error ? (
+            <p className="text-xs text-slate-500">
+              {loading ? 'Đang tải...' : 'Chưa tải được dữ liệu'}
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-1.5">
+                {pendingItems.map(([label, count, to]) => (
+                  <Link
+                    key={label}
+                    to={to}
+                    className="flex items-center gap-2 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50"
+                  >
+                    {label}
+                    <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-black text-white">
+                      {number(count)}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+
+              {!pendingItems.length && !unknownItems && (
+                <p className="text-xs font-semibold text-emerald-700">
+                  Không có công việc thuộc các trạng thái đang theo dõi.
+                </p>
+              )}
+
+              {unknownItems && (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  Một số bộ đếm chưa có dữ liệu.
+                </p>
+              )}
+            </>
+          )}
+        </section>
+
+        <section>
+          <h2 className="mb-1 text-xs font-bold text-slate-900">
+            Hoạt động website
+          </h2>
+
+          <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 lg:grid-cols-5">
+            {modules.map(item => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`${panel} transition hover:border-blue-300 hover:bg-blue-50/50`}
+              >
+                <div className="mb-1 flex items-center gap-1.5">
+                  <span className="grid h-4 w-4 shrink-0 place-items-center text-xs font-bold text-blue-600">
+                    {item.symbol}
+                  </span>
+
+                  <h3 className="min-w-0 flex-1 text-xs font-black text-slate-900">
+                    {item.title}
+                  </h3>
+
+                  <span className="text-xs text-blue-500">→</span>
+                </div>
+
+                <div className="space-y-0.5">
+                  {item.rows.map(([label, value]) => (
+                    <div key={label} className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="text-slate-500">{label}</span>
+                      <strong className="shrink-0 tabular-nums text-slate-900">
+                        {value}
+                      </strong>
+                    </div>
+                  ))}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        <details className={panel} open>
+          <summary className="cursor-pointer text-xs font-bold text-slate-900">
+            Thu chi theo từng API
+            <span className="ml-2 text-[10px] font-normal text-slate-400">
+              {providers.length} nhà cung cấp
+            </span>
+          </summary>
+
+          {loading || error ? (
+            <p className="mt-2 text-xs text-slate-500">
+              {loading ? 'Đang tải...' : 'Chưa tải được dữ liệu'}
+            </p>
+          ) : providers.length === 0 ? (
+            <p className="mt-2 text-xs text-slate-500">Chưa có dữ liệu.</p>
+          ) : (
+            <div className="mt-2">
+
+              <table className="hidden w-full text-left text-xs sm:table">
+                <thead className="bg-slate-50 text-slate-500">
+                  <tr>
+                    {['Nhà cung cấp', 'Đơn', 'Doanh thu', 'Giá vốn', 'Lợi nhuận'].map(label => (
+                      <th key={label} className="px-2 py-1.5 font-semibold">{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {providers.map(provider => {
+                    const profit = Number(provider.revenue) - Number(provider.cost)
+
+                    return (
+                      <tr key={provider.id ?? 'unassigned'} className="border-b border-slate-100">
+                        <td className="px-2 py-1.5 font-bold">{provider.name}</td>
+                        <td className="px-2 py-1.5">{number(provider.orders)}</td>
+                        <td className="px-2 py-1.5">{money(provider.revenue)}</td>
+                        <td className="px-2 py-1.5">{money(provider.cost)}</td>
+                        <td className={`px-2 py-1.5 font-bold ${profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+                          {money(profit)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+
+              <div className="divide-y divide-slate-100 sm:hidden">
+                {providers.map(provider => {
+                  const profit = Number(provider.revenue) - Number(provider.cost)
+
+                  return (
+                    <div key={provider.id ?? 'unassigned'} className="py-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <strong>{provider.name}</strong>
+                        <span className="text-slate-500">{number(provider.orders)} đơn</span>
+                      </div>
+                      <div className="mt-1 grid grid-cols-3 gap-1 text-[10px]">
+                        {[
+                          ['Doanh thu', provider.revenue],
+                          ['Giá vốn', provider.cost],
+                          ['Lợi nhuận', profit],
+                        ].map(([label, value]) => (
+                          <div key={label} className="min-w-0">
+                            <div className="text-slate-500">{label}</div>
+                            <div className="break-words font-bold">{money(value)}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          <p className="mt-2 text-[10px] leading-4 text-slate-400">
+            Doanh thu sau hoàn tiền; chỉ tính đơn hoàn thành hoặc một phần
+            theo ngày tạo. Lợi nhuận gộp chưa trừ chi phí vận hành.
+          </p>
+        </details>
+
+
+
+        {/* NOSCAM_ADMIN_DASHBOARD_V12B */}
+        <div className="admin-dashboard-secondary">
+          <div className="admin-dashboard-visible">
         <section className="rounded-lg border border-slate-200 bg-white p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-slate-900">
@@ -503,275 +785,20 @@ export default function AdminDashboardPage() {
             Sau khi nạp API, hệ thống tự gửi lại các đơn đủ điều kiện.
           </p>
         </section>
+            </div>
 
-        <details className="rounded-lg border border-slate-200 bg-white px-2 py-1.5">
-          <summary className="cursor-pointer text-xs font-bold text-blue-600">
-            Bộ lọc thời gian
-          </summary>
 
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {[
-              ['today', 'Hôm nay'],
-              ['7', '7 ngày'],
-              ['30', '30 ngày'],
-              ['month', 'Tháng này'],
-              ['year', 'Năm nay'],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => quickRange(key)}
-                className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-blue-600"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
-            <select
-              aria-label="Chế độ thời gian"
-              value={mode}
-              onChange={e => setMode(e.target.value)}
-              className={inputClass}
-            >
-              <option value="day">Theo ngày</option>
-              <option value="month">Theo tháng</option>
-              <option value="year">Theo năm</option>
-              <option value="range">Tùy chọn</option>
-            </select>
-
-            {mode === 'day' && (
-              <input aria-label="Ngày" type="date" value={date}
-                onChange={e => setDate(e.target.value)} className={inputClass} />
-            )}
-
-            {mode === 'month' && (
-              <input aria-label="Tháng" type="month" value={month}
-                onChange={e => setMonth(e.target.value)} className={inputClass} />
-            )}
-
-            {mode === 'year' && (
-              <input aria-label="Năm" type="number" min="2000" max="2100"
-                value={year} onChange={e => setYear(e.target.value)}
-                className={inputClass} />
-            )}
-
-            {mode === 'range' && <>
-              <input aria-label="Từ ngày" type="date" value={from}
-                onChange={e => setFrom(e.target.value)} className={inputClass} />
-              <input aria-label="Đến ngày" type="date" value={to}
-                onChange={e => setTo(e.target.value)} className={inputClass} />
-            </>}
-
-            <button
-              type="button"
-              onClick={applyRange}
-              className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white"
-            >
-              Áp dụng
-            </button>
-          </div>
-
-          {rangeError && (
-            <p className="mt-2 text-xs text-red-600">{rangeError}</p>
-          )}
-        </details>
-
-        {error && (
-          <div className="rounded-lg bg-red-50 p-3 text-xs text-red-700">
-            {error}
-          </div>
-        )}
-
-        <CustomServiceFinancePanel
+          <div className="admin-dashboard-visible">
+<CustomServiceFinancePanel
           summary={data?.custom_orders}
           loading={loading}
           error={error}
         />
-
-        <section className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
-          {[
-            ['Doanh thu', showMoney(finance.revenue), 'text-blue-700'],
-            ['Giá vốn API', showMoney(finance.cost), 'text-orange-700'],
-            ['Lợi nhuận gộp', showMoney(finance.profit),
-              Number(finance.profit) < 0 ? 'text-red-700' : 'text-emerald-700'],
-            ['Đơn hoàn thành / một phần', show(finance.orders), 'text-violet-700'],
-          ].map(([label, value, color]) => (
-            <div key={label} className={panel}>
-              <div className="text-[11px] font-semibold text-slate-500">
-                {label}
-              </div>
-              <div className={`mt-1 break-words text-sm font-bold tabular-nums sm:text-lg ${color}`}>
-                {value}
-              </div>
             </div>
-          ))}
-        </section>
+        </div>
 
-        <section className={panel}>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-xs font-bold text-slate-900">
-              Việc cần theo dõi
-            </h2>
-            <span className="text-[10px] text-slate-400">Toàn hệ thống</span>
-          </div>
-
-          {loading || error ? (
-            <p className="text-xs text-slate-500">
-              {loading ? 'Đang tải...' : 'Chưa tải được dữ liệu'}
-            </p>
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-1.5">
-                {pendingItems.map(([label, count, to]) => (
-                  <Link
-                    key={label}
-                    to={to}
-                    className="flex items-center gap-2 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50"
-                  >
-                    {label}
-                    <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-black text-white">
-                      {number(count)}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-
-              {!pendingItems.length && !unknownItems && (
-                <p className="text-xs font-semibold text-emerald-700">
-                  Không có công việc thuộc các trạng thái đang theo dõi.
-                </p>
-              )}
-
-              {unknownItems && (
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Một số bộ đếm chưa có dữ liệu.
-                </p>
-              )}
-            </>
-          )}
-        </section>
-
-        <section>
-          <h2 className="mb-1 text-xs font-bold text-slate-900">
-            Hoạt động website
-          </h2>
-
-          <div className="grid grid-cols-2 gap-1.5 md:grid-cols-3 lg:grid-cols-5">
-            {modules.map(item => (
-              <Link
-                key={item.to}
-                to={item.to}
-                className={`${panel} transition hover:border-blue-300 hover:bg-blue-50/50`}
-              >
-                <div className="mb-1 flex items-center gap-1.5">
-                  <span className="grid h-4 w-4 shrink-0 place-items-center text-xs font-bold text-blue-600">
-                    {item.symbol}
-                  </span>
-
-                  <h3 className="min-w-0 flex-1 text-xs font-black text-slate-900">
-                    {item.title}
-                  </h3>
-
-                  <span className="text-xs text-blue-500">→</span>
-                </div>
-
-                <div className="space-y-0.5">
-                  {item.rows.map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="text-slate-500">{label}</span>
-                      <strong className="shrink-0 tabular-nums text-slate-900">
-                        {value}
-                      </strong>
-                    </div>
-                  ))}
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        <details className={panel}>
-          <summary className="cursor-pointer text-xs font-bold text-slate-900">
-            Thu chi theo từng API
-            <span className="ml-2 text-[10px] font-normal text-slate-400">
-              {providers.length} nhà cung cấp
-            </span>
-          </summary>
-
-          {loading || error ? (
-            <p className="mt-2 text-xs text-slate-500">
-              {loading ? 'Đang tải...' : 'Chưa tải được dữ liệu'}
-            </p>
-          ) : providers.length === 0 ? (
-            <p className="mt-2 text-xs text-slate-500">Chưa có dữ liệu.</p>
-          ) : (
-            <div className="mt-2">
-
-              <table className="hidden w-full text-left text-xs sm:table">
-                <thead className="bg-slate-50 text-slate-500">
-                  <tr>
-                    {['Nhà cung cấp', 'Đơn', 'Doanh thu', 'Giá vốn', 'Lợi nhuận'].map(label => (
-                      <th key={label} className="px-2 py-1.5 font-semibold">{label}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {providers.map(provider => {
-                    const profit = Number(provider.revenue) - Number(provider.cost)
-
-                    return (
-                      <tr key={provider.id ?? 'unassigned'} className="border-b border-slate-100">
-                        <td className="px-2 py-1.5 font-bold">{provider.name}</td>
-                        <td className="px-2 py-1.5">{number(provider.orders)}</td>
-                        <td className="px-2 py-1.5">{money(provider.revenue)}</td>
-                        <td className="px-2 py-1.5">{money(provider.cost)}</td>
-                        <td className={`px-2 py-1.5 font-bold ${profit < 0 ? 'text-red-600' : 'text-emerald-700'}`}>
-                          {money(profit)}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-
-              <div className="divide-y divide-slate-100 sm:hidden">
-                {providers.map(provider => {
-                  const profit = Number(provider.revenue) - Number(provider.cost)
-
-                  return (
-                    <div key={provider.id ?? 'unassigned'} className="py-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <strong>{provider.name}</strong>
-                        <span className="text-slate-500">{number(provider.orders)} đơn</span>
-                      </div>
-                      <div className="mt-1 grid grid-cols-3 gap-1 text-[10px]">
-                        {[
-                          ['Doanh thu', provider.revenue],
-                          ['Giá vốn', provider.cost],
-                          ['Lợi nhuận', profit],
-                        ].map(([label, value]) => (
-                          <div key={label} className="min-w-0">
-                            <div className="text-slate-500">{label}</div>
-                            <div className="break-words font-bold">{money(value)}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-
-          <p className="mt-2 text-[10px] leading-4 text-slate-400">
-            Doanh thu sau hoàn tiền; chỉ tính đơn hoàn thành hoặc một phần
-            theo ngày tạo. Lợi nhuận gộp chưa trừ chi phí vận hành.
-          </p>
-        </details>
-
-      </main>
+        </main>
     </div>
   )
 }

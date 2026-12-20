@@ -24,9 +24,9 @@ const today = () => {
 
 function Stat({ title, value, note, tone = "blue" }) {
   return (
-    <section className={`finance-stat finance-stat--${tone} rounded-2xl border bg-white p-5`}>
+    <section className={`finance-stat finance-stat--${tone} rounded-xl border bg-white p-3`}>
       <p className="text-sm text-slate-500">{title}</p>
-      <p className="mt-2 break-words text-xl font-bold text-slate-900">
+      <p className="mt-1 break-words text-base font-black tabular-nums text-slate-900">
         {value}
       </p>
       {note && <p className="mt-2 text-xs text-slate-500">{note}</p>}
@@ -192,9 +192,9 @@ export default function AdminFinancePage() {
   return (
     <div className="noscam-finance flex min-h-screen flex-col bg-white text-slate-900">
       <AdminNav />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 lg:px-8">
+      <main className="admin-business-compact-v14 finance-compact-v15 mx-auto w-full min-w-0 max-w-none flex-1 px-3 py-3 sm:px-4">
       <div className="mb-7">
-        <h1 className="text-3xl font-black text-slate-950">Tài chính</h1>
+        <h1 className="text-lg font-black text-slate-950">Tài chính</h1>
         <p className="mt-2 text-sm text-slate-500">
           Thống kê tiền ví và hoạt động kinh doanh NoScam.vn
         </p>
@@ -219,7 +219,7 @@ export default function AdminFinancePage() {
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       {data && !loading && (
-        <div className="space-y-10">
+        <div className="space-y-3">
           <section className="finance-recent" aria-labelledby="recent-topups-title">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -248,7 +248,7 @@ export default function AdminFinancePage() {
               </div>
             )}
             {topupsPagination && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2">
                 <span className="text-sm text-slate-600">
                   Tổng {totalTopups.toLocaleString('vi-VN')} giao dịch · Trang {topupsPage}/{lastTopupsPage}
                 </span>
@@ -293,8 +293,8 @@ export default function AdminFinancePage() {
             )}
           </section>
           <section>
-            <h2 className="mb-4 text-lg font-bold tracking-tight text-slate-900">Dòng tiền ví</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <h2 className="mb-2 text-sm font-bold tracking-tight text-slate-900">Dòng tiền ví</h2>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               <Stat tone="green" title="Tiền cộng nạp ví" value={money(wallet?.deposits)}
                 note="Giao dịch ví loại deposit, chưa xác minh nguồn ngân hàng" />
               <Stat tone="blue" title="Tiền trừ thanh toán" value={money(wallet?.order_debits)} />
@@ -308,8 +308,8 @@ export default function AdminFinancePage() {
           </section>
 
           <section>
-            <h2 className="mb-4 text-lg font-bold tracking-tight text-slate-900">Yêu cầu nạp tiền</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <h2 className="mb-2 text-sm font-bold tracking-tight text-slate-900">Yêu cầu nạp tiền</h2>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               <Stat tone="green" title="Chuyển khoản đã duyệt" value={money(topups?.approved_bank_transfer)}
                 note="Theo ngày tạo yêu cầu, không phải ngày tiền về" />
               <Stat tone="blue" title="Nạp thủ công đã duyệt" value={money(topups?.approved_manual)} />
@@ -319,8 +319,8 @@ export default function AdminFinancePage() {
           </section>
 
           <section>
-            <h2 className="mb-4 text-lg font-bold tracking-tight text-slate-900">Kinh doanh tăng tương tác</h2>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <h2 className="mb-2 text-sm font-bold tracking-tight text-slate-900">Kinh doanh tăng tương tác</h2>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
               <Stat tone="indigo" title="Đơn hoàn tất / một phần" value={sales?.settled_count ?? 0} />
               <Stat tone="green" title="Doanh thu gộp" value={money(sales?.gross_sales)} />
               <Stat tone="rose" title="Tiền hoàn trên các đơn" value={money(sales?.refunded_amount)} />

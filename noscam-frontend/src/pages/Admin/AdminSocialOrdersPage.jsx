@@ -297,7 +297,7 @@ function StatusBadge({ status, order }) {
 
   return (
     <span
-      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-black ${className}`}
+      className={`inline-flex max-w-full whitespace-normal rounded-md px-2 py-1 text-[11px] font-bold ${className}`}
     >
       {refundLabel || label}
     </span>
@@ -902,25 +902,16 @@ export default function AdminSocialOrdersPage() {
 `}</style>
 
 
-      <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+      <main className="mx-auto w-full max-w-none px-3 py-3 sm:px-4">
         <div>
-          <div className="text-sm font-bold uppercase tracking-[0.18em] text-blue-600">
-            Social Services
-          </div>
-
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
+          <h1 className="text-lg font-black tracking-tight text-slate-900 sm:text-xl">
             Đơn hàng
           </h1>
-
-          <p className="mt-2 text-sm text-slate-500">
-            Theo dõi đơn hàng, giá vốn,
-            giá bán, lợi nhuận và tiến độ xử lý.
-          </p>
         </div>
 
         <SocialAdminNav />
 
-        <div className="mt-6 grid gap-3 md:grid-cols-[1fr_240px]">
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_190px_190px]">
           <input
             value={search}
             onChange={(e) => {
@@ -928,7 +919,7 @@ export default function AdminSocialOrdersPage() {
               setPage(1)
             }}
             placeholder="Tìm mã đơn, link, Provider Order ID..."
-            className="rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition focus:border-blue-400"
+            className="min-h-9 min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none transition focus:border-blue-400 sm:col-span-2 xl:col-span-1"
           />
 
           <select
@@ -939,7 +930,7 @@ export default function AdminSocialOrdersPage() {
               setPromotionFilter(e.target.value)
               setPage(1)
             }}
-            className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-700 outline-none focus:border-blue-500 disabled:opacity-50"
+            className="min-h-9 min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 outline-none focus:border-blue-500 disabled:opacity-50"
           >
             <option value="">Tất cả khuyến mãi</option>
             <option value="used">Có sử dụng mã</option>
@@ -953,7 +944,7 @@ export default function AdminSocialOrdersPage() {
               setAuditOnly(false)
               setPage(1)
             }}
-            className="rounded-2xl border border-slate-200 bg-white px-4 py-3 font-bold outline-none"
+            className="min-h-9 min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold outline-none"
           >
             <option value="">
               Tất cả trạng thái
@@ -977,14 +968,14 @@ export default function AdminSocialOrdersPage() {
           </NoScamSelect>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
               setAuditOnly((value) => !value)
               setPage(1)
             }}
-            className={`rounded-2xl border px-5 py-3 text-sm font-black transition ${
+            className={`min-h-8 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
               auditOnly
                 ? 'border-amber-500 bg-amber-500 text-white shadow-lg shadow-amber-100'
                 : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100'
@@ -1000,7 +991,7 @@ export default function AdminSocialOrdersPage() {
               setStatus(status === 'waiting_balance' ? '' : 'waiting_balance')
               setPage(1)
             }}
-            className={`rounded-2xl border px-5 py-3 text-sm font-black transition ${
+            className={`min-h-8 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
               !auditOnly && status === 'waiting_balance'
                 ? 'border-amber-500 bg-amber-500 text-white'
                 : 'border-amber-200 bg-amber-50 text-amber-800'
@@ -1023,7 +1014,7 @@ export default function AdminSocialOrdersPage() {
           )}
         </div>
 
-        <div className="mt-5 flex items-center justify-between">
+        <div className="mt-3 flex items-center justify-between">
           <div className="text-sm font-semibold text-slate-500">
             <strong className="text-slate-950">
               {meta.total || 0}
@@ -1054,7 +1045,7 @@ export default function AdminSocialOrdersPage() {
             opacity: 1,
             y: 0,
           }}
-          className="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"
+          className="mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
         >
           <div className="divide-y divide-slate-100">
             {loading ? (
@@ -1082,7 +1073,7 @@ export default function AdminSocialOrdersPage() {
                         }
                       }}
                     >
-                      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-blue-50/40 group-open/order:bg-blue-50 sm:grid-cols-[minmax(0,1fr)_85px_105px_105px_155px_105px] [&::-webkit-details-marker]:hidden">
+                      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 px-3 py-2 transition-colors hover:bg-blue-50/40 group-open/order:bg-blue-50 sm:grid-cols-[minmax(0,1fr)_auto_90px] md:grid-cols-[minmax(0,1fr)_70px_90px_auto_90px] xl:grid-cols-[minmax(0,1fr)_70px_90px_90px_180px_85px] [&::-webkit-details-marker]:hidden">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 text-sm font-black text-slate-950">
                             {item.code}
@@ -1094,9 +1085,11 @@ export default function AdminSocialOrdersPage() {
                               />
                             )}
                           </div>
-                          <div className="truncate text-xs text-slate-500">{item.service?.name || 'Dịch vụ'}</div>
-                          <div className="truncate text-[11px] text-slate-400">{item.user?.username || item.user?.name || 'Khách hàng'}</div>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-[11px] text-slate-500">
+                            <span className="min-w-0 break-words">{item.service?.name || 'Dịch vụ'}</span>
+                            <span className="text-slate-400">· {item.user?.username || item.user?.name || 'Khách hàng'}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
                             <span className="font-bold text-blue-700">
                               API: {item.provider?.name || 'Chưa xác định'}
                             </span>
@@ -1104,21 +1097,21 @@ export default function AdminSocialOrdersPage() {
                           </div>
 
                         </div>
-                        <div className="hidden min-w-[70px] text-xs sm:block">
+                        <div className="hidden min-w-0 text-xs md:block">
                           <div className="text-slate-400">Số lượng</div>
                           <div className="font-bold">{number(item.quantity)}</div>
                         </div>
-                        <div className="hidden min-w-[90px] text-xs md:block">
+                        <div className="hidden min-w-0 text-xs md:block">
                           <div className="text-slate-400">Giá bán</div>
                           <div className="font-bold">{money(item.sell_amount)}</div>
                         </div>
-                        <div className="hidden min-w-[90px] text-xs lg:block">
+                        <div className="hidden min-w-0 text-xs xl:block">
                           <div className="text-slate-400">Lợi nhuận</div>
                           <div className="font-bold text-emerald-700">{money(item.profit_amount)}</div>
                         </div>
                         <StatusBadge status={item.status} order={item} />
-                        <span className="inline-flex items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 group-open/order:hidden">Chi tiết <span>⌄</span></span>
-                        <span className="hidden items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700 group-open/order:inline-flex">Thu gọn <span>⌃</span></span>
+                        <span className="inline-flex items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1.5 text-xs font-bold text-blue-700 group-open/order:hidden">Chi tiết <span>⌄</span></span>
+                        <span className="hidden items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1.5 text-xs font-bold text-blue-700 group-open/order:inline-flex">Thu gọn <span>⌃</span></span>
                       </summary>
                       <div className="noscam-order-detail border-l-4 border-l-blue-500 border-t border-t-blue-100 bg-blue-50/20 p-4 sm:p-5">
                         <PromotionOrderSummary order={item} />
@@ -1349,7 +1342,7 @@ export default function AdminSocialOrdersPage() {
           </div>
         </motion.div>
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-2 flex justify-end gap-2">
           <button
             type="button"
             disabled={

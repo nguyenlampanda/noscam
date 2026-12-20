@@ -109,7 +109,7 @@ function AdminExchangePricePanel() {
 
   return (
     <div className="min-h-screen bg-white">
-      <main className="mx-auto max-w-7xl px-3 py-5 sm:px-5 sm:py-7 lg:px-6">
+      <main className="admin-compact-v16 mx-auto max-w-7xl px-3 py-5 sm:px-5 sm:py-7 lg:px-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-black tracking-tight text-slate-950 sm:text-[28px]">
@@ -283,7 +283,7 @@ export default function AdminExchangePage() {
   return (
     <>
       <AdminNav />
-      <main className="mx-auto max-w-7xl px-5 pt-6 lg:px-8">
+      <main className="admin-compact-v16 mx-auto max-w-7xl px-5 pt-6 lg:px-8">
         <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-4">
           {tabs.map((item) => (
             <button

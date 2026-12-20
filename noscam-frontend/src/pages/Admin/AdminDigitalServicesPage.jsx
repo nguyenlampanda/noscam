@@ -443,7 +443,7 @@ export default function AdminDigitalServicesPage({ activeTab = 'create', onNavig
   return (
     <div className="min-h-screen bg-slate-50">
       
-      <main className="space-y-6">
+      <main className="admin-compact-v16 admin-business-compact-v14 space-y-6">
         <div>
           
           <p className="mt-2 text-sm text-slate-500">

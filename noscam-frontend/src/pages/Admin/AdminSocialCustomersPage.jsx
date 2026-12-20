@@ -388,7 +388,7 @@ export default function AdminSocialCustomersPage() {
       <AdminNav />
 
 
-      <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+      <main className="admin-compact-v16 admin-business-compact-v14 mx-auto max-w-7xl px-5 py-8 lg:px-8">
         <div>
           <div className="text-sm font-bold uppercase tracking-[0.18em] text-blue-600">
             Social Services

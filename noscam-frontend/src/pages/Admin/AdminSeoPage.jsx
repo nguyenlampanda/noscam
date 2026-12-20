@@ -1,3 +1,4 @@
+import AdminNav from '../../components/admin/AdminNav'
 import { useEffect, useState } from 'react'
 import adminService from '../../services/adminService'
 
@@ -14,13 +15,13 @@ const blank = () => ({
 })
 
 const fieldClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500'
+  'w-full min-h-9 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm outline-none focus:border-blue-500'
 
 const primary =
-  'rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50'
+  'inline-flex min-h-9 items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50'
 
 const secondary =
-  'rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50'
+  'inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-blue-50 disabled:opacity-50'
 
 export default function AdminSeoPage() {
   const [rows, setRows] = useState([])
@@ -210,7 +211,7 @@ export default function AdminSeoPage() {
         </div>
 
         {editor[key].map((pair, index) => (
-          <div key={index} className="space-y-2 rounded-xl border border-slate-200 p-3">
+          <div key={index} className="space-y-2 rounded-lg border border-slate-200 p-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-500">
                 {label} {index + 1}
@@ -250,10 +251,12 @@ export default function AdminSeoPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 p-3 sm:p-6">
+    <div className="min-h-screen bg-slate-50">
+      <AdminNav />
+      <main className="admin-compact-v16 admin-seo-v18 mx-auto w-full min-w-0 max-w-none space-y-3 px-3 py-3 sm:px-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-slate-900">
+          <h1 className="text-lg font-black tracking-tight text-slate-900 sm:text-xl">
             SEO &amp; Blog
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -290,13 +293,13 @@ export default function AdminSeoPage() {
       )}
 
       {editor ? (
-        <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold">
               {editor.id ? 'Chỉnh sửa bài viết' : 'Bài viết mới'}
             </h2>
 
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-1.5">
               <button
                 className={secondary}
                 onClick={() => setPreview(v => !v)}
@@ -352,8 +355,8 @@ export default function AdminSeoPage() {
               </div>
             </article>
           ) : (
-            <form onSubmit={save} className="space-y-5">
-              <fieldset disabled={busy} className="space-y-4">
+            <form onSubmit={save} className="space-y-3">
+              <fieldset disabled={busy} className="space-y-3">
                 {[
                   ['heading', 'Tiêu đề bài viết (H1)', 255],
                   ['slug', 'Đường dẫn URL', 160],
@@ -423,9 +426,9 @@ export default function AdminSeoPage() {
           )}
         </div>
       ) : (
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
           <div className="flex flex-wrap gap-2">
-            <div className="min-w-48 flex-1">
+            <div className="min-w-0 basis-full flex-1 sm:basis-auto">
               <input
                 className={fieldClass}
                 placeholder="Tìm kiếm bài viết..."
@@ -455,24 +458,34 @@ export default function AdminSeoPage() {
             {loading ? 'Đang tải...' : `Tổng kết quả: ${total}`}
           </p>
 
-          {!loading && rows.map(row => (
-            <div
-              key={row.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="font-bold text-slate-800">{row.heading}</p>
-                <p className="break-all text-xs text-slate-500">/{row.slug}</p>
-                <span className={`mt-2 inline-block rounded-full px-2 py-1 text-xs ${
-                  row.status === 'published'
-                    ? 'bg-emerald-50 text-emerald-700'
-                    : 'bg-amber-50 text-amber-700'
-                }`}>
-                  {row.status === 'published' ? 'Đã xuất bản' : 'Bản nháp'}
-                </span>
-              </div>
 
-              <div className="flex gap-2">
+          <div className="overflow-x-auto rounded-xl border border-slate-200">
+            <table className="w-full min-w-[760px] text-left">
+              <thead className="bg-slate-50 text-xs text-slate-500">
+                <tr>
+                  <th>Bài viết / URL</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {!loading && rows.map(row => (
+                  <tr key={row.id} className="hover:bg-slate-50">
+                    <td>
+                      <p className="font-bold text-slate-800">{row.heading}</p>
+                      <p className="break-all text-xs text-slate-500">/{row.slug}</p>
+                    </td>
+                    <td className="whitespace-nowrap">
+                      <span className={`rounded-md px-2 py-1 text-[11px] ${
+                        row.status === 'published'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-amber-50 text-amber-700'
+                      }`}>
+                        {row.status === 'published' ? 'Đã xuất bản' : 'Bản nháp'}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="flex flex-wrap gap-1.5">
                 <button
                   className={secondary}
                   disabled={busy}
@@ -501,15 +514,22 @@ export default function AdminSeoPage() {
                 </button>
 
                 <button
-                  className="rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-600 disabled:opacity-50"
+                  className="min-h-9 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-red-600 disabled:opacity-50"
                   disabled={busy || row.status !== 'draft' || Boolean(row.first_published_at)}
                   onClick={() => remove(row)}
                 >
                   Xóa
                 </button>
               </div>
-            </div>
-          ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!loading && rows.length === 0 && (
+              <p className="p-3 text-center text-slate-500">Không có bài viết.</p>
+            )}
+          </div>
 
           <div className="flex items-center justify-between">
             <button
@@ -532,6 +552,7 @@ export default function AdminSeoPage() {
           </div>
         </div>
       )}
+      </main>
     </div>
   )
 }

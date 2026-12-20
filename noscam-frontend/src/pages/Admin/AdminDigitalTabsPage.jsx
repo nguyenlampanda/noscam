@@ -16,7 +16,7 @@ export default function AdminDigitalTabsPage() {
     <div className="min-h-screen bg-slate-50">
       <AdminNav />
 
-      <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+      <main className="admin-compact-v16 admin-business-compact-v14 mx-auto max-w-7xl px-5 py-8 lg:px-8">
         <div className="mb-6">
           <p className="text-xs font-black uppercase tracking-[0.22em] text-blue-600">
             DIGITAL SERVICES

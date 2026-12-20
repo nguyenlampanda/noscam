@@ -1677,26 +1677,20 @@ export default function AdminSocialServicesPage() {
     <div className="min-h-screen bg-slate-50">
       <AdminNav />
 
-      <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+      <main className="admin-business-compact-v14 mx-auto w-full min-w-0 max-w-none px-3 py-3 sm:px-4">
         <div>
-          <div className="text-sm font-bold uppercase tracking-[0.18em] text-blue-600">
-            Social Services
-          </div>
 
-          <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
+
+          <h1 className="text-lg font-black tracking-tight text-slate-950">
             Quản lý dịch vụ
           </h1>
 
-          <p className="mt-2 text-sm leading-6 text-slate-500">
-            Quản lý catalog nguồn,
-            giá vốn và map thành dịch vụ
-            bán trên NoScam.
-          </p>
+
         </div>
 
         <SocialAdminNav />
 
-        <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <input
             value={search}
             onChange={(e) => {
@@ -1706,7 +1700,7 @@ export default function AdminSocialServicesPage() {
               setPage(1)
             }}
             placeholder="Tìm tên hoặc ID dịch vụ..."
-            className="h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           />
 
           <SocialFilterSelect
@@ -1717,7 +1711,7 @@ export default function AdminSocialServicesPage() {
               )
               setPage(1)
             }}
-            className="h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">
               Tất cả nhà cung cấp
@@ -1741,7 +1735,7 @@ export default function AdminSocialServicesPage() {
               setSourcePlatform(e.target.value)
               setPage(1)
             }}
-            className="h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700"
+            className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700"
           >
             <option value="">Tất cả nền tảng</option>
             {SOURCE_PLATFORMS.map(([key, label]) => (
@@ -1755,7 +1749,7 @@ export default function AdminSocialServicesPage() {
               setSourceInteraction(e.target.value)
               setPage(1)
             }}
-            className="h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700"
+            className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700"
           >
             <option value="">Tất cả loại tương tác</option>
             {SOURCE_INTERACTION_TYPES.map(([key, label]) => (
@@ -1771,7 +1765,7 @@ export default function AdminSocialServicesPage() {
               )
               setPage(1)
             }}
-            className="h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">
               Tất cả trạng thái
@@ -1790,7 +1784,7 @@ export default function AdminSocialServicesPage() {
               setAvailability(e.target.value)
               setPage(1)
             }}
-            className="h-12 w-full min-w-0 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+            className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
           >
             <option value="">Tất cả trạng thái API</option>
             <option value="available">Đang cung cấp</option>
@@ -1799,7 +1793,7 @@ export default function AdminSocialServicesPage() {
           </SocialFilterSelect>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm font-semibold text-slate-500">
             Tìm thấy{' '}
             <strong className="text-slate-950">
@@ -1816,34 +1810,34 @@ export default function AdminSocialServicesPage() {
         </div>
 
         {error && (
-          <div className="mt-5 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm font-semibold text-red-600">
+          <div className="mt-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm font-semibold text-red-600">
             {error}
           </div>
         )}
 
-        <div className="mt-5 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+        <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div
               className="overflow-x-auto"
               style={{ width: '100%', maxWidth: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}
             >
             <table
-                style={{ minWidth: '1600px', width: '100%', tableLayout: 'fixed' }}
-                className="w-full min-w-[1440px] table-fixed text-left text-xs lg:text-sm"
+                style={{ minWidth: '1080px', width: '100%', tableLayout: 'fixed' }}
+                className="w-full min-w-[1080px] table-fixed text-left text-xs"
               >
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-400">
                 <tr>
-                  <th className="px-2 py-4 w-[9%] ">Provider</th>
-                  <th className="px-2 py-4 w-[19%] ">Dịch vụ nguồn</th>
-                  <th className="px-2 py-4 w-[15%] ">Mô tả</th>
-                  <th className="px-2 py-4 w-[8%] ">Giá API</th>
+                  <th className="px-2 py-2 w-[7%] ">Provider</th>
+                  <th className="px-2 py-2 w-[20%] ">Dịch vụ nguồn</th>
+                  <th className="px-2 py-2 w-[12%] ">Mô tả</th>
+                  <th className="px-2 py-2 w-[7%] ">Giá API</th>
 
-                  <th className="px-2 py-4 w-[9%] ">Giá vốn VND</th>
-                  <th className="px-2 py-4 w-[9%]">Giá bán / 1.000</th>
-                  <th className="px-2 py-4 w-[11%] ">Min / Max</th>
-                  <th className="px-2 py-4 w-[6%] ">Map</th>
-                  <th className="px-2 py-4 w-[8%] ">Admin bật/tắt</th>
-                  <th className="px-2 py-4 w-[8%] ">Trạng thái API</th>
-                  <th className="px-2 py-4 w-[7%] text-right">Thao tác</th>
+                  <th className="px-2 py-2 w-[8%] ">Giá vốn VND</th>
+                  <th className="px-2 py-2 w-[9%]">Giá bán / 1.000</th>
+                  <th className="px-2 py-2 w-[10%] ">Min / Max</th>
+                  <th className="px-2 py-2 w-[5%] ">Map</th>
+                  <th className="px-2 py-2 w-[7%] ">Admin bật/tắt</th>
+                  <th className="px-2 py-2 w-[8%] ">Trạng thái API</th>
+                  <th className="px-2 py-2 w-[7%] text-right">Thao tác</th>
                 </tr>
               </thead>
 
@@ -1872,13 +1866,13 @@ export default function AdminSocialServicesPage() {
                       key={item.id}
                       className="hover:bg-slate-50/70"
                     >
-                      <td className="px-2 py-4 align-middle break-words">
+                      <td className="px-2 py-2 align-middle break-words">
                         <ProviderBadge
                           provider={item.provider}
                         />
                       </td>
 
-                      <td className="px-2 py-4 align-middle break-words">
+                      <td className="px-2 py-2 align-middle break-words">
                         <div className="flex flex-wrap items-center gap-x-1.5">
                           <SourcePlatformBadge item={item} />
                           <SourceInteractionBadges item={item} />
@@ -1895,11 +1889,11 @@ export default function AdminSocialServicesPage() {
                       </td>
 
                       
-                      <td className="px-2 py-4 align-middle break-words">
+                      <td className="px-2 py-2 align-middle break-words">
                         <div className="min-w-0 break-words"><ProviderDescription item={item} /></div>
                       </td>
 
-                      <td className="px-2 py-4 align-middle break-words">
+                      <td className="px-2 py-2 align-middle break-words">
                         <div className="font-black text-slate-900">
                           {vnd(
                             item.cost_price_vnd ??
@@ -1922,7 +1916,7 @@ export default function AdminSocialServicesPage() {
                         )}
                       </td>
 
-                      <td className="px-2 py-4 align-middle break-words">
+                      <td className="px-2 py-2 align-middle break-words">
                         <div className="font-black text-blue-700">
                           {vnd(
                             item.cost_price_vnd ??
@@ -1941,7 +1935,7 @@ export default function AdminSocialServicesPage() {
                           </div>
                         )}
                       </td>
-                      <td className="px-2 py-4 align-middle break-words">
+                      <td className="px-2 py-2 align-middle break-words">
                         {item.is_mapped &&
                         item.service?.sell_price_per_1000 != null ? (
                           <div className="font-black text-emerald-700">
@@ -1955,13 +1949,13 @@ export default function AdminSocialServicesPage() {
                       </td>
 
 
-                      <td className="px-5 py-4 text-sm font-semibold text-slate-600">
+                      <td className="px-2 py-2 text-xs font-semibold text-slate-600">
                         {money(item.min_quantity)}
                         {' / '}
                         {money(item.max_quantity)}
                       </td>
 
-                      <td className="px-2 py-4 align-middle break-words">
+                      <td className="px-2 py-2 align-middle break-words">
                         {item.is_mapped ? (
                           <div>
                             <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700">
@@ -1979,7 +1973,7 @@ export default function AdminSocialServicesPage() {
                         )}
                       </td>
 
-                      <td className="px-2 py-4 align-middle break-words">
+                      <td className="px-2 py-2 align-middle break-words">
                         <button
                           type="button"
                           onClick={() =>
@@ -1997,7 +1991,7 @@ export default function AdminSocialServicesPage() {
                         </button>
                       </td>
 
-                      <td className="px-2 py-4 align-middle break-words">
+                      <td className="px-2 py-2 align-middle break-words">
                         <span
                           className={`rounded-full px-3 py-1.5 text-xs font-bold ${
                             item.provider_availability === 'available'
@@ -2020,7 +2014,7 @@ export default function AdminSocialServicesPage() {
                         </div>
                       </td>
 
-                      <td className="px-2 py-4 align-middle break-words">
+                      <td className="px-2 py-2 align-middle break-words">
                         <div className="flex justify-end gap-2">
                           {!item.is_mapped && (
                             <button
@@ -2071,7 +2065,7 @@ export default function AdminSocialServicesPage() {
           </div>
         </div>
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-3 flex justify-end gap-2">
           <button
             type="button"
             disabled={

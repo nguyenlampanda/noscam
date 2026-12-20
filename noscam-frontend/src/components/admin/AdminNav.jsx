@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import './admin-compact.css'
 import adminService from '../../services/adminService'
 import chatService from '../../services/chatService'
 
@@ -33,18 +34,50 @@ function Icon({ name, className = 'h-5 w-5' }) {
   )
 }
 
-const otherItems = [
-  { to: '/admin/control-center', label: 'Control Center' },
-  { to: '/admin/seo', label: 'SEO & Blog' },
-  { to: '/admin/social', label: 'Tăng tương tác' },
-  { to: '/admin/exchange', label: 'Tương tác chéo' },
-  { to: '/admin/reports', label: 'Báo cáo' },
-  { to: '/admin/community', label: 'Cộng đồng' },
-  { to: '/admin/digital/orders', label: 'Đơn hàng dịch vụ số' },
-  { to: '/admin/digital/services', label: 'Quản lý dịch vụ số' },
-  { to: '/admin/mediators', label: 'Trung gian' },
-  { to: '/admin/popups', label: 'Thông báo' },
-  { to: '/admin/header', label: 'Quản lý Header' },
+const groups = [
+  {
+    label: 'Tổng quan',
+    items: [
+      ['/admin', 'Dashboard', 'dashboard'],
+      ['/admin/control-center', 'Control Center', 'dashboard'],
+    ],
+  },
+  {
+    label: 'Kinh doanh',
+    items: [
+      ['/admin/social/orders', 'Đơn hàng Social', 'orders'],
+      ['/admin/digital/services', 'Dịch vụ số', 'orders'],
+      ['/admin/social/services', 'Dịch vụ Social', 'menu'],
+      ['/admin/social/providers', 'Nhà cung cấp', 'wallet'],
+      ['/admin/social/custom-services', 'Dịch vụ khác', 'menu'],
+      ['/admin/social', 'Tổng quan Social', 'dashboard'],
+      ['/admin/users', 'Khách hàng', 'users'],
+    ],
+  },
+  {
+    label: 'Tài chính & hỗ trợ',
+    items: [
+      ['/admin/finance', 'Tài chính & khuyến mãi', 'wallet'],
+      ['/admin/chat', 'Tin nhắn', 'chat'],
+    ],
+  },
+  {
+    label: 'Nội dung & cộng đồng',
+    items: [
+      ['/admin/seo', 'SEO & Blog', 'globe'],
+      ['/admin/reports', 'Báo cáo', 'menu'],
+      ['/admin/community', 'Cộng đồng', 'users'],
+      ['/admin/mediators', 'Trung gian', 'users'],
+      ['/admin/exchange', 'Tương tác chéo', 'globe'],
+    ],
+  },
+  {
+    label: 'Cài đặt',
+    items: [
+      ['/admin/popups', 'Thông báo', 'menu'],
+      ['/admin/header', 'Quản lý Header', 'menu'],
+    ],
+  },
 ]
 
 function Badge({ count }) {
@@ -56,19 +89,6 @@ function Badge({ count }) {
       className="inline-flex min-h-[17px] min-w-[17px] shrink-0 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black leading-none text-white shadow-sm"
     >
       {count > 99 ? '99+' : count}
-    </span>
-  )
-}
-
-function NavIcon({ name, count }) {
-  return (
-    <span className="relative inline-flex shrink-0">
-      <Icon name={name} />
-      {count > 0 && (
-        <span className="absolute -right-2 -top-2">
-          <Badge count={count} />
-        </span>
-      )}
     </span>
   )
 }
@@ -85,19 +105,18 @@ const notificationSections = {
 const countValue = value =>
   Math.max(0, Math.floor(Number(value) || 0))
 
-const navClass = (active) =>
-  `flex min-w-0 min-h-14 flex-col items-center justify-center
-   gap-1 rounded-xl px-1 py-2 text-[10px] font-bold
-   transition sm:flex-row sm:gap-2 sm:px-4 sm:text-sm
-   ${active
-     ? 'bg-blue-50 text-blue-600'
-     : 'text-slate-500 hover:bg-slate-100 hover:text-slate-950'}`
-
 export default function AdminNav({ seasonalTheme = 'default' }) {
   const navigate = useNavigate()
   const location = useLocation()
   const headerRef = useRef(null)
   const [openMenu, setOpenMenu] = useState(null)
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('noscam-admin-sidebar') === '1'
+    } catch {
+      return false
+    }
+  })
   const [notifications, setNotifications] = useState({})
   const [unread, setUnread] = useState(0)
 
@@ -186,23 +205,41 @@ export default function AdminNav({ seasonalTheme = 'default' }) {
     }
   }, [location.key])
 
-  const ordersCount = countValue(notifications.orders)
-  const financeCount = countValue(notifications.finance)
-
-  const otherCounts = {
+  const counts = {
+    '/admin/social/orders': countValue(notifications.orders),
+    '/admin/finance': countValue(notifications.finance),
     '/admin/exchange': countValue(notifications.exchange),
     '/admin/reports': countValue(notifications.reports),
     '/admin/community': countValue(notifications.community),
-    '/admin/digital/orders': countValue(notifications.digital_orders),
+    '/admin/digital/services': countValue(notifications.digital_orders),
+    '/admin/chat': unread,
   }
 
-  const otherCount = Object.values(otherCounts)
+  const totalCount = Object.values(counts)
     .reduce((sum, value) => sum + value, 0)
 
-  const sortedOtherItems = [...otherItems].sort(
-    (a, b) => Number((otherCounts[b.to] || 0) > 0) -
-              Number((otherCounts[a.to] || 0) > 0)
-  )
+  const currentPath = location.pathname
+
+  function isCurrent(to) {
+    if (to === '/admin/users' && currentPath === '/admin/social/customers') return true
+    if (to === '/admin/digital/services' && currentPath === '/admin/digital/orders') return true
+    return currentPath === to ||
+      (to !== '/admin' && to !== '/admin/social' &&
+       currentPath.startsWith(to + '/'))
+  }
+
+  const currentTitle = groups.flatMap(group => group.items)
+    .find(([to]) => isCurrent(to))?.[1] || 'Quản trị'
+
+  function toggleCollapsed() {
+    const next = !collapsed
+    setCollapsed(next)
+    try {
+      localStorage.setItem('noscam-admin-sidebar', next ? '1' : '0')
+    } catch {
+      // Storage unavailable.
+    }
+  }
 
   useEffect(() => {
     setOpenMenu(null)
@@ -278,176 +315,122 @@ export default function AdminNav({ seasonalTheme = 'default' }) {
     }
   }
 
-  function toggleMenu(name) {
-    setOpenMenu(current => current === name ? null : name)
-  }
-
   return (
-    <header
+    <div
       ref={headerRef}
-      data-admin-season={seasonalTheme}
-      className="noscam-admin-seasonal-nav sticky top-0 z-50 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur-xl"
+      className="noscam-admin-navigation"
+      data-collapsed={collapsed ? 'true' : 'false'}
     >
-      <div className="relative mx-auto max-w-7xl px-3 sm:px-5 lg:px-8">
-
-        <div className="flex h-16 items-center justify-between gap-2">
-          <NavLink to="/admin"
-            onClick={event => handleHeaderNavigation(event, "/admin")} className="flex min-w-0 items-center gap-2.5">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-blue-600 font-black text-white">
-              N
-            </div>
-            <div>
-              <div className="text-sm font-black text-slate-950 sm:text-base">
-                NoScam.vn
-              </div>
-              <div className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
-                Admin Panel
-              </div>
-            </div>
-          </NavLink>
-
-          <div className="flex shrink-0 items-center gap-2">
-            <a
-              href="/"
-              className="flex min-h-10 items-center gap-1.5 rounded-xl bg-blue-50 px-2.5 text-xs font-bold text-blue-600 transition hover:bg-blue-100 sm:px-4 sm:text-sm"
-            >
-              <Icon name="globe" className="h-4 w-4" />
-              Xem website
-            </a>
-
-            <button
-              type="button"
-              onClick={() => toggleMenu('other')}
-              aria-label="Menu quản trị"
-              aria-expanded={openMenu === 'other'}
-              aria-controls="admin-other-menu"
-              className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 px-2.5 text-sm font-bold text-slate-600 hover:bg-slate-50 lg:hidden"
-            >
-              <NavIcon
-                name={openMenu === 'other' ? 'close' : 'menu'}
-                count={otherCount}
-              />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="hidden items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-red-50 hover:text-red-600 lg:flex"
-            >
-              <Icon name="logout" className="h-4 w-4" />
-              Đăng xuất
-            </button>
-          </div>
-        </div>
-
-        <nav
-          aria-label="Điều hướng quản trị"
-          className="grid grid-cols-5 gap-1 border-t border-slate-100 py-1.5 lg:grid-cols-6 lg:gap-2"
-        >
-          <NavLink
-            to="/admin"
-            onClick={event => handleHeaderNavigation(event, "/admin")}
-            end
-            className={({ isActive }) => navClass(isActive)}
-          >
-            <Icon name="dashboard" />
-            <span className="whitespace-nowrap">Tổng quan</span>
-          </NavLink>
-
-          <NavLink
-            to="/admin/social/orders"
-            onClick={event => handleHeaderNavigation(event, "/admin/social/orders")}
-            className={({ isActive }) => navClass(isActive)}
-          >
-            <NavIcon name="orders" count={ordersCount} />
-            <span className="whitespace-nowrap">Đơn hàng</span>
-          </NavLink>
-
-          <NavLink
-            to="/admin/users"
-            onClick={event => handleHeaderNavigation(event, "/admin/users")}
-            className={({ isActive }) =>
-              navClass(isActive || location.pathname === '/admin/social/customers')
-            }
-          >
-            <Icon name="users" />
-            <span className="whitespace-nowrap">Người dùng</span>
-          </NavLink>
-
-          <NavLink
-            to="/admin/finance"
-            onClick={event => handleHeaderNavigation(event, "/admin/finance")}
-            className={({ isActive }) => navClass(isActive)}
-          >
-            <NavIcon name="wallet" count={financeCount} />
-            <span className="whitespace-nowrap">Tài chính</span>
-          </NavLink>
-
-          <NavLink
-            to="/admin/chat"
-            onClick={event => handleHeaderNavigation(event, "/admin/chat")}
-            className={({ isActive }) => navClass(isActive)}
-          >
-            <NavIcon name="chat" count={unread} />
-            <span className="whitespace-nowrap">Tin nhắn</span>
-          </NavLink>
-
+      <header
+        data-admin-season={seasonalTheme}
+        className="noscam-admin-topbar noscam-admin-seasonal-nav"
+      >
+        <div className="flex min-w-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => toggleMenu('other')}
-            aria-expanded={openMenu === 'other'}
-            aria-controls="admin-other-menu"
-            className={`hidden lg:flex ${navClass(openMenu === 'other' || otherItems.some(item => location.pathname === item.to))}`}
+            className="admin-shell-button admin-mobile-toggle"
+            aria-label="Mở menu quản trị"
+            aria-expanded={openMenu === 'mobile'}
+            aria-controls="admin-sidebar"
+            onClick={() => setOpenMenu(value => value ? null : 'mobile')}
           >
-            <NavIcon name="menu" count={otherCount} />
-            Khác
-            <Icon name="chevron" className="h-3 w-3" />
+            <Icon name="menu" className="h-5 w-5" />
+            <Badge count={totalCount} />
           </button>
-        </nav>
-
-        {openMenu === 'other' && (
-          <div
-            id="admin-other-menu"
-            className="absolute left-3 right-3 top-full mt-2 max-h-[65dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-xl sm:left-auto sm:w-80"
+          <button
+            type="button"
+            className="admin-shell-button admin-desktop-toggle"
+            aria-label={collapsed ? 'Mở rộng sidebar' : 'Thu gọn sidebar'}
+            aria-expanded={!collapsed}
+            onClick={toggleCollapsed}
           >
-            <div className="px-2 pb-3 text-[10px] font-black uppercase tracking-widest text-slate-400">
-              Quản lý hệ thống
-            </div>
+            <Icon name="menu" className="h-5 w-5" />
+          </button>
+          <span className="truncate text-sm font-bold text-slate-900">
+            {currentTitle}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <a href="/" className="admin-shell-button" title="Xem website">
+            <Icon name="globe" className="h-4 w-4" />
+            <span className="hidden sm:inline">Website</span>
+          </a>
+          <button
+            type="button"
+            className="admin-shell-button admin-logout"
+            onClick={handleLogout}
+            title="Đăng xuất"
+            aria-label="Đăng xuất"
+          >
+            <Icon name="logout" className="h-4 w-4" />
+            <span className="hidden sm:inline">Đăng xuất</span>
+          </button>
+        </div>
+      </header>
 
-            <div className="grid grid-cols-2 gap-1.5">
-              {sortedOtherItems.map(item => (
+      {openMenu === 'mobile' && (
+        <button
+          type="button"
+          className="admin-sidebar-overlay"
+          aria-label="Đóng menu"
+          onClick={() => setOpenMenu(null)}
+        />
+      )}
+
+      <aside
+        id="admin-sidebar"
+        className="noscam-admin-sidebar"
+        data-mobile-open={openMenu === 'mobile' ? 'true' : 'false'}
+      >
+        <NavLink
+          to="/admin"
+          className="admin-sidebar-brand"
+          onClick={event => {
+            setOpenMenu(null)
+            handleHeaderNavigation(event, '/admin')
+          }}
+        >
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-blue-600 font-black text-white">N</span>
+          <span className="admin-sidebar-label font-black text-slate-900">NoScam.vn</span>
+        </NavLink>
+
+        <button
+          type="button"
+          className="admin-sidebar-close"
+          aria-label="Đóng menu"
+          onClick={() => setOpenMenu(null)}
+        >
+          ×
+        </button>
+
+        <nav aria-label="Điều hướng quản trị" className="admin-sidebar-scroll">
+          {groups.map(group => (
+            <div key={group.label} className="admin-sidebar-group">
+              <div className="admin-sidebar-heading">{group.label}</div>
+              {group.items.map(([to, label, icon]) => (
                 <NavLink
-                  key={item.to}
-                  to={item.to}
+                  key={to}
+                  to={to}
+                  end={to === '/admin' || to === '/admin/social'}
+                  title={label}
+                  aria-label={label}
+                  className={'admin-sidebar-link' + (isCurrent(to) ? ' is-active' : '')}
                   onClick={event => {
                     setOpenMenu(null)
-                    handleHeaderNavigation(event, item.to)
+                    handleHeaderNavigation(event, to)
                   }}
-                  className={({ isActive }) =>
-                    `flex items-center justify-between gap-2 rounded-xl px-3 py-3 text-xs font-bold transition ${
-                      isActive
-                        ? 'bg-blue-50 text-blue-600'
-                        : 'bg-slate-50 text-slate-700 hover:bg-blue-50 hover:text-blue-600'
-                    }`
-                  }
                 >
-                  <span className="min-w-0">{item.label}</span>
-                  <Badge count={otherCounts[item.to]} />
+                  <span className="admin-sidebar-icon">
+                    <Icon name={icon} className="h-4 w-4" />
+                  </span>
+                  <span className="admin-sidebar-label">{label}</span>
+                  <Badge count={counts[to]} />
                 </NavLink>
               ))}
             </div>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-red-100 bg-red-50 px-3 py-3 text-sm font-bold text-red-600"
-            >
-              <Icon name="logout" className="h-4 w-4" />
-              Đăng xuất
-            </button>
-          </div>
-        )}
-      </div>
-    </header>
+          ))}
+        </nav>
+      </aside>
+    </div>
   )
 }

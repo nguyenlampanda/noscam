@@ -211,7 +211,7 @@ export default function AdminSocialTopupsPage() {
     <div className="min-h-screen bg-slate-50">
       <AdminNav />
 
-      <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+      <main className="admin-compact-v16 mx-auto max-w-7xl px-5 py-8 lg:px-8">
         <div>
           <div className="text-sm font-bold uppercase tracking-[0.18em] text-blue-600">
             Social Services

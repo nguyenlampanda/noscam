@@ -70,7 +70,7 @@ export default function AdminSocialProvidersPage() {
   }
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8">
+    <main className="admin-compact-v16 mx-auto max-w-7xl px-4 py-8">
       <h1 className="mb-5 text-2xl font-bold">
         Quản lý nhà cung cấp SMM
       </h1>

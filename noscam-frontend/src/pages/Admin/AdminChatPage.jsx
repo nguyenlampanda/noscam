@@ -255,7 +255,7 @@ export default function AdminChatPage() {
     <div className="min-h-screen bg-slate-50">
       <AdminNav />
 
-      <main className="mx-auto max-w-7xl px-4 py-8">
+      <main className="admin-compact-v16 mx-auto max-w-7xl px-4 py-8">
         <div className="mb-6">
           <h1 className="text-2xl font-black text-slate-900">
             Tin nhắn khách hàng

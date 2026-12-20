@@ -257,25 +257,9 @@ export default function AdminControlCenterPage() {
     <div className="min-h-screen bg-slate-50">
       <AdminNav />
 
-      <main className="cc-dashboard mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6">
+      <main className="admin-compact-v16 cc-dashboard cc-compact-v18 mx-auto w-full max-w-none space-y-3 px-3 py-3">
 
-        <section className="cc-hero">
-          <div className="text-xs font-bold uppercase tracking-widest text-blue-300">
-            NoScam Monitoring
-          </div>
 
-          <h1 className="mt-2 text-2xl font-bold sm:text-3xl">
-            Control Center
-          </h1>
-
-          <p className="mt-2 text-sm text-slate-300">
-            Giám sát traffic, khách truy cập và tình trạng website.
-          </p>
-
-          <div className="mt-5 text-xs text-slate-400">
-            Giám sát hệ thống và tăng trưởng kinh doanh
-          </div>
-        </section>
 
         <nav className="cc-tabs" aria-label="Control Center">
           {tabs.map(([value, text]) => (
@@ -292,7 +276,9 @@ export default function AdminControlCenterPage() {
         </nav>
 
         {(tab === 'overview' || tab === 'traffic') && (
-          <div className="space-y-4">
+          <div className={tab === 'overview'
+            ? 'grid min-w-0 gap-3 2xl:grid-cols-2'
+            : 'space-y-3'}>
             {tab === 'overview' && (
               <GoogleTrafficOverview compact />
             )}
@@ -308,7 +294,7 @@ export default function AdminControlCenterPage() {
               </button>
             )}
 
-            <div className="rounded-xl border border-slate-200 bg-slate-100 p-4">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-2 2xl:col-span-2">
               <h2 className="font-bold text-slate-900">
                 Thống kê mạng Cloudflare
               </h2>

@@ -125,7 +125,7 @@ function AdminCommunityPage() {
     <div className="min-h-screen bg-slate-50">
       <AdminNav />
 
-      <main className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
+      <main className="admin-compact-v16 mx-auto max-w-7xl px-4 py-8 lg:px-8">
         <p className="text-sm font-bold uppercase tracking-wide text-blue-600">
           NoScam Community
         </p>

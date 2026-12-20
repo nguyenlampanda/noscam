@@ -446,7 +446,7 @@ export default function AdminDigitalOrdersPage() {
     <div className="min-h-screen bg-slate-50">
       
 
-      <main className="space-y-6">
+      <main className="admin-compact-v16 admin-business-compact-v14 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             

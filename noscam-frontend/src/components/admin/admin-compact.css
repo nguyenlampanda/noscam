@@ -1,0 +1,1108 @@
+/* NoScam Admin compact shell V1.1.
+   Scoped to authenticated admin pages only. */
+.noscam-admin-shell {
+  --admin-sidebar-width: 208px;
+  --admin-header-height: 48px;
+  min-width: 0;
+  min-height: 100dvh;
+  background: #f8fafc;
+}
+.noscam-admin-shell:has(.noscam-admin-navigation[data-collapsed="true"]) {
+  --admin-sidebar-width: 56px;
+}
+.noscam-admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--admin-header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+}
+.admin-shell-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+.admin-shell-button:hover {
+  background: #eff6ff;
+  color: #2563eb;
+}
+.admin-logout:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+.noscam-admin-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 45;
+  width: var(--admin-sidebar-width);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-right: 1px solid #e2e8f0;
+}
+.admin-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 14px;
+}
+.admin-sidebar-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+  scrollbar-width: thin;
+}
+.admin-sidebar-group {
+  padding: 4px 0;
+}
+.admin-sidebar-heading {
+  padding: 5px 7px 3px;
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.admin-sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+.admin-sidebar-link:hover,
+.admin-sidebar-link.is-active {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+.admin-sidebar-icon {
+  flex-shrink: 0;
+}
+.admin-sidebar-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-mobile-toggle,
+.admin-sidebar-overlay {
+  display: none;
+}
+.noscam-admin-navigation :is(button,a):focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.noscam-admin-shell main {
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .noscam-admin-shell:has(.noscam-admin-navigation) {
+    padding-left: var(--admin-sidebar-width);
+  }
+  .noscam-admin-shell > div > main,
+  .noscam-admin-shell > main {
+    max-width: none;
+    padding: 12px;
+  }
+  .noscam-admin-navigation[data-collapsed="true"] .admin-sidebar-label,
+  .noscam-admin-navigation[data-collapsed="true"] .admin-sidebar-heading {
+    display: none;
+  }
+  .noscam-admin-navigation[data-collapsed="true"] .admin-sidebar-link {
+    position: relative;
+    justify-content: center;
+    min-height: 36px;
+    padding: 5px;
+  }
+  .noscam-admin-navigation[data-collapsed="true"] .admin-sidebar-link > span:last-child:not(.admin-sidebar-label):not(.admin-sidebar-icon) {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+}
+@media (max-width: 1023px) {
+  .noscam-admin-sidebar {
+    display: none;
+    width: 248px;
+    z-index: 60;
+  }
+  .noscam-admin-sidebar[data-mobile-open="true"] {
+    display: flex;
+  }
+  .admin-sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(15,23,42,.35);
+  }
+  .admin-mobile-toggle {
+    display: inline-flex;
+  }
+  .admin-desktop-toggle {
+    display: none;
+  }
+  .admin-sidebar-link {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .admin-shell-button {
+    min-height: 40px;
+  }
+}
+
+/* NOSCAM ADMIN COMPACT V1.2 */
+
+.admin-sidebar-close {
+  display: none;
+}
+
+.noscam-admin-dashboard {
+  font-size: 13px;
+}
+
+.noscam-admin-dashboard h1 {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+.noscam-admin-dashboard h2 {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.noscam-admin-dashboard > section {
+  border-radius: 12px;
+  border-color: #e2e8f0;
+  padding: 10px;
+}
+
+.admin-compact-details {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: white;
+}
+
+.admin-compact-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 10px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.admin-compact-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-details-hint {
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-details-hint::after {
+  content: ' +';
+}
+
+.admin-compact-details[open] .admin-details-hint::after {
+  content: ' −';
+}
+
+.admin-details-body {
+  border-top: 1px solid #f1f5f9;
+  padding: 8px;
+}
+
+.admin-sidebar-group {
+  padding: 2px 0;
+}
+
+.admin-sidebar-heading {
+  padding-top: 4px;
+  padding-bottom: 2px;
+}
+
+@media (max-width: 1023px) {
+  .admin-sidebar-link {
+    min-height: 40px;
+    padding: 4px 7px;
+  }
+
+  .admin-sidebar-scroll {
+    padding: 4px 6px;
+  }
+
+  .admin-sidebar-brand {
+    padding-right: 48px;
+  }
+
+  .admin-sidebar-close {
+    display: grid;
+    position: absolute;
+    right: 6px;
+    top: 4px;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    color: #64748b;
+    font-size: 23px;
+    border-radius: 8px;
+  }
+
+  .admin-sidebar-close:hover {
+    background: #f1f5f9;
+  }
+
+  .noscam-admin-dashboard {
+    padding: 8px;
+  }
+
+  .noscam-admin-dashboard h1 {
+    font-size: 16px;
+  }
+
+  .noscam-admin-dashboard > section {
+    padding: 8px;
+  }
+}
+
+/* NOSCAM ADMIN DASHBOARD V1.2B */
+
+.admin-business-kpis {
+  gap: 8px;
+}
+
+.admin-business-kpis > div {
+  min-width: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px 12px;
+  box-shadow: none;
+}
+
+.admin-dashboard-secondary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.admin-dashboard-secondary .admin-details-body > section {
+  border: 0;
+  box-shadow: none;
+  padding: 4px;
+}
+
+@media (min-width: 1280px) {
+  .admin-dashboard-secondary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .admin-dashboard-secondary > details[open] {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 639px) {
+  .admin-business-kpis {
+    gap: 6px;
+  }
+
+  .admin-business-kpis > div {
+    padding: 8px;
+  }
+}
+
+/* NOSCAM_ADMIN_DASHBOARD_V12C */
+
+.noscam-admin-dashboard .admin-dashboard-secondary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.admin-dashboard-visible {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.admin-dashboard-visible section {
+  min-width: 0;
+  border-radius: 10px;
+  padding: 8px;
+  box-shadow: none;
+}
+
+.admin-dashboard-visible :is(h2,h3) {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.admin-dashboard-visible p {
+  line-height: 1.4;
+}
+
+.admin-dashboard-visible :is(
+  .space-y-4,.space-y-3
+) > :not(:last-child) {
+  margin-bottom: 6px;
+}
+
+.admin-dashboard-visible :is(
+  .p-3,.p-4,.p-5,[class~="sm:p-5"]
+) {
+  padding: 8px;
+}
+
+.admin-dashboard-visible :is(
+  .gap-3,.gap-4,.gap-5
+) {
+  gap: 6px;
+}
+
+.admin-dashboard-visible :is(
+  .text-2xl,.text-3xl
+) {
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.admin-dashboard-visible :is(
+  .rounded-2xl,.rounded-3xl
+) {
+  border-radius: 10px;
+}
+
+.admin-dashboard-visible .grid {
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .noscam-admin-dashboard .admin-dashboard-secondary {
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .admin-dashboard-secondary
+    > .admin-dashboard-visible:first-child {
+    grid-row: span 2;
+  }
+}
+
+@media (max-width: 639px) {
+  .admin-dashboard-visible
+    .grid.grid-cols-1 {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-dashboard-visible section {
+    padding: 7px;
+  }
+
+  .admin-dashboard-visible .grid {
+    gap: 5px;
+  }
+}
+
+
+/* NOSCAM ADMIN DASHBOARD V1.2F */
+
+.noscam-admin-dashboard .admin-dashboard-traffic-first {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.admin-dashboard-traffic-first > .admin-dashboard-visible {
+  display: block;
+  min-width: 0;
+  align-self: start;
+}
+
+.admin-dashboard-traffic-first section {
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 8px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.admin-dashboard-traffic-first section > .grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.admin-dashboard-traffic-first .admin-traffic-online section > .grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.admin-dashboard-traffic-first section .grid > div,
+.admin-dashboard-traffic-first section .grid > button {
+  min-width: 0;
+  padding: 6px;
+  border-radius: 8px;
+}
+
+.admin-dashboard-traffic-first section .grid p,
+.admin-dashboard-traffic-first section .grid button > div {
+  overflow-wrap: anywhere;
+}
+
+.admin-dashboard-traffic-first section .grid p {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.admin-dashboard-traffic-first section .grid :is(
+  .text-xl,.text-2xl,.text-3xl,[class~="sm:text-3xl"]
+) {
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.admin-dashboard-traffic-first section .grid .mt-2 {
+  margin-top: 3px;
+}
+
+.admin-dashboard-traffic-first section > p,
+.admin-dashboard-traffic-first section > div.text-xs {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.admin-dashboard-traffic-first section.space-y-4 > :not(:last-child) {
+  margin-block-start: 0;
+  margin-block-end: 6px;
+}
+
+.admin-traffic-detail-link {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.admin-traffic-detail-link > a {
+  padding: 5px 9px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #2563eb;
+  font-size: 11px;
+}
+
+.admin-traffic-detail-link > a:hover {
+  background: #eff6ff;
+}
+
+@media (min-width: 1280px) {
+  .noscam-admin-dashboard .admin-dashboard-traffic-first {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .admin-dashboard-traffic-first {
+    gap: 6px;
+  }
+}
+
+/* NOSCAM ADMIN DASHBOARD V1.2G */
+
+.noscam-admin-dashboard .admin-dashboard-traffic-first {
+  position: relative;
+  gap: 6px;
+}
+
+.admin-dashboard-traffic-first .admin-traffic-detail-link {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.admin-traffic-detail-link > a {
+  min-height: 24px;
+  padding: 3px 7px;
+  font-size: 11px;
+}
+
+.admin-dashboard-traffic-first section {
+  padding: 7px;
+  border-radius: 10px;
+}
+
+.admin-dashboard-traffic-first section .grid {
+  gap: 4px;
+}
+
+.admin-dashboard-traffic-first section .grid > div,
+.admin-dashboard-traffic-first section .grid > button {
+  padding: 5px 7px;
+  min-height: 0;
+}
+
+.admin-dashboard-traffic-first section .grid p {
+  line-height: 1.3;
+}
+
+.admin-dashboard-traffic-first section :is(
+  .mt-3,.mt-4,.mt-5,.mt-6
+) {
+  margin-top: 5px;
+}
+
+.admin-dashboard-traffic-first section :is(
+  .mb-3,.mb-4,.mb-5,.mb-6
+) {
+  margin-bottom: 5px;
+}
+
+.admin-dashboard-traffic-first section :is(
+  .space-y-3,.space-y-4
+) > :not(:last-child) {
+  margin-block-start: 0;
+  margin-block-end: 5px;
+}
+
+.admin-dashboard-traffic-first section :is(
+  .p-3,.p-4,.p-5,[class~="sm:p-5"]
+) {
+  padding: 6px;
+}
+
+.noscam-admin-dashboard :is(
+  .gap-3,.gap-4
+) {
+  gap: 7px;
+}
+
+.noscam-admin-dashboard :is(
+  .text-2xl,.text-3xl
+) {
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.noscam-admin-dashboard :is(
+  .space-y-4,.space-y-5,.space-y-6
+) > :not(:last-child) {
+  margin-block-start: 0;
+  margin-block-end: 8px;
+}
+
+@media (min-width: 1280px) {
+  .noscam-admin-dashboard .admin-dashboard-traffic-first {
+    grid-template-columns:
+      minmax(0, 0.85fr)
+      minmax(0, 1fr)
+      minmax(0, 1.15fr);
+    align-items: start;
+  }
+
+  .admin-dashboard-traffic-first
+    .admin-traffic-detail-link {
+    position: absolute;
+    right: 0;
+    top: -31px;
+  }
+}
+
+@media (max-width: 639px) {
+  .admin-dashboard-traffic-first {
+    gap: 5px;
+  }
+
+  .admin-dashboard-traffic-first section {
+    padding: 7px;
+  }
+
+  .admin-dashboard-traffic-first
+    .admin-traffic-detail-link {
+    order: 4;
+  }
+}
+
+/* ADMIN V1.3A SHARED COMPACT UI */
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard)) {
+    min-width: 0;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard))
+:is(.rounded-2xl, .rounded-3xl) {
+    border-radius: 12px;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard))
+:is(.p-5, .p-6, .p-8, [class~="sm:p-6"]) {
+    padding: 12px;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard))
+:is(.gap-5, .gap-6, .gap-8) {
+    gap: 10px;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard))
+:is(.space-y-5, .space-y-6, .space-y-8) {
+    --tw-space-y-reverse: 0;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard))
+:is(.space-y-5, .space-y-6, .space-y-8)
+> :not(:last-child) {
+    margin-block-end: 10px;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard)) h1 {
+    font-size: 20px;
+    line-height: 1.4;
+    letter-spacing: -0.025em;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard)) h2 {
+    font-size: 16px;
+    line-height: 1.4;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard)) table {
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard))
+table :is(th, td) {
+    padding: 7px 10px;
+    vertical-align: middle;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard))
+table th {
+    font-weight: 700;
+}
+
+body:has(.admin-sidebar-link)
+main:not(:has(.noscam-admin-dashboard))
+table tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+@media (min-width: 768px) {
+    body:has(.admin-sidebar-link)
+    main:not(:has(.noscam-admin-dashboard))
+    :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]), select) {
+        font-size: 13px;
+        min-height: 34px;
+    }
+
+    body:has(.admin-sidebar-link)
+    main:not(:has(.noscam-admin-dashboard))
+    table button {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 767px) {
+    body:has(.admin-sidebar-link)
+    main:not(:has(.noscam-admin-dashboard))
+    :is(.p-5, .p-6, .p-8) {
+        padding: 10px;
+    }
+
+    body:has(.admin-sidebar-link)
+    main:not(:has(.noscam-admin-dashboard)) h1 {
+        font-size: 18px;
+    }
+}
+
+
+/* NOSCAM ADMIN BUSINESS V1.4 */
+.noscam-admin-shell .admin-business-compact-v14 {
+    max-width: none;
+    padding: 12px;
+    font-size: 13px;
+}
+
+.admin-business-compact-v14 h1 {
+    font-size: 19px;
+    line-height: 1.3;
+}
+
+.admin-business-compact-v14 h2 {
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.admin-business-compact-v14 h3 {
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.admin-business-compact-v14 :is(.p-5,.p-6,.p-8) {
+    padding: 12px;
+}
+
+.admin-business-compact-v14 :is(.gap-5,.gap-6,.gap-8) {
+    gap: 10px;
+}
+
+.admin-business-compact-v14 :is(.space-y-5,.space-y-6,.space-y-8)
+> :not([hidden]) ~ :not([hidden]) {
+    margin-top: 10px;
+}
+
+.admin-business-compact-v14 :is(.py-6,.py-8) {
+    padding-top: 12px;
+    padding-bottom: 12px;
+}
+
+.admin-business-compact-v14 :is(.mb-6,.mb-8) {
+    margin-bottom: 12px;
+}
+
+.admin-business-compact-v14 table {
+    font-size: 12px;
+}
+
+.admin-business-compact-v14 :is(th,td) {
+    padding: 7px 9px;
+}
+
+.admin-business-compact-v14 :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    select
+) {
+    font-size: 12px;
+}
+
+.admin-business-compact-v14 button {
+    line-height: 1.4;
+}
+
+@media (max-width: 767px) {
+    .noscam-admin-shell .admin-business-compact-v14 {
+        padding: 8px;
+    }
+
+    .admin-business-compact-v14 :is(
+        input:not([type="checkbox"]):not([type="radio"]),
+        select,
+        textarea
+    ) {
+        font-size: 16px;
+    }
+}
+
+
+/* NOSCAM ADMIN COMPACT V1.6 */
+
+.noscam-admin-shell .admin-compact-v16 {
+    min-width: 0;
+    max-width: none;
+    font-size: 13px;
+    padding: 12px;
+}
+
+.admin-compact-v16 h1 {
+    font-size: 18px;
+    line-height: 1.4;
+    font-weight: 800;
+    letter-spacing: -.02em;
+}
+
+.admin-compact-v16 h2 {
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.admin-compact-v16 h3 {
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.admin-compact-v16 :is(.p-5,.p-6,.p-8) {
+    padding: 12px;
+}
+
+.admin-compact-v16 :is(.px-5,.px-6,.px-8) {
+    padding-inline: 12px;
+}
+
+.admin-compact-v16 :is(.py-4,.py-5,.py-6,.py-8,.py-10) {
+    padding-block: 8px;
+}
+
+.admin-compact-v16 :is(.mt-5,.mt-6,.mt-8) {
+    margin-top: 12px;
+}
+
+.admin-compact-v16 :is(.mb-5,.mb-6,.mb-7,.mb-8) {
+    margin-bottom: 12px;
+}
+
+.admin-compact-v16 :is(.gap-4,.gap-5,.gap-6,.gap-8) {
+    gap: 10px;
+}
+
+.admin-compact-v16 :is(.space-y-4,.space-y-5,.space-y-6,.space-y-8)
+> :not(:last-child) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: 0;
+    margin-block-end: 10px;
+}
+
+.admin-compact-v16 :is(.rounded-2xl,.rounded-3xl) {
+    border-radius: 12px;
+}
+
+.admin-compact-v16 :is(th,td) {
+    padding: 8px 10px;
+    font-size: 12px;
+}
+
+.admin-compact-v16 table {
+    font-size: 12px;
+}
+
+.admin-compact-v16 :is(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    select
+) {
+    min-width: 0;
+    min-height: 34px;
+    font-size: 13px;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+
+.admin-compact-v16 textarea {
+    font-size: 13px;
+    padding: 8px 10px;
+}
+
+.admin-compact-v16 button:is(
+    .px-4,.px-5,.px-6
+):not(.absolute):not(.fixed) {
+    padding-inline: 12px;
+    padding-block: 7px;
+    font-size: 12px;
+}
+
+.admin-compact-v16 .cc-hero {
+    background: #fff;
+    color: #0f172a;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: none;
+}
+
+.admin-compact-v16 .cc-hero .text-blue-300 {
+    color: #2563eb;
+}
+
+.admin-compact-v16 .cc-hero .text-slate-300 {
+    color: #64748b;
+}
+
+.admin-compact-v16 .cc-hero .text-slate-400 {
+    color: #64748b;
+}
+
+.admin-compact-v16 .cc-tabs {
+    padding: 4px;
+    gap: 4px;
+    border-radius: 10px;
+}
+
+.admin-compact-v16 .cc-tabs .cc-tab {
+    padding: 7px 10px;
+    font-size: 12px;
+    min-height: 32px;
+}
+
+.admin-compact-v16 .cc-dashboard h2,
+.cc-dashboard.admin-compact-v16 h2 {
+    font-size: 14px;
+}
+
+@media (min-width: 1024px) {
+    .admin-compact-v16 .grid {
+        min-width: 0;
+    }
+
+    .admin-compact-v16 :is(.text-2xl,.text-3xl):not(h1) {
+        font-size: 20px;
+        line-height: 1.4;
+    }
+}
+
+@media (max-width: 767px) {
+    .noscam-admin-shell .admin-compact-v16 {
+        padding: 10px;
+    }
+
+    .admin-compact-v16 button:is(
+        .px-4,.px-5,.px-6
+    ):not(.absolute):not(.fixed) {
+        min-height: 40px;
+    }
+
+    .admin-compact-v16 :is(
+        input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+        select
+    ) {
+        min-height: 40px;
+        font-size: 16px;
+    }
+
+    .admin-compact-v16 .cc-tabs .cc-tab {
+        min-height: 40px;
+    }
+}
+
+
+/* NOSCAM ADMIN V1.8 */
+
+.admin-seo-v18 table :is(th, td) {
+    padding: 5px 8px;
+    vertical-align: middle;
+}
+
+.admin-seo-v18 table td:first-child {
+    width: 55%;
+}
+
+.admin-seo-v18 table :is(button, a) {
+    min-height: 30px;
+    padding: 4px 8px;
+    font-size: 11px;
+}
+
+.cc-compact-v18 :is(.p-4,.p-5,.p-6) {
+    padding: 10px;
+}
+
+.cc-compact-v18 :is(.mt-3,.mt-4,.mt-5) {
+    margin-top: 8px;
+}
+
+.cc-compact-v18 :is(.text-2xl,.text-3xl) {
+    font-size: 18px;
+    line-height: 1.4;
+}
+
+.cc-compact-v18 .cc-tabs {
+    margin-top: 0;
+}
+
+.provider-row-v18 > div {
+    padding: 10px;
+}
+
+.provider-row-v18 .provider-metrics-v18 > div {
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 8px;
+}
+
+.provider-metrics-v18 .text-lg {
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.provider-metrics-v18 .text-xs {
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.provider-metrics-v18 :is(.mt-1,.mt-2) {
+    margin-top: 3px;
+}
+
+.provider-row-v18 h3 {
+    font-size: 14px;
+}
+
+.provider-row-v18 button {
+    font-size: 12px;
+}
+
+.provider-row-v18 > div > .mt-5 {
+    margin-top: 8px;
+}
+
+@media (min-width: 1024px) {
+    .provider-row-v18 > div {
+        display: grid;
+        grid-template-columns: minmax(150px, 1fr) minmax(0, 4fr);
+        align-items: center;
+        gap: 8px;
+    }
+
+    .provider-row-v18 .provider-metrics-v18 {
+        margin-top: 0;
+    }
+
+    .provider-row-v18 > div > :not(:first-child):not(.provider-metrics-v18) {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 767px) {
+    .admin-seo-v18 table :is(button, a) {
+        min-height: 40px;
+    }
+
+    .provider-row-v18 button {
+        min-height: 40px;
+    }
+}

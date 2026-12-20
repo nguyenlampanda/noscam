@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom'
 import NoScamSelect from '../../components/ui/NoScamSelect'
 import {
   useCallback,
@@ -172,6 +173,7 @@ function ProviderCard({
   balanceStatus,
 }) {
   const payment = getProviderPayment(provider)
+  const [showTopup, setShowTopup] = useState(false)
 
   const [editing, setEditing] =
     useState(false)
@@ -320,7 +322,7 @@ function ProviderCard({
   return (
     <motion.div
       layout
-      className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"
+      className="provider-row-v18 overflow-hidden rounded-xl border border-slate-200 bg-white"
     >
       <div className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -358,7 +360,7 @@ function ProviderCard({
           </button>
         </div>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="provider-metrics-v18 mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
           <div className="rounded-2xl bg-slate-50 p-4">
             <div className="text-xs font-bold uppercase tracking-wide text-slate-400">
               Số dư API
@@ -754,8 +756,8 @@ function ProviderCard({
           </motion.div>
         )}
 
-        {payment && (
-          <div className="mt-5">
+        {payment && showTopup && (
+          <div className="mt-3 rounded-xl border border-slate-200 p-3">
             <ProviderTopupQR
               payment={payment}
               providerName={provider.name}
@@ -766,13 +768,22 @@ function ProviderCard({
         <div className="mt-5 flex flex-wrap items-center gap-3">
           {payment && (
             <div className="contents">
+              <button
+                type="button"
+                aria-expanded={showTopup}
+                onClick={() => setShowTopup(value => !value)}
+                className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700"
+              >
+                {showTopup ? 'Đóng QR' : 'Nạp tiền / QR'}
+              </button>
+              {showTopup && (
               <a
                 href="https://dl.vietqr.io/pay?app=tcb"
                 className="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
               >
-                Nạp tiền
+                Mở ứng dụng ngân hàng
               </a>
-
+              )}
             </div>
           )}
 
@@ -826,6 +837,8 @@ function ProviderCard({
 }
 
 export default function AdminSocialPage() {
+  const location = useLocation()
+  const providersOnly = location.pathname.replace(/\/$/, '') === '/admin/social/providers'
   const [dashboard, setDashboard] =
     useState(null)
 
@@ -960,22 +973,13 @@ export default function AdminSocialPage() {
     <div className="min-h-screen bg-slate-50">
       <AdminNav />
 
-      <main className="mx-auto max-w-7xl px-5 py-8 lg:px-8">
+      <main className="admin-compact-v16 admin-business-compact-v14 provider-page-v18 mx-auto max-w-none px-3 py-3">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <div className="text-sm font-bold uppercase tracking-[0.18em] text-blue-600">
-              Social Services
-            </div>
 
-            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
-              Tăng tương tác
+            <h1 className="text-lg font-black tracking-tight text-slate-900">
+              {providersOnly ? 'Nhà cung cấp API' : 'Tổng quan Social'}
             </h1>
-
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-              Quản lý nhà cung cấp,
-              dịch vụ, đơn hàng,
-              giá vốn và lợi nhuận.
-            </p>
           </div>
 
           <button
@@ -995,7 +999,8 @@ export default function AdminSocialPage() {
           </div>
         )}
 
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {!providersOnly && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             title="Nhà cung cấp"
             value={
@@ -1032,7 +1037,8 @@ export default function AdminSocialPage() {
           />
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-3">
+        )}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-xl font-black text-slate-950">
               Nhà cung cấp API
@@ -1050,7 +1056,7 @@ export default function AdminSocialPage() {
           </div>
         </div>
 
-        <div className="mt-5 grid gap-5">
+        <div className="mt-2 grid gap-2">
           {loading ? (
             <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center font-semibold text-slate-500">
               Đang tải...
