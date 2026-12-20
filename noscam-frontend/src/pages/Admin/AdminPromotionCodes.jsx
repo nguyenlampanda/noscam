@@ -23,12 +23,12 @@ const statuses = {
   exhausted: 'Hết lượt',
 }
 const blank = () => ({
-  code: '', name: '', scope: 'social',
+  code: '', scope: 'social',
   discount_type: 'percent', discount_value: '10',
   min_amount: '0', max_discount: '',
   max_total_uses: '', max_uses_per_user: '1',
   audience: 'all', service_ids: '',
-  starts_at: '', ends_at: '',
+  duration_value: '3', duration_unit: 'days',
 })
 
 function Field({ label, children }) {
@@ -55,11 +55,14 @@ function Countdown({ item }) {
     const timer = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(timer)
   }, [])
+  if (item.duration_seconds != null && !item.activated_at) {
+    return <span>Chưa kích hoạt</span>
+  }
   const start = Date.parse(item.starts_at)
   const end = Date.parse(item.ends_at)
   if (!Number.isFinite(end)) return null
   if (now >= end) return <span>Đã hết hạn</span>
-  if (!item.is_enabled) return <span>Chưa kích hoạt</span>
+  if (!item.is_enabled) return <span>Đang tạm tắt</span>
   if (item.remaining_uses === 0) return <span>Đã hết lượt</span>
   const waiting = now < start
   const seconds = Math.max(0, Math.floor(((waiting ? start : end) - now) / 1000))
@@ -123,8 +126,11 @@ export default function AdminPromotionCodes() {
       max_discount: item.max_discount ?? '',
       max_total_uses: item.max_total_uses ?? '',
       service_ids: (item.service_ids || []).join(', '),
-      starts_at: item.starts_at_vn,
-      ends_at: item.ends_at_vn,
+      duration_value: item.duration_seconds
+        ? String(item.duration_seconds / (item.duration_seconds % 86400 === 0 ? 86400 : 3600))
+        : '3',
+      duration_unit: item.duration_seconds && item.duration_seconds % 86400 !== 0
+        ? 'hours' : 'days',
     })
     setShowForm(true)
   }
@@ -134,7 +140,6 @@ export default function AdminPromotionCodes() {
     run(async () => {
       const body = {
         code: form.code.trim().toUpperCase(),
-        name: form.name.trim(),
         scope: form.scope,
         discount_type: form.discount_type,
         discount_value: Number(form.discount_value),
@@ -145,8 +150,12 @@ export default function AdminPromotionCodes() {
         audience: 'all',
         service_ids: form.scope === 'social' && form.service_ids.trim()
           ? form.service_ids.split(',').map(v => Number(v.trim())) : null,
-        starts_at: form.starts_at,
-        ends_at: form.ends_at,
+        ...(!editing || (editing.duration_seconds != null && !editing.activated_at)
+          ? {
+              duration_seconds: Number(form.duration_value)
+                * (form.duration_unit === 'days' ? 86400 : 3600),
+            }
+          : {}),
       }
       if (editing) {
         await adminService.updatePromotionCode(editing.id, body)
@@ -177,15 +186,13 @@ export default function AdminPromotionCodes() {
       ? `${Number(item.discount_value)}%` : money(item.discount_value)
     const lines = [
       '🎉 KHUYẾN MÃI NOSCAM.VN',
-      item.name,
       `Mã: ${item.code}`,
       `Ưu đãi: ${benefit}`,
       `Áp dụng: ${scopes[item.scope]}`,
       item.service_ids?.length ? `Chỉ áp dụng dịch vụ ID: ${item.service_ids.join(', ')}` : '',
       `Đơn tối thiểu: ${money(item.min_amount)}`,
       item.max_discount ? `Giảm tối đa: ${money(item.max_discount)}` : '',
-      `Bắt đầu: ${localTime(item.starts_at_vn)}`,
-      `Kết thúc: ${localTime(item.ends_at_vn)} (giờ Việt Nam)`,
+      `Có hiệu lực đến: ${localTime(item.ends_at_vn)} (giờ Việt Nam)`,
       item.max_total_uses !== null ? `Tổng lượt: ${item.max_total_uses}` : '',
       `Mỗi khách: ${item.max_uses_per_user} lượt`,
       'Áp dụng khi còn lượt và đủ điều kiện.',
@@ -231,10 +238,6 @@ export default function AdminPromotionCodes() {
             disabled={!!editing?.uses}
             onChange={e => set('code', e.target.value.toUpperCase())}/>
         </Field>
-        <Field label="Tên chương trình">
-          <input className={input} required maxLength={150} value={form.name}
-            onChange={e => set('name', e.target.value)}/>
-        </Field>
         <Field label="Phạm vi">
           <select className={input} value={form.scope} disabled={!!editing?.uses}
             onChange={e => set('scope', e.target.value)}>
@@ -264,14 +267,26 @@ export default function AdminPromotionCodes() {
           <input className={input} value={form.service_ids} placeholder="12, 15, 20"
             onChange={e => set('service_ids',e.target.value)}/>
         </Field>}
-        <Field label="Bắt đầu (giờ Việt Nam)">
-          <input className={input} type="datetime-local" required value={form.starts_at}
-            onChange={e => set('starts_at',e.target.value)}/>
-        </Field>
-        <Field label="Kết thúc (giờ Việt Nam)">
-          <input className={input} type="datetime-local" required value={form.ends_at}
-            onChange={e => set('ends_at',e.target.value)}/>
-        </Field>
+        {(!editing || (editing.duration_seconds != null && !editing.activated_at))
+          ? <Field label="Thời hạn hiệu lực">
+              <div className="grid grid-cols-2 gap-2">
+                <input className={input} type="number" required min="1"
+                  max={form.duration_unit === 'days' ? 365 : 8760}
+                  step="1" value={form.duration_value}
+                  onChange={e => set('duration_value', e.target.value)}/>
+                <select className={input} value={form.duration_unit}
+                  onChange={e => set('duration_unit', e.target.value)}>
+                  <option value="hours">Giờ</option>
+                  <option value="days">Ngày</option>
+                </select>
+              </div>
+              <span className="text-xs text-slate-500">
+                Tính từ lần bật mã đầu tiên.
+              </span>
+            </Field>
+          : <p className="self-center text-xs text-slate-500">
+              Thời hạn đã cố định, không tự gia hạn khi bật lại.
+            </p>}
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" className={secondary} disabled={busy} onClick={reset}>Hủy</button>
@@ -290,7 +305,7 @@ export default function AdminPromotionCodes() {
             {statuses[item.status] || item.status}
           </span>
         </div>
-        <p className="break-words text-xs text-slate-500">{item.name} · {scopes[item.scope]}</p>
+        <p className="break-words text-xs text-slate-500">{scopes[item.scope]}</p>
         <p className="text-xl font-black text-blue-700">
           {item.scope === 'topup' ? 'Thưởng ' : 'Giảm '}
           {item.discount_type === 'percent' ? `${Number(item.discount_value)}%` : money(item.discount_value)}
@@ -300,7 +315,11 @@ export default function AdminPromotionCodes() {
           {item.max_discount !== null && ` · Tối đa ${money(item.max_discount)}`}
         </p>
         <div className="rounded-xl border border-slate-100 bg-slate-50 p-2 text-xs">
-          <p>{localTime(item.starts_at_vn)} — {localTime(item.ends_at_vn)}</p>
+          {item.duration_seconds != null && !item.activated_at
+            ? <p>Hiệu lực {item.duration_seconds % 86400 === 0
+                ? `${item.duration_seconds / 86400} ngày`
+                : `${item.duration_seconds / 3600} giờ`} kể từ khi bật</p>
+            : <p>Hết hạn: {localTime(item.ends_at_vn)}</p>}
           <p className="mt-1 font-bold text-blue-700"><Countdown item={item}/></p>
         </div>
         <div className="grid grid-cols-2 gap-2 text-xs">

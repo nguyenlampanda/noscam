@@ -149,7 +149,9 @@ class PromotionEngine
     ): array {
         $now = now();
 
-        if (!$promotion->is_enabled) {
+        if (!$promotion->is_enabled
+            || ($promotion->duration_seconds !== null
+                && $promotion->activated_at === null)) {
             throw new RuntimeException('Mã đang tạm ngưng.');
         }
 

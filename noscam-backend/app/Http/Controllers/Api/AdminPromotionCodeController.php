@@ -35,7 +35,11 @@ class AdminPromotionCodeController extends Controller
             ? null
             : max(0, $code->max_total_uses - $uses);
 
+        $draft = $code->duration_seconds !== null
+            && $code->activated_at === null;
+
         $status = match (true) {
+            $draft => 'disabled',
             now()->gte($code->ends_at) => 'expired',
             !$code->is_enabled => 'disabled',
             now()->lt($code->starts_at) => 'scheduled',
@@ -59,7 +63,7 @@ class AdminPromotionCodeController extends Controller
             'ends_at_vn' => $code->ends_at
                 ->setTimezone('Asia/Ho_Chi_Minh')
                 ->format('Y-m-d\TH:i'),
-            'remaining_seconds' => max(
+            'remaining_seconds' => $draft ? null : max(
                 0,
                 $code->ends_at->timestamp - now()->timestamp
             ),
@@ -95,6 +99,10 @@ class AdminPromotionCodeController extends Controller
             $unique->ignore($existing->id);
         }
 
+        $durationMode = $existing
+            ? $existing->duration_seconds !== null
+            : $request->has('duration_seconds');
+
         $data = $request->validate([
             'code' => [
                 'required',
@@ -102,7 +110,10 @@ class AdminPromotionCodeController extends Controller
                 'regex:/^[A-Z0-9_-]{3,64}$/D',
                 $unique,
             ],
-            'name' => ['required', 'string', 'max:150'],
+            'name' => ['nullable', 'string', 'max:150'],
+            'duration_seconds' => [
+                'nullable', 'integer', 'between:3600,31536000',
+            ],
             'scope' => ['required', Rule::in([
                 'social', 'digital', 'custom', 'order', 'topup',
             ])],
@@ -133,11 +144,10 @@ class AdminPromotionCodeController extends Controller
                 'integer', 'min:1', 'distinct',
             ],
             'starts_at' => [
-                'required', 'date_format:Y-m-d\TH:i',
+                'nullable', 'date_format:Y-m-d\TH:i',
             ],
             'ends_at' => [
-                'required', 'date_format:Y-m-d\TH:i',
-                'after:starts_at',
+                'nullable', 'date_format:Y-m-d\TH:i',
             ],
         ]);
 
@@ -182,12 +192,57 @@ class AdminPromotionCodeController extends Controller
             $data['service_ids'] = $ids;
         }
 
-        foreach (['starts_at', 'ends_at'] as $field) {
-            $data[$field] = CarbonImmutable::createFromFormat(
-                '!Y-m-d\TH:i',
-                $data[$field],
-                'Asia/Ho_Chi_Minh'
-            )->utc();
+        $data['name'] = $existing?->name
+            ?? ($data['name'] ?? $data['code']);
+
+        if ($durationMode) {
+            $duration = $data['duration_seconds']
+                ?? $existing?->duration_seconds;
+
+            if (!$duration || $duration % 3600 !== 0) {
+                throw ValidationException::withMessages([
+                    'duration_seconds' => 'Thời hạn phải tính theo số giờ nguyên.',
+                ]);
+            }
+
+            if ($existing?->activated_at !== null
+                && (int) $duration !== $existing->duration_seconds) {
+                throw ValidationException::withMessages([
+                    'duration_seconds' => 'Không đổi thời hạn sau khi kích hoạt.',
+                ]);
+            }
+
+            $data['duration_seconds'] = (int) $duration;
+
+            if ($existing) {
+                unset($data['starts_at'], $data['ends_at']);
+            } else {
+                $now = CarbonImmutable::now('UTC');
+                $data['starts_at'] = $now;
+                $data['ends_at'] = $now->addSeconds((int) $duration);
+            }
+        } elseif ($existing) {
+            unset(
+                $data['starts_at'],
+                $data['ends_at'],
+                $data['duration_seconds']
+            );
+        } else {
+            $request->validate([
+                'starts_at' => ['required', 'date_format:Y-m-d\TH:i'],
+                'ends_at' => [
+                    'required', 'date_format:Y-m-d\TH:i',
+                    'after:starts_at',
+                ],
+            ]);
+
+            foreach (['starts_at', 'ends_at'] as $field) {
+                $data[$field] = CarbonImmutable::createFromFormat(
+                    '!Y-m-d\TH:i',
+                    $data[$field],
+                    'Asia/Ho_Chi_Minh'
+                )->utc();
+            }
         }
 
         $data['max_discount'] = $data['max_discount'] ?? null;
@@ -267,10 +322,22 @@ class AdminPromotionCodeController extends Controller
                 ->lockForUpdate()->findOrFail($id);
 
             if ($data['is_enabled']) {
-                if (now()->gte($code->ends_at)) {
+                $firstActivation = $code->duration_seconds !== null
+                    && $code->activated_at === null;
+
+                if (!$firstActivation && now()->gte($code->ends_at)) {
                     throw ValidationException::withMessages([
                         'is_enabled' => 'Mã đã hết hạn.',
                     ]);
+                }
+
+                if ($firstActivation) {
+                    $now = CarbonImmutable::now('UTC');
+                    $data['activated_at'] = $now;
+                    $data['starts_at'] = $now;
+                    $data['ends_at'] = $now->addSeconds(
+                        $code->duration_seconds
+                    );
                 }
 
                 // Enable only fully integrated payment scopes.

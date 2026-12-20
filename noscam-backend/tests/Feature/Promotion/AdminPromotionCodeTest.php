@@ -223,4 +223,144 @@ class AdminPromotionCodeTest extends TestCase
 
         Http::assertNothingSent();
     }
+
+    private function durationPayload(array $overrides = []): array
+    {
+        $data = $this->payload();
+        unset($data['name'], $data['starts_at'], $data['ends_at']);
+
+        return array_merge($data, [
+            'duration_seconds' => 259200,
+        ], $overrides);
+    }
+
+    public function test_duration_starts_only_on_first_activation(): void
+    {
+        $this->admin();
+        $this->freezeTime();
+
+        $id = $this->postJson(self::URL, $this->durationPayload())
+            ->assertCreated()
+            ->assertJsonPath('data.status', 'disabled')
+            ->assertJsonPath('data.remaining_seconds', null)
+            ->json('data.id');
+
+        $code = PromotionCode::findOrFail($id);
+        $this->assertNull($code->activated_at);
+        $this->assertSame('TEST10', $code->name);
+
+        $this->travel(10)->days();
+
+        $this->patchJson(self::URL.'/'.$id.'/toggle', [
+            'is_enabled' => true,
+        ])->assertOk()
+          ->assertJsonPath('data.status', 'active')
+          ->assertJsonPath('data.remaining_seconds', 259200);
+
+        $code->refresh();
+
+        $this->assertEquals(
+            259200,
+            $code->ends_at->timestamp - $code->starts_at->timestamp
+        );
+
+        $this->assertEquals(
+            now()->timestamp,
+            $code->activated_at->timestamp
+        );
+    }
+
+    public function test_reactivation_does_not_extend_duration(): void
+    {
+        $this->admin();
+        $this->freezeTime();
+
+        $id = $this->postJson(self::URL, $this->durationPayload())
+            ->assertCreated()->json('data.id');
+
+        $url = self::URL.'/'.$id.'/toggle';
+
+        $this->patchJson($url, ['is_enabled' => true])->assertOk();
+
+        $end = PromotionCode::findOrFail($id)->ends_at->timestamp;
+
+        $this->patchJson($url, ['is_enabled' => false])->assertOk();
+
+        $this->travel(1)->days();
+
+        $this->patchJson($url, ['is_enabled' => true])
+            ->assertOk()
+            ->assertJsonPath('data.remaining_seconds', 172800);
+
+        $this->assertSame(
+            $end,
+            PromotionCode::findOrFail($id)->ends_at->timestamp
+        );
+
+        $this->travel(2)->days();
+
+        $this->patchJson($url, ['is_enabled' => false])->assertOk();
+        $this->patchJson($url, ['is_enabled' => true])
+            ->assertUnprocessable();
+    }
+
+    public function test_duration_can_only_be_changed_before_activation(): void
+    {
+        $this->admin();
+
+        $id = $this->postJson(self::URL, $this->durationPayload())
+            ->assertCreated()->json('data.id');
+
+        $url = self::URL.'/'.$id;
+
+        $this->putJson($url, $this->durationPayload([
+            'duration_seconds' => 7200,
+        ]))->assertOk();
+
+        $this->patchJson($url.'/toggle', [
+            'is_enabled' => true,
+        ])->assertOk();
+
+        $this->putJson($url, $this->durationPayload([
+            'duration_seconds' => 86400,
+        ]))->assertUnprocessable();
+
+        $this->assertSame(
+            7200,
+            PromotionCode::findOrFail($id)->duration_seconds
+        );
+    }
+
+    public function test_invalid_duration_is_rejected(): void
+    {
+        $this->admin();
+
+        foreach ([0, 3599, 3601, 31539600] as $duration) {
+            $this->postJson(self::URL, $this->durationPayload([
+                'duration_seconds' => $duration,
+            ]))->assertUnprocessable();
+        }
+    }
+
+    public function test_legacy_validity_is_preserved_when_editing(): void
+    {
+        $this->admin();
+
+        $id = $this->createCode();
+        $code = PromotionCode::findOrFail($id);
+        $start = $code->starts_at->timestamp;
+        $end = $code->ends_at->timestamp;
+
+        $data = $this->durationPayload(['discount_value' => 15]);
+        unset($data['duration_seconds']);
+
+        $this->putJson(self::URL.'/'.$id, $data)->assertOk();
+
+        $code->refresh();
+
+        $this->assertSame($start, $code->starts_at->timestamp);
+        $this->assertSame($end, $code->ends_at->timestamp);
+        $this->assertNull($code->duration_seconds);
+    }
+
 }

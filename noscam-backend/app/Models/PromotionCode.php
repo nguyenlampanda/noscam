@@ -21,6 +21,8 @@ class PromotionCode extends Model
         'starts_at',
         'ends_at',
         'is_enabled',
+        'duration_seconds',
+        'activated_at',
     ];
 
     protected function casts(): array
@@ -35,6 +37,8 @@ class PromotionCode extends Model
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
             'is_enabled' => 'boolean',
+            'duration_seconds' => 'integer',
+            'activated_at' => 'immutable_datetime',
         ];
     }
 
