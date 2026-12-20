@@ -234,40 +234,98 @@ class AdminPromotionCodeTest extends TestCase
         ], $overrides);
     }
 
-    public function test_duration_starts_only_on_first_activation(): void
+    public function test_new_social_code_activates_immediately(): void
     {
         $this->admin();
         $this->freezeTime();
 
         $id = $this->postJson(self::URL, $this->durationPayload())
             ->assertCreated()
-            ->assertJsonPath('data.status', 'disabled')
-            ->assertJsonPath('data.remaining_seconds', null)
+            ->assertJsonPath('data.status', 'active')
+            ->assertJsonPath('data.is_enabled', true)
+            ->assertJsonPath('data.remaining_seconds', 259200)
             ->json('data.id');
 
         $code = PromotionCode::findOrFail($id);
-        $this->assertNull($code->activated_at);
+
+        $this->assertTrue($code->is_enabled);
         $this->assertSame('TEST10', $code->name);
 
-        $this->travel(10)->days();
-
-        $this->patchJson(self::URL.'/'.$id.'/toggle', [
-            'is_enabled' => true,
-        ])->assertOk()
-          ->assertJsonPath('data.status', 'active')
-          ->assertJsonPath('data.remaining_seconds', 259200);
-
-        $code->refresh();
+        $this->assertEquals(
+            now()->timestamp,
+            $code->activated_at->timestamp
+        );
 
         $this->assertEquals(
             259200,
             $code->ends_at->timestamp - $code->starts_at->timestamp
         );
 
-        $this->assertEquals(
-            now()->timestamp,
-            $code->activated_at->timestamp
+        $customer = User::factory()->create();
+
+        $quote = app(PromotionEngine::class)->quote(
+            $customer,
+            'TEST10',
+            'social',
+            100000,
+            60000
         );
+
+        $this->assertEquals(90000, $quote['paid_amount']);
+        $this->assertDatabaseCount('promotion_redemptions', 0);
+
+        $this->travel(3)->days();
+
+        $this->getJson(self::URL)
+            ->assertOk()
+            ->assertJsonPath('data.0.status', 'expired');
+    }
+
+    public function test_existing_draft_keeps_manual_activation(): void
+    {
+        $this->admin();
+        $this->freezeTime();
+
+        $id = $this->postJson(self::URL, $this->durationPayload())
+            ->assertCreated()->json('data.id');
+
+        PromotionCode::findOrFail($id)->update([
+            'is_enabled' => false,
+            'activated_at' => null,
+        ]);
+
+        $this->travel(10)->days();
+
+        $this->getJson(self::URL)
+            ->assertOk()
+            ->assertJsonPath('data.0.status', 'disabled')
+            ->assertJsonPath('data.0.remaining_seconds', null);
+
+        $this->patchJson(self::URL.'/'.$id.'/toggle', [
+            'is_enabled' => true,
+        ])->assertOk()
+          ->assertJsonPath('data.status', 'active')
+          ->assertJsonPath('data.remaining_seconds', 259200);
+    }
+
+    public function test_unsupported_duration_scope_stays_disabled(): void
+    {
+        $this->admin();
+
+        $id = $this->postJson(self::URL, $this->durationPayload([
+            'scope' => 'topup',
+        ]))->assertCreated()
+          ->assertJsonPath('data.is_enabled', false)
+          ->assertJsonPath('data.status', 'disabled')
+          ->json('data.id');
+
+        $this->assertNull(
+            PromotionCode::findOrFail($id)->activated_at
+        );
+
+        $this->patchJson(self::URL.'/'.$id.'/toggle', [
+            'is_enabled' => true,
+        ])->assertUnprocessable();
     }
 
     public function test_reactivation_does_not_extend_duration(): void
@@ -304,31 +362,34 @@ class AdminPromotionCodeTest extends TestCase
             ->assertUnprocessable();
     }
 
-    public function test_duration_can_only_be_changed_before_activation(): void
+    public function test_duration_cannot_change_after_creation(): void
     {
         $this->admin();
 
         $id = $this->postJson(self::URL, $this->durationPayload())
-            ->assertCreated()->json('data.id');
+            ->assertCreated()
+            ->assertJsonPath('data.is_enabled', true)
+            ->json('data.id');
 
         $url = self::URL.'/'.$id;
+        $end = PromotionCode::findOrFail($id)->ends_at->timestamp;
 
         $this->putJson($url, $this->durationPayload([
             'duration_seconds' => 7200,
-        ]))->assertOk();
+        ]))->assertUnprocessable();
 
         $this->patchJson($url.'/toggle', [
-            'is_enabled' => true,
+            'is_enabled' => false,
         ])->assertOk();
 
         $this->putJson($url, $this->durationPayload([
             'duration_seconds' => 86400,
         ]))->assertUnprocessable();
 
-        $this->assertSame(
-            7200,
-            PromotionCode::findOrFail($id)->duration_seconds
-        );
+        $code = PromotionCode::findOrFail($id);
+
+        $this->assertSame(259200, $code->duration_seconds);
+        $this->assertSame($end, $code->ends_at->timestamp);
     }
 
     public function test_invalid_duration_is_rejected(): void

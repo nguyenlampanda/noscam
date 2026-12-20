@@ -164,7 +164,11 @@ export default function AdminPromotionCodes() {
       }
       reset()
       await load()
-      setMessage('Đã lưu mã khuyến mãi.')
+      setMessage(editing
+        ? 'Đã cập nhật mã khuyến mãi.'
+        : body.scope === 'social'
+          ? 'Đã tạo và kích hoạt mã. Có thể sao chép thông báo ngay.'
+          : 'Đã tạo mã. Phạm vi này chưa hỗ trợ kích hoạt.')
     })
   }
 
@@ -187,13 +191,16 @@ export default function AdminPromotionCodes() {
     const lines = [
       '🎉 KHUYẾN MÃI NOSCAM.VN',
       `Mã: ${item.code}`,
-      `Ưu đãi: ${benefit}`,
+      `Ưu đãi: ${item.scope === 'topup' ? 'Thưởng' : 'Giảm'} ${benefit}`,
       `Áp dụng: ${scopes[item.scope]}`,
       item.service_ids?.length ? `Chỉ áp dụng dịch vụ ID: ${item.service_ids.join(', ')}` : '',
-      `Đơn tối thiểu: ${money(item.min_amount)}`,
+      Number(item.min_amount) > 0
+        ? `Đơn tối thiểu: ${money(item.min_amount)}`
+        : 'Không yêu cầu giá trị đơn tối thiểu.',
       item.max_discount ? `Giảm tối đa: ${money(item.max_discount)}` : '',
       `Có hiệu lực đến: ${localTime(item.ends_at_vn)} (giờ Việt Nam)`,
-      item.max_total_uses !== null ? `Tổng lượt: ${item.max_total_uses}` : '',
+      item.remaining_uses !== null
+        ? `Còn ${item.remaining_uses} lượt sử dụng.` : '',
       `Mỗi khách: ${item.max_uses_per_user} lượt`,
       'Áp dụng khi còn lượt và đủ điều kiện.',
       'https://noscam.vn',
@@ -281,7 +288,11 @@ export default function AdminPromotionCodes() {
                 </select>
               </div>
               <span className="text-xs text-slate-500">
-                Tính từ lần bật mã đầu tiên.
+                {editing
+                  ? 'Tính từ lần bật mã đầu tiên.'
+                  : form.scope === 'social'
+                    ? 'Tự động kích hoạt và đếm ngược ngay khi tạo.'
+                    : 'Chưa hỗ trợ kích hoạt phạm vi này.'}
               </span>
             </Field>
           : <p className="self-center text-xs text-slate-500">
@@ -290,7 +301,10 @@ export default function AdminPromotionCodes() {
       </div>
       <div className="flex justify-end gap-2">
         <button type="button" className={secondary} disabled={busy} onClick={reset}>Hủy</button>
-        <button className={primary} disabled={busy}>{busy ? 'Đang xử lý...' : 'Lưu mã'}</button>
+        <button className={primary} disabled={busy}>
+          {busy ? 'Đang xử lý...' : editing ? 'Lưu mã'
+            : form.scope === 'social' ? 'Tạo và kích hoạt' : 'Tạo mã'}
+        </button>
       </div>
     </form>}
 

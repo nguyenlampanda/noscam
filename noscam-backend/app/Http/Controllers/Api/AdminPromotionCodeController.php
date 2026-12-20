@@ -255,13 +255,31 @@ class AdminPromotionCodeController extends Controller
     {
         $this->authorizeAdmin($request);
 
-        $code = PromotionCode::create([
-            ...$this->validated($request),
-            'is_enabled' => false,
-        ]);
+        $code = DB::transaction(function () use ($request) {
+            $data = $this->validated($request);
+
+            $autoActivate = $data['scope'] === 'social'
+                && isset($data['duration_seconds']);
+
+            if ($autoActivate) {
+                $now = CarbonImmutable::now('UTC');
+
+                $data['activated_at'] = $now;
+                $data['starts_at'] = $now;
+                $data['ends_at'] = $now->addSeconds(
+                    $data['duration_seconds']
+                );
+            }
+
+            $data['is_enabled'] = $autoActivate;
+
+            return PromotionCode::create($data);
+        }, 3);
 
         return response()->json([
-            'message' => 'Đã tạo mã. Mặc định chưa kích hoạt.',
+            'message' => $code->is_enabled
+                ? 'Đã tạo và kích hoạt mã khuyến mãi.'
+                : 'Đã tạo mã. Chưa kích hoạt.',
             'data' => $this->summary($code),
         ], 201);
     }
