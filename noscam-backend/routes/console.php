@@ -80,7 +80,7 @@ Schedule::command('monitoring:sync-traffic')
 // NOSCAM_TRAFFIC_BACKFILL_V1
 Schedule::command(
     'monitoring:backfill-traffic --hours=6 --limit=2'
-)->everyFifteenMinutes()
+)->cron('6,21,36,51 * * * *')
     ->withoutOverlapping(30)
     ->runInBackground();
 
@@ -105,14 +105,14 @@ Schedule::command('monitoring:sync-gsc')
 
 // NOSCAM_SEO_INDEX_V2
 Schedule::command('monitoring:sync-seo-index --limit=10')
-    ->everyThirtyMinutes()
+    ->cron('8,38 * * * *')
     ->withoutOverlapping(35)
     ->runInBackground();
 
 
 // NOSCAM_GSC_RECENT_V1
 Schedule::command('monitoring:sync-gsc-recent')
-    ->everyThirtyMinutes()
+    ->cron('13,43 * * * *')
     ->withoutOverlapping(5)
     ->runInBackground();
 
@@ -120,10 +120,10 @@ Schedule::command('monitoring:sync-gsc-recent')
 
 // NOSCAM_LIVE_USERS_RETENTION_V1
 Schedule::command('monitoring:prune-live-presence')
-    ->everyFiveMinutes()
+    ->cron('4-59/5 * * * *')
     ->withoutOverlapping(10);
 
 
 \Illuminate\Support\Facades\Schedule::command('noscam:prune-expired-cache')
-    ->hourly()
+    ->cron('23 * * * *')
     ->withoutOverlapping(10);
