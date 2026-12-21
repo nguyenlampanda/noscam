@@ -153,6 +153,118 @@ def scheduler_activity():
     }
 
 
+def backup_status(root=None, now=None):
+    import json
+    import re
+    from datetime import datetime, timezone
+
+    root = Path(root or "/var/backups/noscam-verified")
+    now = now or datetime.now(timezone.utc)
+
+    result = {
+        "available": False,
+        "age_hours": None,
+        "backup_count": 0,
+        "total_bytes": 0,
+        "latest_files_present": False,
+        "warnings": [],
+    }
+
+    required = {
+        "database.sql.gz",
+        "source.tar.gz",
+        "backend-env.tar.gz",
+        "storage-app.tar.gz",
+        "frontend.tar.gz",
+        "system-config.tar.gz",
+        "commit.txt",
+        "SHA256SUMS",
+        "metadata.json",
+    }
+
+    try:
+        folders = [
+            p for p in root.iterdir()
+            if p.is_dir()
+            and not p.is_symlink()
+            and re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", p.name)
+        ]
+
+        result["backup_count"] = len(folders)
+
+        result["total_bytes"] = sum(
+            f.stat().st_size
+            for folder in folders
+            for f in folder.iterdir()
+            if f.is_file() and not f.is_symlink()
+        )
+
+        latest = json.loads(
+            (root / "latest.json").read_text()
+        )
+
+        stamp = latest["started_at"]
+
+        if not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", stamp):
+            raise ValueError("Invalid backup timestamp")
+
+        folder = root / stamp
+
+        if folder.is_symlink():
+            raise ValueError("Invalid backup directory")
+
+        metadata = json.loads(
+            (folder / "metadata.json").read_text()
+        )
+
+        if metadata != latest:
+            raise ValueError("Backup metadata mismatch")
+
+        if (
+            latest["status"] != "success"
+            or latest["checksum_verified"] is not True
+            or latest["archive_verified"] is not True
+        ):
+            raise ValueError("Backup not verified")
+
+        age = (
+            now - datetime.fromisoformat(latest["completed_at"])
+        ).total_seconds() / 3600
+
+        result["age_hours"] = round(age, 2)
+
+        result["latest_files_present"] = all(
+            (folder / name).is_file()
+            and not (folder / name).is_symlink()
+            and (folder / name).stat().st_size > 0
+            for name in required
+        )
+
+        result["available"] = True
+
+        if age < 0 or age > 26:
+            result["warnings"].append(
+                "Verified backup is stale or timestamp invalid"
+            )
+
+        if not result["latest_files_present"]:
+            result["warnings"].append(
+                "Verified backup files missing"
+            )
+
+        if len(folders) > 30:
+            result["warnings"].append(
+                "Verified backup retention review required"
+            )
+
+    except (OSError, ValueError, KeyError, TypeError):
+        result["warnings"].append(
+            "Verified backup status unavailable"
+        )
+
+    return result
+
+
 def collect():
     services = [service_status(name) for name in SERVICES]
 
@@ -185,6 +297,8 @@ def collect():
     if not scheduler_present:
         warnings.append("Laravel scheduler configuration missing")
 
+    backup = backup_status()
+    warnings.extend(backup["warnings"])
     resources = resource_status()
     activity = scheduler_activity()
 
@@ -207,6 +321,7 @@ def collect():
         warnings.append("Scheduler cron activity below expected level")
 
     return {
+        "backup": backup,
         "resources": resources,
         "scheduler_activity": activity,
         "checked_at": datetime.now(timezone.utc).isoformat(),
