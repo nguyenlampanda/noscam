@@ -170,48 +170,75 @@ export default function AdminChatPage() {
     const token = getAdminToken()
     if (!token) return
 
-    let echo
+    let active = true
+    let echo = null
+    let unsubscribe = () => {}
 
-    try {
-      echo = createChatEcho(token)
-    } catch (error) {
-      console.warn('Admin Chat realtime:', error.message)
-      return
-    }
+    const isActive = () =>
+      active && getAdminToken() === token
 
-    const unsubscribe = subscribeToConversation(
-      echo,
-      selected.id,
-      (incoming) => {
-        setMessages((previous) => {
-          if (previous.some((item) => item.id === incoming.id)) {
-            return previous
-          }
+    async function connect() {
+      try {
+        echo = await createChatEcho(token, isActive)
 
-          return [...previous, incoming]
-        })
-
-        if (
-          currentUserId !== null &&
-          Number(incoming.sender_id) !== Number(currentUserId)
-        ) {
-          chatService.admin.markRead(selected.id)
-            .then(() => {
-              window.dispatchEvent(
-                new Event('noscam-chat-unread-refresh')
-              )
-              loadConversations()
-            })
-            .catch(() => {})
+        if (!echo || !isActive()) {
+          disconnectChatEcho(echo)
+          echo = null
+          return
         }
 
-        loadConversations()
+        unsubscribe = subscribeToConversation(
+          echo,
+          selected.id,
+          (incoming) => {
+            if (!isActive()) return
+            setMessages((previous) => {
+              if (previous.some((item) => item.id === incoming.id)) {
+                return previous
+              }
+
+              return [...previous, incoming]
+            })
+
+            if (
+              currentUserId !== null &&
+              Number(incoming.sender_id) !== Number(currentUserId)
+            ) {
+              chatService.admin.markRead(selected.id)
+                .then(() => {
+                  if (!isActive()) return
+                  window.dispatchEvent(
+                    new Event('noscam-chat-unread-refresh')
+                  )
+                  loadConversations()
+                })
+                .catch(() => {})
+            }
+
+            loadConversations()
+          }
+        )
+      } catch (error) {
+        disconnectChatEcho(echo)
+        echo = null
+
+        if (isActive()) {
+          console.warn('Admin Chat realtime:', error.message)
+        }
       }
-    )
+    }
+
+    connect()
 
     return () => {
-      unsubscribe()
-      disconnectChatEcho(echo)
+      active = false
+
+      try {
+        unsubscribe()
+      } finally {
+        disconnectChatEcho(echo)
+        echo = null
+      }
     }
   }, [selected?.id, currentUserId, loadConversations])
 

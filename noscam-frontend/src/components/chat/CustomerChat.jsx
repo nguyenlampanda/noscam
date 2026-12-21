@@ -208,7 +208,7 @@ function CustomerChatSession({ sessionToken }) {
 
     initialize()
     return () => { active = false }
-  }, [open, loggedIn])
+  }, [open, loggedIn, sessionToken])
 
 
   useEffect(() => {
@@ -217,46 +217,74 @@ function CustomerChatSession({ sessionToken }) {
     const token = getCustomerToken()
     if (!token) return
 
-    let echo
+    if (token !== sessionToken) return
 
-    try {
-      if (token !== sessionToken) return
-      echo = createChatEcho(token)
-    } catch (error) {
-      console.warn('Chat realtime:', error.message)
-      return
-    }
+    let active = true
+    let echo = null
+    let unsubscribe = () => {}
 
-    const unsubscribe = subscribeToConversation(
-      echo,
-      conversationId,
-      (incoming) => {
-        if (getCustomerToken() !== sessionToken) return
+    const isActive = () =>
+      active && getCustomerToken() === sessionToken
 
-        setMessages((previous) => {
-          if (previous.some((item) => item.id === incoming.id)) {
-            return previous
+    async function connect() {
+      try {
+        echo = await createChatEcho(token, isActive)
+
+        if (!echo || !isActive()) {
+          disconnectChatEcho(echo)
+          echo = null
+          return
+        }
+
+        unsubscribe = subscribeToConversation(
+          echo,
+          conversationId,
+          (incoming) => {
+            if (!isActive()) return
+
+            setMessages((previous) => {
+              if (previous.some((item) => item.id === incoming.id)) {
+                return previous
+              }
+
+              return [...previous, incoming]
+            })
+
+            if (
+              currentUserId !== null &&
+              Number(incoming.sender_id) !== Number(currentUserId)
+            ) {
+              chatService.customer.markRead()
+                .then(() => {
+                  if (isActive()) setUnread(0)
+                })
+                .catch(() => {})
+            }
           }
+        )
+      } catch (error) {
+        disconnectChatEcho(echo)
+        echo = null
 
-          return [...previous, incoming]
-        })
-
-        if (
-          currentUserId !== null &&
-          Number(incoming.sender_id) !== Number(currentUserId)
-        ) {
-          chatService.customer.markRead()
-            .then(() => setUnread(0))
-            .catch(() => {})
+        if (isActive()) {
+          console.warn('Chat realtime:', error.message)
         }
       }
-    )
+    }
+
+    connect()
 
     return () => {
-      unsubscribe()
-      disconnectChatEcho(echo)
+      active = false
+
+      try {
+        unsubscribe()
+      } finally {
+        disconnectChatEcho(echo)
+        echo = null
+      }
     }
-  }, [open, loggedIn, conversationId, currentUserId])
+  }, [open, loggedIn, conversationId, currentUserId, sessionToken])
 
   useEffect(() => {
     if (open) bottomRef.current?.scrollIntoView({ behavior: 'smooth' })

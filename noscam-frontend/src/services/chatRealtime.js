@@ -1,8 +1,22 @@
-import Echo from 'laravel-echo'
-import Pusher from 'pusher-js'
+let realtimeModules
+
+function loadRealtimeModules() {
+  if (!realtimeModules) {
+    realtimeModules = Promise.all([
+      import('laravel-echo'),
+      import('pusher-js'),
+    ]).catch(error => {
+      realtimeModules = undefined
+      throw error
+    })
+  }
+
+  return realtimeModules
+}
+
 import { API_BASE_URL } from './apiClient'
 
-export function createChatEcho(token) {
+export async function createChatEcho(token, isActive = () => true) {
   const key = import.meta.env.VITE_REVERB_APP_KEY
   const host = import.meta.env.VITE_REVERB_HOST || '127.0.0.1'
   const port = Number(import.meta.env.VITE_REVERB_PORT || 8080)
@@ -11,6 +25,11 @@ export function createChatEcho(token) {
   if (!token || !key) {
     throw new Error('Thiếu token đăng nhập hoặc cấu hình Reverb.')
   }
+
+  const [{ default: Echo }, { default: Pusher }] =
+    await loadRealtimeModules()
+
+  if (!isActive()) return null
 
   const secure = scheme === 'https'
 

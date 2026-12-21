@@ -154,10 +154,14 @@ function NotificationPanel({
   useEffect(() => {
     aliveRef.current = true
 
+    let active = true
     let echo = null
     let debounce = null
 
+    const isActive = () => active && valid()
+
     const refresh = () => {
+      if (!isActive()) return
       if (document.visibilityState !== 'visible') return
 
       if (openRef.current) {
@@ -168,6 +172,7 @@ function NotificationPanel({
     }
 
     const onRealtime = () => {
+      if (!isActive()) return
       window.clearTimeout(debounce)
       debounce = window.setTimeout(refresh, 500)
     }
@@ -183,16 +188,32 @@ function NotificationPanel({
       refresh,
     )
 
-    try {
-      echo = createChatEcho(tokenRef.current)
+    async function connect() {
+      try {
+        echo = await createChatEcho(
+          tokenRef.current,
+          isActive,
+        )
 
-      echo.private(`customer-care.${userId}`)
-        .listen('.customer-care.updated', onRealtime)
-    } catch {
-      // Polling tiếp tục hoạt động nếu Reverb không khả dụng.
+        if (!echo || !isActive()) {
+          disconnectChatEcho(echo)
+          echo = null
+          return
+        }
+
+        echo.private(`customer-care.${userId}`)
+          .listen('.customer-care.updated', onRealtime)
+      } catch {
+        disconnectChatEcho(echo)
+        echo = null
+        // Polling tiếp tục hoạt động nếu Reverb không khả dụng.
+      }
     }
 
+    connect()
+
     return () => {
+      active = false
       aliveRef.current = false
 
       requestRef.current?.abort()
@@ -210,7 +231,7 @@ function NotificationPanel({
 
       disconnectChatEcho(echo)
     }
-  }, [userId, load, refreshCount])
+  }, [userId, load, refreshCount, valid])
 
   useEffect(() => {
     openRef.current = open
