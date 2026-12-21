@@ -251,6 +251,247 @@ def recover_cache():
         print("Cache file recovery: PASS")
 
 
+def activate_config_cache():
+    import pwd
+    import hashlib
+    import statistics
+    import fcntl
+
+    require_root()
+
+    user = pwd.getpwnam("www-data")
+
+    name = "bootstrap/cache/config.php"
+    destination = LIVE / name
+
+    if destination.exists() or destination.is_symlink():
+        raise RuntimeError("Config cache already exists")
+
+    if (LIVE / "bootstrap/cache/routes-v7.php").exists():
+        raise RuntimeError("Unexpected active route cache")
+
+    require_no_pending()
+
+    commit = current_commit()
+
+    def health():
+        run(
+            "/usr/local/sbin/noscam-deploy-preflight",
+            commit,
+        )
+
+    def benchmark():
+        samples = []
+
+        for _ in range(7):
+            result = subprocess.check_output(
+                [
+                    "curl", "--silent", "--show-error",
+                    "--max-time", "10",
+                    "--resolve", "noscam.vn:443:127.0.0.1",
+                    "-o", "/dev/null",
+                    "-w", "%{http_code} %{time_starttransfer}",
+                    "https://noscam.vn/api/auth/me",
+                ],
+                text=True,
+            ).strip().split()
+
+            if result[0] != "401":
+                raise RuntimeError("Unexpected API response")
+
+            samples.append(float(result[1]) * 1000)
+
+        return statistics.median(samples)
+
+    def env_digest():
+        return hashlib.sha256(
+            (LIVE / ".env").read_bytes()
+        ).hexdigest()
+
+    def source_parity():
+        prefix = "noscam-backend/"
+
+        paths = subprocess.check_output(
+            [
+                "git", "-C", str(REPO),
+                "ls-tree", "-r", "--name-only",
+                commit, "--",
+                prefix + "app",
+                prefix + "config",
+                prefix + "routes",
+                prefix + "bootstrap/app.php",
+                prefix + "composer.json",
+                prefix + "composer.lock",
+            ],
+            text=True,
+        ).splitlines()
+
+        for path in paths:
+            target = LIVE / path[len(prefix):]
+
+            expected = subprocess.check_output(
+                [
+                    "git", "-C", str(REPO),
+                    "show", commit + ":" + path,
+                ]
+            )
+
+            if not target.is_file():
+                raise RuntimeError("Missing runtime file")
+
+            if target.read_bytes() != expected:
+                raise RuntimeError(
+                    "Runtime source mismatch: " + path
+                )
+
+        print("Runtime source parity: PASS", flush=True)
+
+    health()
+    source_parity()
+
+    run(
+        "/usr/local/sbin/noscam-cache-lifecycle",
+        "validate",
+    )
+
+    before = benchmark()
+
+    print(
+        f"Uncached API median TTFB: {before:.2f} ms",
+        flush=True,
+    )
+
+    original_env = env_digest()
+
+    with tempfile.TemporaryDirectory(
+        prefix="noscam-config-activation-"
+    ) as directory:
+
+        work = Path(directory)
+
+        os.chown(work, user.pw_uid, user.pw_gid)
+        work.chmod(0o700)
+
+        candidate = work / "config.php"
+
+        environment = {
+            k: v for k, v in os.environ.items()
+            if k not in {
+                "APP_CONFIG_CACHE",
+                "APP_ROUTES_CACHE",
+                "APP_SERVICES_CACHE",
+                "APP_PACKAGES_CACHE",
+                "APP_EVENTS_CACHE",
+            }
+        }
+
+        environment.update({
+            "APP_CONFIG_CACHE": str(candidate),
+            "APP_ROUTES_CACHE": str(work / "routes.php"),
+            "APP_SERVICES_CACHE": str(work / "services.php"),
+            "APP_PACKAGES_CACHE": str(work / "packages.php"),
+            "APP_EVENTS_CACHE": str(work / "events.php"),
+        })
+
+        subprocess.run(
+            [
+                "runuser", "-u", "www-data", "--",
+                "bash", "-c",
+                "umask 077; exec php artisan config:cache",
+            ],
+            cwd=LIVE,
+            env=environment,
+            check=True,
+        )
+
+        candidate.chmod(0o600)
+
+        run("php", "-l", candidate)
+
+        if candidate.stat().st_uid != user.pw_uid:
+            raise RuntimeError("Invalid candidate owner")
+
+        release = PersistentRelease(
+            LIVE, STATE, LOCK
+        )
+
+        def acceptance():
+            if current_commit() != commit:
+                raise RuntimeError("Source commit changed")
+
+            if env_digest() != original_env:
+                raise RuntimeError("Environment changed")
+
+            st = destination.stat()
+
+            if (
+                st.st_uid != user.pw_uid
+                or st.st_gid != user.pw_gid
+                or st.st_mode & 0o777 != 0o600
+            ):
+                raise RuntimeError("Invalid cache metadata")
+
+            run(
+                "runuser", "-u", "www-data", "--",
+                "php", "-l", destination,
+            )
+
+            subprocess.run(
+                [
+                    "runuser", "-u", "www-data", "--",
+                    "php", "artisan", "route:list",
+                    "--path=api/auth",
+                ],
+                cwd=LIVE,
+                check=True,
+            )
+
+            run("systemctl", "reload", "php8.4-fpm")
+
+            health()
+
+            after = benchmark()
+
+            print(
+                f"Cached API median TTFB: {after:.2f} ms",
+                flush=True,
+            )
+
+            if after > max(before * 1.25, before + 15):
+                raise RuntimeError(
+                    "Performance regression detected"
+                )
+
+            if current_commit() != commit:
+                raise RuntimeError("Source commit changed")
+
+            if env_digest() != original_env:
+                raise RuntimeError("Environment changed")
+
+        try:
+            backup = release.apply(
+                {name: candidate},
+                acceptance,
+                install_metadata={
+                    name: {
+                        "uid": user.pw_uid,
+                        "gid": user.pw_gid,
+                        "mode": 0o600,
+                    }
+                },
+            )
+
+        except BaseException:
+            if not release.pending.exists():
+                run("systemctl", "reload", "php8.4-fpm")
+                health()
+
+            raise
+
+        print("Recovery backup:", backup, flush=True)
+        print("Config cache activation: PASS", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser()
 
@@ -261,6 +502,7 @@ def main():
             "prepare",
             "rehearse",
             "recover-cache",
+            "activate-config-cache",
         ],
     )
 
@@ -271,6 +513,7 @@ def main():
         "prepare": prepare,
         "rehearse": rehearse,
         "recover-cache": recover_cache,
+        "activate-config-cache": activate_config_cache,
     }
 
     actions[args.action]()
