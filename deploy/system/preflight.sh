@@ -131,9 +131,8 @@ AUTOLOAD_VALIDATOR="/opt/noscam-source/deploy/system/validate-autoload.php"
 
 test -f "$AUTOLOAD_VALIDATOR"
 
-runuser -u www-data -- /usr/bin/php \
-    "$AUTOLOAD_VALIDATOR" \
-    /var/www/noscam/backend |
+runuser -u www-data -- /usr/bin/php -- \
+    /var/www/noscam/backend < "$AUTOLOAD_VALIDATOR" |
     /usr/bin/python3 -c '
 import json
 import sys
