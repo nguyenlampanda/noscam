@@ -68,7 +68,9 @@ class RepricePendingSocialOrders extends Command
                     try {
                         $checked++;
 
-                        $before = (float) $order->fresh()
+                        $before = (float) $order->newQuery()
+                            ->whereKey($order->getKey())
+                            ->firstOrFail(['cost_amount'])
                             ->cost_amount;
 
                         $result = $pricing->refresh($order);

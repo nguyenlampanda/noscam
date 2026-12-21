@@ -71,7 +71,12 @@ class ProviderMappedPriceSyncService
             $mapped = SocialProviderService::query()
                 ->where('social_provider_id', $provider->id)
                 ->whereNotNull('social_service_id')
-                ->get();
+                ->get([
+                    'id',
+                    'provider_service_id',
+                    'social_service_id',
+                    'updated_at',
+                ]);
 
             if ($mapped->isEmpty()) {
                 return [
