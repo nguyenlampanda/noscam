@@ -82,7 +82,15 @@ def atomic_copy(source, destination, metadata=None):
                     out.fileno(), metadata["mode"]
                 )
             else:
-                os.fchmod(out.fileno(), 0o644)
+                mode = (
+                    0o600
+                    if destination.name in (
+                        "config.php",
+                        ".env",
+                    )
+                    else 0o644
+                )
+                os.fchmod(out.fileno(), mode)
 
             out.flush()
             os.fsync(out.fileno())
