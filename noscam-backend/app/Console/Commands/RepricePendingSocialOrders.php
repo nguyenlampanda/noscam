@@ -46,6 +46,7 @@ class RepricePendingSocialOrders extends Command
                 'provider',
                 fn ($q) => $q->where('status', 'active')
             )
+            ->select(['id', 'code'])
             ->chunkById(100, function ($orders) use (
                 $pricing,
                 &$checked,

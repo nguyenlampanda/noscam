@@ -101,7 +101,6 @@ class BackfillWebsiteTraffic extends Command
                 'period_end',
                 'filtered_traffic',
                 'exclusion_version',
-                'updated_at',
             ])
             ->keyBy('period_end');
 
