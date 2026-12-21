@@ -22,7 +22,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        \Illuminate\Foundation\Http\Middleware\TrimStrings::except(['username']);
+        \Illuminate\Foundation\Http\Middleware\TrimStrings::skipWhen(
+            static fn (Request $request): bool =>
+                $request->isMethod('POST')
+                && $request->is('api/auth/register')
+        );
 
 
         // NOSCAM_CUSTOMER_CARE_V1
