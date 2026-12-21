@@ -11,6 +11,20 @@ LIVE="/var/www/noscam/backend"
 mkdir -p "$ROOT"
 chmod 700 "$ROOT"
 
+# Serialize verified backups with coordinated deployments.
+exec 8>/run/lock/noscam-deployment.lock
+
+if ! flock -n 8; then
+    echo "Deployment or coordinated backup already running"
+    exit 75
+fi
+
+if [ -e /var/lib/noscam-deployment/pending.json ] ||
+   [ -L /var/lib/noscam-deployment/pending.json ]; then
+    echo "Pending deployment recovery required"
+    exit 75
+fi
+
 exec 9>/run/lock/noscam-verified-backup.lock
 
 if ! flock -n 9; then

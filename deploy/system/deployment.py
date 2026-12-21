@@ -492,6 +492,13 @@ def activate_config_cache():
         print("Config cache activation: PASS", flush=True)
 
 
+def blocked_cache_activation():
+    raise RuntimeError(
+        "Production cache activation is disabled until "
+        "the complete deployment lifecycle is integrated"
+    )
+
+
 def main():
     parser = argparse.ArgumentParser()
 
@@ -513,7 +520,7 @@ def main():
         "prepare": prepare,
         "rehearse": rehearse,
         "recover-cache": recover_cache,
-        "activate-config-cache": activate_config_cache,
+        "activate-config-cache": blocked_cache_activation,
     }
 
     actions[args.action]()
