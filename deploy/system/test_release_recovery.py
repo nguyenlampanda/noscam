@@ -95,6 +95,59 @@ class RecoveryTests(unittest.TestCase):
             0o600,
         )
 
+    def test_explicit_install_metadata(self):
+        name = "bootstrap/cache/config.php"
+
+        self.release.apply(
+            {name: self.source},
+            lambda: None,
+            install_metadata={
+                name: {
+                    "uid": os.getuid(),
+                    "gid": os.getgid(),
+                    "mode": 0o600,
+                }
+            },
+        )
+
+        st = (self.root / name).stat()
+
+        self.assertEqual(st.st_uid, os.getuid())
+        self.assertEqual(st.st_gid, os.getgid())
+        self.assertEqual(st.st_mode & 0o777, 0o600)
+
+    def test_explicit_metadata_rollback(self):
+        self.old.chmod(0o640)
+
+        def reject():
+            self.assertEqual(
+                self.old.stat().st_mode & 0o777,
+                0o600,
+            )
+            raise RuntimeError("Reject metadata release")
+
+        with self.assertRaises(RuntimeError):
+            self.release.apply(
+                {"app.php": self.source},
+                reject,
+                install_metadata={
+                    "app.php": {
+                        "uid": os.getuid(),
+                        "gid": os.getgid(),
+                        "mode": 0o600,
+                    }
+                },
+            )
+
+        self.assertEqual(
+            self.old.read_text(), "original"
+        )
+
+        self.assertEqual(
+            self.old.stat().st_mode & 0o777,
+            0o640,
+        )
+
     def test_sigkill_recovery(self):
         script = '''
 import os

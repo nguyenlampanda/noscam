@@ -180,7 +180,7 @@ class PersistentRelease:
         with deployment_lock(self.lock):
             return self.recover_locked()
 
-    def apply(self, files, acceptance):
+    def apply(self, files, acceptance, install_metadata=None):
         with deployment_lock(self.lock):
             if self.pending.exists():
                 raise RuntimeError(
@@ -219,10 +219,15 @@ class PersistentRelease:
                         self.root, name
                     )
 
+                    info = originals[name]
+
+                    if install_metadata is not None:
+                        info = install_metadata.get(name, info)
+
                     atomic_copy(
                         source,
                         destination,
-                        originals[name],
+                        info,
                     )
 
                     if (

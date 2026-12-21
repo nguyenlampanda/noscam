@@ -211,6 +211,46 @@ def rehearse():
         )
 
 
+def recover_cache():
+    require_root()
+
+    release = PersistentRelease(
+        LIVE, STATE, LOCK
+    )
+
+    with deployment_lock(LOCK):
+        backup = release.read_pending()
+
+        if backup is None:
+            print("No pending release")
+            return
+
+        manifest = json.loads(
+            (backup / "original.json").read_text()
+        )
+
+        allowed = {
+            "bootstrap/cache/config.php",
+            "bootstrap/cache/routes-v7.php",
+        }
+
+        if not manifest or not set(manifest) <= allowed:
+            raise RuntimeError(
+                "Pending release is not cache-only"
+            )
+
+        release.recover_locked()
+
+        run("systemctl", "reload", "php8.4-fpm")
+
+        run(
+            "/usr/local/sbin/noscam-deploy-preflight",
+            current_commit(),
+        )
+
+        print("Cache file recovery: PASS")
+
+
 def main():
     parser = argparse.ArgumentParser()
 
@@ -220,6 +260,7 @@ def main():
             "status",
             "prepare",
             "rehearse",
+            "recover-cache",
         ],
     )
 
@@ -229,6 +270,7 @@ def main():
         "status": status,
         "prepare": prepare,
         "rehearse": rehearse,
+        "recover-cache": recover_cache,
     }
 
     actions[args.action]()
