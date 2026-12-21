@@ -122,3 +122,8 @@ Schedule::command('monitoring:sync-gsc-recent')
 Schedule::command('monitoring:prune-live-presence')
     ->everyFiveMinutes()
     ->withoutOverlapping(10);
+
+
+\Illuminate\Support\Facades\Schedule::command('noscam:prune-expired-cache')
+    ->hourly()
+    ->withoutOverlapping(10);

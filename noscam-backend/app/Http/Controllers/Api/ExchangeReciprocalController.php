@@ -174,13 +174,23 @@ class ExchangeReciprocalController extends Controller
                 'username' => $c->submitted_username, 'profile_url' => $c->submitted_profile_url,
                 'target_url' => $c->campaign->target_url])->values();
         $campaigns = ExchangeCampaign::query()->where('is_free_reciprocal', true)
-            ->where('user_id', $userId)->withCount('claims')
+            ->where('user_id', $userId)
+            ->withCount('claims')
+            ->addSelect([
+                'reserved_count' => ExchangeTaskClaim::query()
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn(
+                        'exchange_task_claims.return_campaign_id',
+                        'exchange_campaigns.id'
+                    )
+                    ->where('reciprocal_status', 'pending_review'),
+            ])
             ->orderByDesc('id')->limit(100)->get()
             ->map(fn ($c) => ['id' => $c->id, 'platform' => $c->platform,
                 'task_type' => $c->task_type, 'target_url' => $c->target_url,
                 'quantity' => (int) $c->quantity, 'completed' => (int) $c->claims_count,
                 'status' => $c->status, 'social_account_id' => $c->social_account_id,
-                'reserved' => ExchangeTaskClaim::query()->where('return_campaign_id', $c->id)->where('reciprocal_status', 'pending_review')->count()])->values();
+                'reserved' => (int) $c->reserved_count])->values();
 
         $history = ExchangeTaskClaim::query()
             ->where('worker_user_id', $userId)

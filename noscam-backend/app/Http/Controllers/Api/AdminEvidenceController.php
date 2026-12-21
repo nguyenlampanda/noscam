@@ -160,7 +160,7 @@ class AdminEvidenceController extends Controller
 
     private function watermarkFont(): ?string
     {
-        $configured = env('NOSCAM_WATERMARK_FONT');
+        $configured = config('evidence.watermark_font');
 
         $candidates = array_filter([
             $configured,
