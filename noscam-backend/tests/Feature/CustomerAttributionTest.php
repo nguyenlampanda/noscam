@@ -194,7 +194,7 @@ class CustomerAttributionTest extends TestCase
         $this->visit($session);
 
         $this->postJson('/api/auth/register', [
-            'username' => 'seo_test_customer',
+            'username' => 'seotestcustomer',
             'password' => 'TestPassword123!',
             'password_confirmation' => 'TestPassword123!',
             'analytics_session' => $session,
@@ -202,7 +202,7 @@ class CustomerAttributionTest extends TestCase
 
         $user = User::where(
             'username',
-            'seo_test_customer'
+            'seotestcustomer'
         )->firstOrFail();
 
         $this->assertDatabaseHas('customer_attributions', [
@@ -226,13 +226,13 @@ class CustomerAttributionTest extends TestCase
         });
 
         $this->postJson('/api/auth/register', [
-            'username' => 'seo_failure_customer',
+            'username' => 'seofailurecustomer',
             'password' => 'TestPassword123!',
             'password_confirmation' => 'TestPassword123!',
         ])->assertCreated();
 
         $this->assertDatabaseHas('users', [
-            'username' => 'seo_failure_customer',
+            'username' => 'seofailurecustomer',
         ]);
 
         $this->assertDatabaseCount('customer_attributions', 0);

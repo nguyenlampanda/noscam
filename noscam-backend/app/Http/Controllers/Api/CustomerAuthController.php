@@ -18,13 +18,20 @@ class CustomerAuthController extends Controller
         Request $request,
         WalletService $walletService
     ): JsonResponse {
+        if (is_string($request->input('username'))) {
+            $request->merge([
+                'username' => strtolower($request->input('username')),
+            ]);
+        }
+
         $data = $request->validate([
             'username' => [
+                'bail',
                 'required',
                 'string',
                 'min:3',
                 'max:30',
-                'regex:/^[a-zA-Z0-9._]+$/',
+                'regex:/\A[a-zA-Z0-9]+\z/',
                 'unique:users,username',
             ],
             'password' => [
@@ -33,6 +40,13 @@ class CustomerAuthController extends Controller
                 'min:8',
                 'confirmed',
             ],
+        ], [
+            'username.required' => 'Vui lòng nhập tên tài khoản.',
+            'username.string' => 'Tên tài khoản không hợp lệ.',
+            'username.min' => 'Tên tài khoản phải có ít nhất 3 ký tự.',
+            'username.max' => 'Tên tài khoản không được vượt quá 30 ký tự.',
+            'username.regex' => 'Tên tài khoản chỉ được chứa chữ cái không dấu và chữ số.',
+            'username.unique' => 'Tên tài khoản đã được sử dụng.',
         ]);
 
         $username = strtolower(

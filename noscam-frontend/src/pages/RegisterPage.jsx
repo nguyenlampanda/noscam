@@ -39,6 +39,12 @@ export default function RegisterPage() {
 
   async function submit(event) {
     event.preventDefault()
+
+    if (!/^[a-zA-Z0-9]{3,30}$/.test(form.username)) {
+      setError('Tên tài khoản phải từ 3–30 ký tự, chỉ gồm chữ cái không dấu và chữ số.')
+      return
+    }
+
     setLoading(true)
     setError('')
 
@@ -105,6 +111,11 @@ export default function RegisterPage() {
               minLength="3"
               maxLength="30"
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              pattern="[a-zA-Z0-9]{3,30}"
+              title="Tên tài khoản phải từ 3–30 ký tự, chỉ gồm chữ cái không dấu và chữ số."
+              aria-describedby="username-help"
               value={form.username}
               onChange={(e) =>
                 update(
@@ -116,8 +127,8 @@ export default function RegisterPage() {
               className="w-full rounded-2xl border border-slate-200 px-4 py-3.5 outline-none focus:border-blue-500"
             />
 
-            <p className="mt-2 text-xs text-slate-400">
-              Dùng chữ, số, dấu chấm hoặc dấu gạch dưới.
+            <p id="username-help" className="mt-2 text-xs text-slate-500">
+              Từ 3–30 ký tự, chỉ dùng chữ cái không dấu và chữ số.
             </p>
           </div>
 

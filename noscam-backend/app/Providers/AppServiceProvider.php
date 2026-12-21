@@ -22,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        \Illuminate\Foundation\Http\Middleware\TrimStrings::except(['username']);
+
 
         // NOSCAM_CUSTOMER_CARE_V1
         \App\Models\SocialOrder::observe(
@@ -55,12 +57,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for(
             'customer-auth',
             function (Request $request) {
-                $username = strtolower(
-                    (string) $request->input(
-                        'username',
-                        ''
-                    )
-                );
+                $rawUsername = $request->input('username');
+
+                $username = is_string($rawUsername)
+                    ? strtolower($rawUsername)
+                    : '';
 
                 return Limit::perMinute(10)
                     ->by(
@@ -88,12 +89,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for(
             'admin-login',
             function (Request $request) {
-                $username = strtolower(
-                    (string) $request->input(
-                        'username',
-                        ''
-                    )
-                );
+                $rawUsername = $request->input('username');
+
+                $username = is_string($rawUsername)
+                    ? strtolower($rawUsername)
+                    : '';
 
                 return Limit::perMinute(5)
                     ->by(
