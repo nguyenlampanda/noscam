@@ -88,6 +88,71 @@ def certificate():
     except ValueError:
         return None
 
+def resource_status():
+    import shutil
+
+    memory = {}
+
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            key, value = line.split(":", 1)
+            memory[key] = int(value.strip().split()[0]) * 1024
+    except (OSError, ValueError, IndexError):
+        memory = {}
+
+    total = memory.get("MemTotal")
+    available = memory.get("MemAvailable")
+
+    disk = shutil.disk_usage("/")
+    load = os.getloadavg()
+    cpus = os.cpu_count() or 1
+
+    return {
+        "memory_total_bytes": total,
+        "memory_available_bytes": available,
+        "memory_available_percent": (
+            round(available / total * 100, 2)
+            if total and available is not None else None
+        ),
+        "swap_total_bytes": memory.get("SwapTotal"),
+        "swap_free_bytes": memory.get("SwapFree"),
+        "disk_total_bytes": disk.total,
+        "disk_free_bytes": disk.free,
+        "disk_used_percent": round(
+            disk.used / disk.total * 100, 2
+        ),
+        "cpu_count": cpus,
+        "load_1m": round(load[0], 2),
+        "load_5m": round(load[1], 2),
+        "load_15m": round(load[2], 2),
+    }
+
+
+def scheduler_activity():
+    output = run([
+        "journalctl", "-u", "cron",
+        "--since", "10 minutes ago",
+        "--no-pager", "-o", "cat",
+    ])
+
+    if output is None:
+        return {
+            "available": False,
+            "invocations_10m": None,
+        }
+
+    count = sum(
+        "artisan schedule:run" in line
+        and "CMD" in line
+        for line in output.splitlines()
+    )
+
+    return {
+        "available": True,
+        "invocations_10m": count,
+    }
+
+
 def collect():
     services = [service_status(name) for name in SERVICES]
 
@@ -120,7 +185,30 @@ def collect():
     if not scheduler_present:
         warnings.append("Laravel scheduler configuration missing")
 
+    resources = resource_status()
+    activity = scheduler_activity()
+
+    available = resources["memory_available_percent"]
+
+    if available is None:
+        warnings.append("Memory status unavailable")
+    elif available < 15:
+        warnings.append("Available memory below 15 percent")
+
+    if resources["disk_used_percent"] >= 85:
+        warnings.append("Root filesystem usage above 85 percent")
+
+    if resources["load_15m"] > resources["cpu_count"] * 1.5:
+        warnings.append("Sustained CPU load above threshold")
+
+    if not activity["available"]:
+        warnings.append("Scheduler activity unavailable")
+    elif activity["invocations_10m"] < 5:
+        warnings.append("Scheduler cron activity below expected level")
+
     return {
+        "resources": resources,
+        "scheduler_activity": activity,
         "checked_at": datetime.now(timezone.utc).isoformat(),
         "services": services,
         "origin_ssl": ssl,
