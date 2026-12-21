@@ -32,9 +32,19 @@ class StandardSmmProvider implements SocialProviderInterface
 
         $request = Http::asForm()
             ->acceptJson()
-            ->timeout(30);
+            ->connectTimeout(10)
+            ->timeout(
+                $isCreateOrder && PHP_SAPI === 'cli'
+                    ? 180
+                    : 30
+            );
 
-        if (!$isCreateOrder) {
+        // Retry only explicitly read-only operations.
+        if (in_array(
+            $data['action'] ?? null,
+            ['services', 'balance', 'status', 'refill_status'],
+            true
+        )) {
             $request = $request->retry(2, 500);
         }
 

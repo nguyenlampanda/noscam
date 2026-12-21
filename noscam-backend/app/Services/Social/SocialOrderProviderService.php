@@ -25,7 +25,7 @@ class SocialOrderProviderService
     ): SocialOrder {
         $lock = Cache::lock(
             'social-order-operation-'.$order->id,
-            180
+            600
         );
 
         if (!$lock->get()) {
@@ -128,7 +128,7 @@ class SocialOrderProviderService
                 $candidateLock = Cache::lock(
                     'social-wallet-submit-'
                     .SocialOrderFundingService::walletGroup($order),
-                    150
+                    600
                 );
 
                 if (!$candidateLock->get()) {
@@ -186,6 +186,20 @@ class SocialOrderProviderService
 
             $order->provider_error = null;
             $order->save();
+
+            $submissionStartedAt = hrtime(true);
+            $submissionContext = [
+                'social_order_id' => $order->id,
+                'code' => $order->code,
+                'provider_id' => $order->social_provider_id,
+                'driver' => $order->provider->driver,
+                'attempt' => (int) $order->attempts,
+            ];
+
+            $this->recordSubmissionEvent(
+                'social_order_submission_started',
+                $submissionContext
+            );
 
             try {
                 $api =
@@ -265,7 +279,32 @@ class SocialOrderProviderService
                     },
                     3
                 );
+
+                $this->recordSubmissionEvent(
+                    'social_order_submission_succeeded',
+                    $submissionContext + [
+                        'duration_ms' => (int) (
+                            (hrtime(true) - $submissionStartedAt) / 1_000_000
+                        ),
+                        'provider_order_id' => (string) $providerOrderId,
+                    ]
+                );
             } catch (Throwable $e) {
+                $this->recordSubmissionEvent(
+                    'social_order_submission_failed',
+                    $submissionContext + [
+                        'duration_ms' => (int) (
+                            (hrtime(true) - $submissionStartedAt) / 1_000_000
+                        ),
+                        'error_category' =>
+                            SocialOrderErrorClassifier::classifyThrowable(
+                                $e,
+                                true
+                            ),
+                        'exception_type' => get_class($e),
+                    ]
+                );
+
                 // NOSCAM_CONFIRMED_BALANCE_RETRY_V1
                 if ($e instanceof ProviderInsufficientBalanceException) {
                     DB::transaction(function () use ($order, $e) {
@@ -401,6 +440,17 @@ class SocialOrderProviderService
             } finally {
                 $lock->release();
             }
+        }
+    }
+
+    private function recordSubmissionEvent(
+        string $event,
+        array $context
+    ): void {
+        try {
+            Log::info($event, $context);
+        } catch (Throwable) {
+            // Telemetry failure must never change order processing.
         }
     }
 

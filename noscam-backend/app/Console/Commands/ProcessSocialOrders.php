@@ -86,7 +86,14 @@ class ProcessSocialOrders extends Command
                 ->limit($limit)
                 ->get();
 
+        $submissionStartedAt = hrtime(true);
+
         foreach ($pendingOrders as $order) {
+            if (hrtime(true) - $submissionStartedAt >= 45_000_000_000) {
+                $this->info('Reached phase time budget; remaining orders deferred.');
+                break;
+            }
+
             try {
                 $result =
                     $providerService->submit(
@@ -171,7 +178,14 @@ class ProcessSocialOrders extends Command
                 ->limit($limit)
                 ->get();
 
+        $syncStartedAt = hrtime(true);
+
         foreach ($syncOrders as $order) {
+            if (hrtime(true) - $syncStartedAt >= 45_000_000_000) {
+                $this->info('Reached phase time budget; remaining orders deferred.');
+                break;
+            }
+
             try {
                 $result =
                     $providerService->sync(

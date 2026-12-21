@@ -68,7 +68,13 @@ class VietnamFbProvider implements SocialProviderInterface
 
         $response = Http::asForm()
             ->acceptJson()
-            ->timeout(30)
+            ->connectTimeout(10)
+            ->timeout(
+                PHP_SAPI === 'cli'
+                && in_array($site, ['create', 'add_new'], true)
+                    ? 180
+                    : 30
+            )
             ->post(
                 $baseUrl.'/?'.http_build_query([
                     'mc' => $mc,

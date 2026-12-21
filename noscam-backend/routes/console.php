@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('social:process-orders --limit=50')
     ->everyMinute()
-    ->withoutOverlapping(5);
+    ->withoutOverlapping(15)
+    ->runInBackground();
 
 
 /*
