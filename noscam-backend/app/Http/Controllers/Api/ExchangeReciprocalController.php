@@ -44,8 +44,8 @@ class ExchangeReciprocalController extends Controller
             ->where('worker_user_id', $userId)
             ->whereHas('campaign', fn ($q) =>
                 $q->where('is_free_reciprocal', true))
-            ->with('campaign')
-            ->get();
+            ->with('campaign:id,platform,task_type,target_url')
+            ->get(['id', 'campaign_id', 'social_account_id']);
 
         foreach ($claims as $claim) {
             if (!$claim->campaign) {
