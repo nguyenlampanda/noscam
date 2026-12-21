@@ -126,4 +126,27 @@ test "$CODE" = 401
 
 echo "Protected API: PASS"
 
+
+AUTOLOAD_VALIDATOR="/opt/noscam-source/deploy/system/validate-autoload.php"
+
+test -f "$AUTOLOAD_VALIDATOR"
+
+runuser -u www-data -- /usr/bin/php \
+    "$AUTOLOAD_VALIDATOR" \
+    /var/www/noscam/backend |
+    /usr/bin/python3 -c '
+import json
+import sys
+
+data = json.load(sys.stdin)
+
+assert data["status"] == "PASS"
+assert data["missing_files"] == 0
+assert data["external_paths"] == 0
+assert data["required_classes"] >= 9
+
+print("Runtime classmap: PASS")
+print("Optimized classes:", data["classmap_count"])
+'
+
 echo "DEPLOYMENT PREFLIGHT: PASS"

@@ -77,6 +77,8 @@ if ($outside !== []) {
 
 $required = [
     App\Models\User::class,
+    App\Console\Commands\PruneExpiredDatabaseCache::class,
+    App\Http\Middleware\TrimStrings::class,
     App\Models\SocialOrder::class,
     App\Providers\AppServiceProvider::class,
     Illuminate\Foundation\Application::class,
