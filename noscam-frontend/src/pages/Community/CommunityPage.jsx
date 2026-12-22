@@ -748,7 +748,7 @@ function CommunityPage() {
               <p className="mt-3 text-sm leading-6 text-slate-700">
                 Không chia sẻ OTP, mật khẩu hoặc dữ liệu cá nhân nhạy cảm.
               </p>
-              <Link to="/report" className="mt-4 inline-block text-sm font-semibold text-blue-600">
+              <Link to="/report" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-blue-600">
                 Báo cáo scam chính thức →
               </Link>
             </div>

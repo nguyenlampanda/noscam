@@ -1,3 +1,7 @@
+const PWA_UPDATE_INTERVAL = 60000
+
+let registrationStarted = false
+
 export function registerPwa() {
   if (
     !import.meta.env.PROD ||
@@ -7,6 +11,10 @@ export function registerPwa() {
   ) {
     return
   }
+
+  if (registrationStarted) return
+
+  registrationStarted = true
 
   const register = async () => {
     try {
@@ -30,8 +38,12 @@ export function registerPwa() {
         }
       }
 
+      const watchedWorkers = new WeakSet()
+
       const watchWorker = worker => {
-        if (!worker) return
+        if (!worker || watchedWorkers.has(worker)) return
+
+        watchedWorkers.add(worker)
 
         worker.addEventListener(
           'statechange',
@@ -48,12 +60,28 @@ export function registerPwa() {
 
       notifyUpdate()
 
-      const checkUpdate = () => {
+      let updating = false
+      let lastUpdateAttempt = Date.now()
+
+      const checkUpdate = async () => {
         if (
-          document.visibilityState === 'visible' &&
-          navigator.onLine
-        ) {
-          registration.update().catch(() => {})
+          updating ||
+          registration.installing ||
+          registration.waiting ||
+          document.visibilityState !== 'visible' ||
+          !navigator.onLine ||
+          Date.now() - lastUpdateAttempt < PWA_UPDATE_INTERVAL
+        ) return
+
+        updating = true
+        lastUpdateAttempt = Date.now()
+
+        try {
+          await registration.update()
+        } catch {
+          // Keep the current application available.
+        } finally {
+          updating = false
         }
       }
 
@@ -67,6 +95,8 @@ export function registerPwa() {
         checkUpdate
       )
     } catch {
+      registrationStarted = false
+
       // PWA must never block the application.
     }
   }

@@ -412,7 +412,7 @@ function SocialServicesContent({ customerSessionToken }) {
         '[data-order-field="' + first + '"]'
       )
       element?.scrollIntoView({
-        behavior: 'smooth',
+        behavior: reduceMotion ? 'auto' : 'smooth',
         block: 'center'
       })
     })
@@ -1153,6 +1153,14 @@ function SocialServicesContent({ customerSessionToken }) {
     }
 
     event.preventDefault()
+
+    if (
+      submitting ||
+      orderSubmittingRef.current ||
+      confirmOpen ||
+      depositQrOpen
+    ) return
+
     setError('')
 
     if (!isLoggedIn) {
@@ -1172,7 +1180,7 @@ function SocialServicesContent({ customerSessionToken }) {
     }
 
     if (selected && (
-      !Number.isFinite(numericQuantity) ||
+      !Number.isSafeInteger(numericQuantity) ||
       numericQuantity < Number(selected.min_quantity) ||
       numericQuantity > Number(selected.max_quantity)
     )) {
@@ -1199,6 +1207,11 @@ function SocialServicesContent({ customerSessionToken }) {
 
     if (requiresComments && commentLines.length === 0) {
       setError('Vui lòng nhập nội dung bình luận.')
+      return
+    }
+
+    if (!Number.isSafeInteger(numericQuantity)) {
+      setError('Số lượng phải là số nguyên hợp lệ.')
       return
     }
 
@@ -1253,6 +1266,97 @@ function SocialServicesContent({ customerSessionToken }) {
     useState(false)
   const [orderResult, setOrderResult] = useState(null)
   const orderSubmittingRef = useRef(false)
+
+  // NOSCAM_WALLET_RECOVERY_V1187
+  const [walletRecovering, setWalletRecovering] = useState(false)
+  const [walletRecoveryError, setWalletRecoveryError] = useState('')
+  const walletRecoveryRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      const pending = walletRecoveryRef.current
+      walletRecoveryRef.current = null
+      pending?.abort()
+    }
+  }, [customerSessionToken])
+
+  useEffect(() => {
+    setWalletRecovering(false)
+    setWalletRecoveryError('')
+  }, [customerSessionToken])
+
+  async function recoverOrderWallet() {
+    const requestToken = getCustomerToken()
+
+    if (
+      !requestToken ||
+      requestToken !== customerSessionToken ||
+      submitting ||
+      orderSubmittingRef.current ||
+      walletRecoveryRef.current ||
+      orderResult?.type !== 'success' ||
+      orderResult.balance !== null
+    ) return
+
+    const controller = new AbortController()
+    walletRecoveryRef.current = controller
+
+    setWalletRecovering(true)
+    setWalletRecoveryError('')
+
+    const sameAccount = () =>
+      walletRecoveryRef.current === controller &&
+      getCustomerToken() === requestToken
+
+    let timer
+
+    try {
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('WALLET_RECOVERY_TIMEOUT'))
+          controller.abort()
+        }, 10000)
+      })
+
+      const response = await Promise.race([
+        customerService.wallet(controller.signal),
+        timeout,
+      ])
+
+      if (!sameAccount()) return
+
+      const value = readWalletBalance(response)
+
+      if (!Number.isFinite(value) || value < 0) {
+        throw new Error('INVALID_WALLET_BALANCE')
+      }
+
+      setBalance(value)
+
+      setOrderResult(current =>
+        current?.type === 'success'
+          ? { ...current, balance: value }
+          : current
+      )
+
+      setWalletRecoveryError('')
+    } catch {
+      if (sameAccount()) {
+        setBalance(null)
+        setWalletRecoveryError(
+          'Chưa thể cập nhật số dư. Vui lòng thử lại.'
+        )
+      }
+    } finally {
+      clearTimeout(timer)
+
+      if (walletRecoveryRef.current === controller) {
+        walletRecoveryRef.current = null
+        setWalletRecovering(false)
+      }
+    }
+  }
+
 
   // NOSCAM_SEO_FILTER_SYNC_V1
   const appliedUrlFiltersRef = useRef(
@@ -1458,6 +1562,27 @@ function SocialServicesContent({ customerSessionToken }) {
   }
 
   async function confirmOrder() {
+
+    async function readOrderWalletWithTimeout() {
+      const controller = new AbortController()
+      let timer
+
+      try {
+        const timeout = new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            reject(new Error('ORDER_WALLET_TIMEOUT'))
+            controller.abort()
+          }, 10000)
+        })
+
+        return await Promise.race([
+          customerService.wallet(controller.signal),
+          timeout,
+        ])
+      } finally {
+        clearTimeout(timer)
+      }
+    }
     const requestToken = customerSessionToken
     const sameOrderAccount = () =>
       Boolean(requestToken) &&
@@ -1473,7 +1598,23 @@ function SocialServicesContent({ customerSessionToken }) {
       return
     }
 
-    if (promotionLoading || checkoutInsufficient) return
+    if (
+      promotionLoading ||
+      checkoutInsufficient ||
+      balance === null
+    ) return
+
+    if (
+      !Number.isSafeInteger(numericQuantity) ||
+      numericQuantity < Number(selected.min_quantity) ||
+      numericQuantity > Number(selected.max_quantity) ||
+      !target.trim() ||
+      !targetValidation.valid
+    ) {
+      setConfirmOpen(false)
+      setError('Thông tin đặt hàng không hợp lệ. Vui lòng kiểm tra lại.')
+      return
+    }
 
     if (promotionCode.trim() && !activePromotion) {
       setPromotionError('Vui lòng áp dụng hoặc bỏ mã trước khi đặt đơn.')
@@ -1551,24 +1692,10 @@ function SocialServicesContent({ customerSessionToken }) {
 
       setConfirmOpen(false)
 
-      let updatedBalance = null
-      try {
-        if (!sameOrderAccount()) return
-
-        const walletResponse = await customerService.wallet()
-
-        if (!sameOrderAccount()) return
-
-        const walletValue = readWalletBalance(walletResponse)
-        if (walletValue !== null) {
-          updatedBalance = walletValue
-          setBalance(walletValue)
-        }
-      } catch {
-        // Không suy đoán số dư nếu API ví lỗi.
-      }
-
-      if (!sameOrderAccount()) return
+      // NOSCAM_ORDER_RESPONSE_V1185
+      // The order has succeeded. Do not wait for the wallet
+      // request before showing the confirmed result.
+      setBalance(null)
 
       clearOrderDraft(draftUserId)
       setAvailableDraft(null)
@@ -1576,8 +1703,32 @@ function SocialServicesContent({ customerSessionToken }) {
 
       setOrderResult({
         type: 'success',
-        balance: updatedBalance,
+        balance: null,
       })
+
+      // Keep the submission lock until the wallet is verified.
+      // The result dialog is allowed to render during this time.
+      try {
+        if (!sameOrderAccount()) return
+
+        const walletResponse = await readOrderWalletWithTimeout()
+
+        if (!sameOrderAccount()) return
+
+        const walletValue = readWalletBalance(walletResponse)
+        setBalance(walletValue)
+
+        setOrderResult(current =>
+          current?.type === 'success'
+            ? { ...current, balance: walletValue }
+            : current
+        )
+      } catch {
+        if (sameOrderAccount()) {
+          setBalance(null)
+        }
+        // A wallet failure must not change the order result.
+      }
     } catch (err) {
       if (!sameOrderAccount()) return
 
@@ -1609,7 +1760,7 @@ function SocialServicesContent({ customerSessionToken }) {
         if (!sameOrderAccount()) return
 
         const response =
-          await customerService.wallet()
+          await readOrderWalletWithTimeout()
 
         if (!sameOrderAccount()) return
 
@@ -1807,11 +1958,6 @@ function SocialServicesContent({ customerSessionToken }) {
 
 
 
-          {error && (
-            <div className="mt-5 rounded-2xl border border-red-100 bg-red-50 p-4 font-semibold text-red-600">
-              {error}
-            </div>
-          )}
 
           <motion.form
             noValidate
@@ -1825,8 +1971,21 @@ function SocialServicesContent({ customerSessionToken }) {
               }
               prepareOrder(event)
             }}
-            className="relative isolate mt-3 scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-5"
+            className="relative isolate mt-3 min-h-[540px] max-[374px]:min-h-[640px] scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:min-h-[520px] sm:p-5"
           >
+            {(loading || error) && (
+              <div className="mb-3 min-h-[58px]">
+                {error && (
+                  <div
+                    role="alert"
+                    className="rounded-2xl border border-red-100 bg-red-50 p-4 font-semibold text-red-600"
+                  >
+                    {error}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* NOSCAM_ORDER_LOGIN_GATE_V1 */}
             <fieldset
               disabled={!isLoggedIn}
@@ -1840,7 +1999,11 @@ function SocialServicesContent({ customerSessionToken }) {
 
 
             {loading ? (
-              <div className="rounded-2xl bg-slate-50 p-10 text-center text-slate-400">
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex min-h-[400px] items-center justify-center rounded-2xl bg-slate-50 p-6 text-center text-sm text-slate-500"
+              >
                 Đang tải dịch vụ...
               </div>
             ) : (
@@ -2516,6 +2679,9 @@ function SocialServicesContent({ customerSessionToken }) {
                       <input data-order-field="quantity"
                         required
                         type="number"
+                        step="1"
+                        inputMode="numeric"
+                        aria-invalid={invalidFields.includes('quantity')}
                         min={
                           selected.min_quantity
                         }
@@ -2537,7 +2703,9 @@ function SocialServicesContent({ customerSessionToken }) {
                       />
                         {invalidFields.includes('quantity') && (
                           <p className="mt-2 text-sm font-semibold text-red-600">
-                            {numericQuantity < Number(selected.min_quantity)
+                            {!Number.isSafeInteger(numericQuantity)
+                              ? 'Số lượng phải là số nguyên hợp lệ.'
+                              : numericQuantity < Number(selected.min_quantity)
                               ? `Số lượng tối thiểu là ${Number(selected.min_quantity).toLocaleString('vi-VN')} lượt.`
                               : `Số lượng tối đa là ${Number(selected.max_quantity).toLocaleString('vi-VN')} lượt.`}
                           </p>
@@ -2695,7 +2863,7 @@ function SocialServicesContent({ customerSessionToken }) {
 
             {!isLoggedIn && (
               <div
-                className="absolute inset-0 z-30 flex items-center justify-center rounded-[24px] bg-white/30 p-4 sm:p-6"
+                className="absolute inset-0 z-30 flex items-start justify-center rounded-[24px] bg-white/30 px-4 pt-16 sm:px-6 sm:pt-20"
                 aria-label="Yêu cầu đăng nhập để tạo đơn hàng"
               >
                 <div className="w-full max-w-md rounded-3xl border border-blue-100 bg-white p-6 text-center shadow-[0_20px_70px_rgba(15,23,42,0.15)] sm:p-8">
@@ -3016,7 +3184,7 @@ function SocialServicesContent({ customerSessionToken }) {
           )}
       </AnimatePresence>
 
-      {submitting && (
+      {submitting && !orderResult && (
         <div
           className="fixed inset-0 z-[300] flex items-center justify-center bg-[#0b1736a8] p-5"
           role="dialog"
@@ -3030,8 +3198,8 @@ function SocialServicesContent({ customerSessionToken }) {
               </span>
               <span>NoScam<span className="text-[#175cff]">.vn</span></span>
             </div>
-            <div className="mx-auto h-[42px] w-[42px] animate-spin rounded-full border-4 border-[#dce8ff] border-t-[#175cff]" />
-            <div className="mt-5 text-[19px] font-extrabold">
+            <div className="mx-auto h-[42px] w-[42px] motion-safe:animate-spin rounded-full border-4 border-[#dce8ff] border-t-[#175cff]" />
+            <div role="status" aria-live="polite" aria-atomic="true" className="mt-5 text-[19px] font-extrabold">
               Đang xử lý đơn hàng
             </div>
             <p className="mt-2 text-sm leading-relaxed text-slate-500">
@@ -3039,20 +3207,20 @@ function SocialServicesContent({ customerSessionToken }) {
               Vui lòng không gửi yêu cầu nhiều lần.
             </p>
             <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-[#e9eef7]">
-              <div className="h-full w-1/3 animate-pulse rounded-full bg-gradient-to-r from-[#175cff] to-cyan-500" />
+              <div className="h-full w-1/3 motion-safe:animate-pulse rounded-full bg-gradient-to-r from-[#175cff] to-cyan-500" />
             </div>
           </div>
         </div>
       )}
 
-      {orderResult && !submitting && (
+      {orderResult && (
         <div
           className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-950/60 p-5"
           role="dialog"
           aria-modal="true"
           aria-label="Kết quả đặt hàng"
         >
-          <div className="w-full max-w-md rounded-[24px] bg-white p-7 text-center shadow-2xl">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-[24px] bg-white p-5 text-center shadow-2xl sm:p-7">
             <div className={`mx-auto grid h-14 w-14 place-items-center rounded-full text-2xl font-black ${
               orderResult.type === 'success'
                 ? 'bg-emerald-100 text-emerald-700'
@@ -3060,32 +3228,69 @@ function SocialServicesContent({ customerSessionToken }) {
             }`}>
               {orderResult.type === 'success' ? '✓' : '!'}
             </div>
-            <h2 className="mt-4 text-xl font-black">
+            <h2 role="status" aria-live="polite" aria-atomic="true" className="mt-4 text-xl font-black">
               {orderResult.type === 'success'
                 ? 'Đặt hàng thành công'
                 : 'Chưa xác nhận được đơn hàng'}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
               {orderResult.type === 'success'
-                ? 'Đơn hàng đã được ghi nhận. Bạn có thể tiếp tục đặt hàng tại đây.'
+                ? submitting
+                  ? 'Đơn hàng đã được ghi nhận. Hệ thống đang cập nhật số dư ví.'
+                  : orderResult.balance === null
+                    ? 'Đơn hàng đã được ghi nhận. Vui lòng kiểm tra lại số dư ví trước khi đặt đơn tiếp theo.'
+                    : 'Đơn hàng đã được ghi nhận. Bạn có thể tiếp tục đặt hàng tại đây.'
                 : orderResult.message}
             </p>
             {orderResult.type === 'success' && (
-              <div className="mt-4 rounded-xl bg-blue-50 p-4 text-sm">
+              <div role="status" aria-live="polite" aria-atomic="true" className="mt-4 rounded-xl bg-blue-50 p-4 text-sm">
                 Số dư ví sau mua:
                 <strong className="ml-2 text-blue-600">
-                  {orderResult.balance === null
-                    ? 'Chưa cập nhật được'
-                    : money(orderResult.balance)}
+                  {submitting || walletRecovering
+                    ? 'Đang cập nhật...'
+                    : orderResult.balance === null
+                      ? 'Chưa cập nhật được'
+                      : money(orderResult.balance)}
                 </strong>
               </div>
             )}
+            {orderResult.type === 'success' &&
+              orderResult.balance === null &&
+              !submitting && (
+                <div className="mt-3 space-y-2">
+                  <button
+                    type="button"
+                    disabled={walletRecovering}
+                    onClick={recoverOrderWallet}
+                    className="min-h-11 w-full rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {walletRecovering
+                      ? 'Đang cập nhật số dư...'
+                      : 'Cập nhật lại số dư'}
+                  </button>
+                  {walletRecoveryError && (
+                    <p role="alert" className="text-sm text-red-600">
+                      {walletRecoveryError}
+                    </p>
+                  )}
+                </div>
+              )}
             <button
               type="button"
-              onClick={() => setOrderResult(null)}
-              className="mt-6 w-full rounded-xl bg-blue-600 px-5 py-3 font-bold text-white"
+              disabled={submitting || walletRecovering}
+              onClick={() => {
+                if (!submitting && !walletRecovering) {
+                  setWalletRecoveryError('')
+                  setOrderResult(null)
+                }
+              }}
+              className="mt-6 min-h-11 w-full rounded-xl bg-blue-600 px-5 py-3 font-bold text-white disabled:cursor-wait disabled:opacity-60"
             >
-              {orderResult.type === 'success' ? 'Tiếp tục đặt hàng' : 'Đóng'}
+              {submitting
+                ? 'Đang cập nhật số dư'
+                : orderResult.type === 'success' && orderResult.balance !== null
+                  ? 'Tiếp tục đặt hàng'
+                  : 'Đóng'}
             </button>
           </div>
         </div>

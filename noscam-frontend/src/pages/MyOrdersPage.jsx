@@ -19,7 +19,8 @@ import {
   motion,
 } from 'motion/react'
 import PlatformIcon from '../components/social/PlatformIcon'
-import customerService from '../services/customerService'
+import customerService, { getCustomerToken } from '../services/customerService'
+import useCustomerSession from '../components/customer-homepage/useCustomerSession'
 
 function money(value) {
   return `${Math.round(
@@ -191,7 +192,92 @@ function progressOf(order) {
 }
 
 
+
+// Bound read-only history requests without retrying mutations.
+async function readHistoryPage(read, timeoutMs = 10000) {
+  let timer
+  try {
+    return await Promise.race([
+      Promise.resolve().then(read),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('Quá thời gian tải đơn hàng.'))
+        }, timeoutMs)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function collectOrderHistory(read, isCurrent, timeoutMs = 10000) {
+  const deadline = Date.now() + timeoutMs
+  const orders = new Map()
+  let lastPage = 1
+
+  for (let page = 1; page <= lastPage; page++) {
+    if (!isCurrent()) return null
+
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) {
+      throw new Error('Quá thời gian tải đơn hàng.')
+    }
+
+    const response = await readHistoryPage(
+      () => read(page),
+      remaining,
+    )
+
+    if (!isCurrent()) return null
+
+    const items = Array.isArray(response?.data)
+      ? response.data
+      : response?.data?.data
+
+    if (!Array.isArray(items)) {
+      throw new Error('Dữ liệu đơn hàng không hợp lệ.')
+    }
+
+    for (const item of items) {
+      if (item?.id == null) {
+        throw new Error('Dữ liệu đơn hàng không hợp lệ.')
+      }
+      orders.set(String(item.id), item)
+    }
+
+    lastPage = Number(
+      response?.last_page ?? response?.data?.last_page ?? 1
+    )
+
+    if (!Number.isSafeInteger(lastPage) || lastPage < 1) {
+      throw new Error('Thông tin phân trang không hợp lệ.')
+    }
+
+    if (lastPage > 100) {
+      throw new Error('Lịch sử vượt giới hạn tải. Vui lòng liên hệ hỗ trợ.')
+    }
+  }
+
+  return [...orders.values()]
+}
+
 export default function MyOrdersPage() {
+  const sessionToken = useCustomerSession()
+
+  if (!sessionToken) {
+    return (
+      <main className="mx-auto min-h-[320px] max-w-6xl px-3 py-6 sm:px-6">
+        <div role="status" className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500">
+          Vui lòng đăng nhập để xem đơn hàng.
+        </div>
+      </main>
+    )
+  }
+
+  return <MyOrdersContent key={sessionToken} sessionToken={sessionToken} />
+}
+
+function MyOrdersContent({ sessionToken }) {
   const [orderGroup, setOrderGroup] = useState('social')
 
   return (
@@ -221,7 +307,7 @@ export default function MyOrdersPage() {
       </div>
 
       {orderGroup === 'social' ? (
-        <SocialOrderHistory />
+        <SocialOrderHistory sessionToken={sessionToken} />
       ) : (
         <main className="mx-auto min-h-screen w-full max-w-7xl bg-white px-3 pb-24 pt-4 sm:px-6">
           <CustomOrderHistory />
@@ -231,10 +317,15 @@ export default function MyOrdersPage() {
   )
 }
 
-function SocialOrderHistory() {
+function SocialOrderHistory({ sessionToken }) {
 
   const careLocation = useCareLocation()
   const careOpenedRef = useCareRef(null)
+  const refreshHistoryRef = useCareRef(null)
+  const cancelLockRef = useCareRef(false)
+  const submittedCancellationsRef = useCareRef(new Set())
+  const historyGeneration = useCareRef(0)
+  const historyMounted = useCareRef(false)
 
 
   // NOSCAM_CUSTOMER_REORDER_V2
@@ -268,6 +359,7 @@ const [cancelBusyId, setCancelBusyId] = useState(null)
 
   const [error, setError] =
     useState('')
+  const [historyLoaded, setHistoryLoaded] = useState(false)
 
   const [status, setStatus] =
     useState('all')
@@ -283,72 +375,124 @@ const [cancelBusyId, setCancelBusyId] = useState(null)
   useEffect(() => {
     let active = true
     let inFlight = false
+    let pendingRefresh = false
+    let lastSuccess = 0
 
-    const refreshOrders = async (initial = false) => {
-      if (!active || inFlight || document.visibilityState !== 'visible') return
+    historyMounted.current = true
+
+    const sameSession = () =>
+      active &&
+      getCustomerToken() === sessionToken
+
+    const refreshOrders = async (force = false) => {
+      if (!sameSession()) return
+      if (!force && document.visibilityState !== 'visible') return
+
+      if (inFlight) {
+        if (force) pendingRefresh = true
+        return
+      }
+
+      if (!force && Date.now() - lastSuccess < 60000) return
+
       inFlight = true
+      const generation = ++historyGeneration.current
+
+      const isCurrent = () =>
+        sameSession() && historyGeneration.current === generation
 
       try {
-        const allOrders = []
-        let page = 1
-        let lastPage = 1
+        const result = await collectOrderHistory(
+          page => customerService.orders(page),
+          isCurrent,
+        )
 
-        do {
-          const response = await customerService.orders(page)
-          if (!active) return
+        if (!isCurrent() || result === null) return
 
-          const items = Array.isArray(response?.data)
-            ? response.data
-            : Array.isArray(response?.data?.data)
-              ? response.data.data
-              : []
-
-          allOrders.push(...items)
-          lastPage = Number(response?.last_page ?? response?.data?.last_page ?? 1)
-          page += 1
-        } while (page <= lastPage && page <= 100)
-
-        if (!active) return
-        setOrders(allOrders)
+        setOrders(result)
+        setHistoryLoaded(true)
         setError('')
+        lastSuccess = Date.now()
       } catch (err) {
-        if (active && initial) {
+        if (isCurrent()) {
           setError(err?.message || 'Không tải được đơn hàng.')
         }
       } finally {
         inFlight = false
-        if (active && initial) setLoading(false)
+
+        if (sameSession()) {
+          setLoading(false)
+
+          if (pendingRefresh) {
+            pendingRefresh = false
+            void refreshOrders(true)
+          }
+        }
       }
     }
 
-    refreshOrders(true)
+    refreshHistoryRef.current = (invalidate = true) => {
+      if (inFlight && !invalidate) return
+      if (invalidate) historyGeneration.current++
+      return refreshOrders(true)
+    }
 
-    const timer = window.setInterval(() => refreshOrders(), 15000)
+    void refreshOrders(true)
+
+    const timer = window.setInterval(
+      () => refreshOrders(),
+      60000,
+    )
+
     const onVisible = () => {
-      if (document.visibilityState === 'visible') refreshOrders()
+      if (document.visibilityState === 'visible') {
+        void refreshOrders()
+      }
     }
 
     document.addEventListener('visibilitychange', onVisible)
 
     return () => {
       active = false
+      historyMounted.current = false
+      historyGeneration.current++
+      refreshHistoryRef.current = null
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [])
+  }, [
+    sessionToken,
+    historyMounted,
+    historyGeneration,
+    refreshHistoryRef,
+  ])
 
 
 async function handleCancelOrder(item) {
-    if (cancelBusyId !== null) return
+    if (
+      cancelBusyId !== null ||
+      cancelLockRef.current ||
+      submittedCancellationsRef.current.has(String(item.id))
+    ) return
 
     const allowed = ['pending', 'processing', 'in_progress']
     if (!allowed.includes(item.status)) return
 
+    const cancelSession = getCustomerToken()
+    if (!cancelSession || cancelSession !== sessionToken) return
+    const sameCancelSession = () =>
+      historyMounted.current &&
+      getCustomerToken() === cancelSession
+
+    cancelLockRef.current = true
     setCancelBusyId(item.id)
     setCancelNotice(null)
 
     try {
+      submittedCancellationsRef.current.add(String(item.id))
       const result = await customerService.cancelSocialOrder(item.id)
+
+      if (!sameCancelSession()) return
 
       setCancelNotice({
         type: 'success',
@@ -360,9 +504,13 @@ async function handleCancelOrder(item) {
 
       setCancelDialogOrder(null)
 
-      const refreshed = await customerService.orders()
-      setOrders(refreshed?.data || [])
+      // Keep the complete history until a fresh read succeeds.
+      // A failed history read must not turn a successful cancellation
+      // into a cancellation error.
+      void refreshHistoryRef.current?.()
     } catch (err) {
+      if (!sameCancelSession()) return
+
       setCancelNotice({
         type: 'error',
         message:
@@ -372,7 +520,8 @@ async function handleCancelOrder(item) {
           'Không thể gửi yêu cầu hủy đơn.',
       })
     } finally {
-      setCancelBusyId(null)
+      cancelLockRef.current = false
+      if (sameCancelSession()) setCancelBusyId(null)
     }
   }
 
@@ -625,6 +774,7 @@ async function handleCancelOrder(item) {
 
     return () => window.clearTimeout(timer)
   }, [
+    careOpenedRef,
     careLocation.key,
     careLocation.search,
     orders,
@@ -770,8 +920,20 @@ async function handleCancelOrder(item) {
         </div>
 
 {error && (
-          <div className="mt-6 rounded-2xl border border-red-100 bg-red-50 p-4 font-semibold text-red-600">
-            {error}
+          <div role="alert" className="mt-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm font-semibold text-red-600">
+            <p>{error}</p>
+            {historyLoaded && (
+              <p className="mt-1 text-xs font-medium">
+                Đang hiển thị dữ liệu đã tải trước đó.
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={() => refreshHistoryRef.current?.(false)}
+              className="mt-3 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700"
+            >
+              Tải lại đơn hàng
+            </button>
           </div>
         )}
 
@@ -836,7 +998,7 @@ async function handleCancelOrder(item) {
                 </span>
 
                 <span className="mt-1 text-lg font-black leading-none sm:text-xl">
-                  {item.count}
+                  {historyLoaded ? item.count : '—'}
                 </span>
               </motion.button>
             )
@@ -977,10 +1139,10 @@ async function handleCancelOrder(item) {
 
         <div className="mt-3 space-y-2">
           {loading ? (
-            <div className="rounded-3xl border border-slate-200 bg-white p-14 text-center text-slate-400">
+            <div role="status" aria-live="polite" className="rounded-2xl border border-slate-200 bg-white p-14 text-center text-slate-400">
               Đang tải đơn hàng...
             </div>
-          ) : filteredOrders.length ===
+          ) : !historyLoaded ? null : filteredOrders.length ===
             0 ? (
             <div className="rounded-3xl border border-slate-200 bg-white p-12 text-center">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-2xl">

@@ -61,7 +61,7 @@
   background:
     radial-gradient(circle at top left, rgba(219,234,254,.28), transparent 55%),
     #f8fafc;
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
 }
 
 /* Bong bóng tin nhắn */

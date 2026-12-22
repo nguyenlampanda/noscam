@@ -269,11 +269,11 @@ const customerService = {
     return response.data
   },
 
-  async me() {
+  async me(signal) {
     return customerRequest(() =>
       apiClient.get(
         '/auth/me',
-        authOptions(),
+        { ...authOptions(), signal },
       ),
     )
   },
@@ -349,11 +349,11 @@ const customerService = {
     )
   },
 
-  async wallet() {
+  async wallet(signal) {
     return customerRequest(() =>
       apiClient.get(
         '/wallet',
-        authOptions(),
+        { ...authOptions(), signal },
       ),
     )
   },

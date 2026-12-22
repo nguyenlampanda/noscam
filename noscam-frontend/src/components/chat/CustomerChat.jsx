@@ -11,6 +11,125 @@ import chatService from '../../services/chatService'
 import { createChatEcho, subscribeToConversation, disconnectChatEcho } from '../../services/chatRealtime'
 import customerService, { getCustomerToken } from '../../services/customerService'
 
+async function readChatResource(
+  read,
+  controller = new AbortController(),
+  timeoutMs = 10000
+) {
+  let timer
+  let onAbort
+  const signal = controller.signal
+
+  try {
+    if (signal.aborted) {
+      throw new Error('Yêu cầu đã được hủy.')
+    }
+
+    return await Promise.race([
+      Promise.resolve().then(() => {
+        if (signal.aborted) {
+          throw new Error('Yêu cầu đã được hủy.')
+        }
+
+        return read(signal)
+      }),
+      new Promise((_, reject) => {
+        onAbort = () => {
+          reject(new Error('Yêu cầu đã được hủy.'))
+        }
+
+        signal.addEventListener('abort', onAbort, {
+          once: true,
+        })
+
+        timer = setTimeout(() => {
+          reject(new Error('Quá thời gian tải tin nhắn.'))
+          controller.abort()
+        }, timeoutMs)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+
+    if (onAbort) {
+      signal.removeEventListener('abort', onAbort)
+    }
+  }
+}
+
+function parseChatMessages(response) {
+  const data = response?.data ?? response
+  const items = data?.messages?.data ?? data?.messages
+
+  if (
+    !Array.isArray(items) ||
+    items.some(item => item?.id == null)
+  ) {
+    throw new Error('Dữ liệu tin nhắn không hợp lệ.')
+  }
+
+  return {
+    items: [...new Map(
+      items.map(item => [String(item.id), item])
+    ).values()],
+    conversationId: data?.conversation_id ?? null,
+  }
+}
+
+function mergeChatSnapshot(
+  snapshot,
+  current,
+  revisionAtStart,
+  revisions
+) {
+  const merged = new Map(
+    snapshot.map(item => [String(item.id), item])
+  )
+
+  for (const item of current) {
+    const id = String(item.id)
+
+    if ((revisions.get(id) ?? 0) > revisionAtStart) {
+      merged.set(id, item)
+    }
+  }
+
+  return [...merged.values()].sort((a, b) => {
+    const left = Number(a.id)
+    const right = Number(b.id)
+
+    if (
+      Number.isSafeInteger(left) &&
+      Number.isSafeInteger(right)
+    ) {
+      return left - right
+    }
+
+    return String(a.created_at ?? '').localeCompare(
+      String(b.created_at ?? '')
+    )
+  })
+}
+
+function isNearChatBottom(element, threshold = 80) {
+  if (!element) return true
+
+  return Math.max(
+    0,
+    element.scrollHeight -
+      element.clientHeight -
+      element.scrollTop
+  ) <= threshold
+}
+
+function sameChatSnapshot(previous, next) {
+  if (previous.length !== next.length) return false
+
+  return previous.every((item, index) =>
+    JSON.stringify(item) === JSON.stringify(next[index])
+  )
+}
+
 export default function CustomerChat() {
   const token = useCustomerSession()
 
@@ -26,6 +145,7 @@ function CustomerChatSession({ sessionToken }) {
   const [open, setOpen] = useState(false)
   const [unread, setUnread] = useState(0)
   const [messages, setMessages] = useState([])
+  const [messagesLoaded, setMessagesLoaded] = useState(false)
   const [conversationId, setConversationId] = useState(null)
   const [currentUserId, setCurrentUserId] = useState(null)
   const [body, setBody] = useState('')
@@ -36,6 +156,16 @@ function CustomerChatSession({ sessionToken }) {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const bottomRef = useRef(null)
+  const messageListRef = useRef(null)
+  const stickToBottomRef = useRef(true)
+  const currentUserIdRef = useRef(null)
+  const historyRefreshRef = useRef(null)
+  const markHistoryReadRef = useRef(null)
+  const readReceiptFlightRef = useRef(null)
+  const historyRevisionRef = useRef(0)
+  const messageRevisionsRef = useRef(new Map())
+  const [historyError, setHistoryError] = useState('')
+  const [historyRefreshing, setHistoryRefreshing] = useState(false)
 
   const loggedIn = Boolean(sessionToken)
 
@@ -94,66 +224,82 @@ function CustomerChatSession({ sessionToken }) {
 
 
   useEffect(() => {
-    if (!loggedIn) {
-      setUnread(0)
-      return
-    }
+    if (!loggedIn || open) return
 
     let active = true
+    let running = false
+    let controller = null
+
+    const isCurrent = () =>
+      active && getCustomerToken() === sessionToken
 
     async function refreshUnread() {
+      if (
+        !isCurrent() ||
+        running ||
+        document.visibilityState !== 'visible'
+      ) return
+
+      running = true
+      controller = new AbortController()
+
       try {
-        const response = await chatService.customer.unreadCount()
-        if (!active) return
+        const response = await readChatResource(
+          signal => chatService.customer.unreadCount(signal),
+          controller
+        )
+
+        if (!isCurrent()) return
 
         const data = response?.data ?? response
-        const count = Number(data?.unread_count ?? 0)
+        const raw = data?.unread_count
 
-        setUnread(Number.isFinite(count) ? Math.max(0, count) : 0)
-      } catch {
-        // Giữ giao diện ổn định khi API gặp lỗi.
-      }
-    }
+        if (
+          raw == null ||
+          !['number', 'string'].includes(typeof raw) ||
+          String(raw).trim() === ''
+        ) return
 
-    if (!open) {
-      const pollUnread = () => {
-        if (document.visibilityState === 'visible') {
-          refreshUnread()
+        const count = Number(raw)
+
+        if (Number.isSafeInteger(count) && count >= 0) {
+          setUnread(count)
         }
-      }
-
-      pollUnread()
-      const timer = window.setInterval(pollUnread, 30000)
-      document.addEventListener('visibilitychange', pollUnread)
-
-      return () => {
-        active = false
-        window.clearInterval(timer)
-        document.removeEventListener('visibilitychange', pollUnread)
+      } catch {
+        // Preserve the last confirmed unread count.
+      } finally {
+        running = false
+        controller = null
       }
     }
+
+    refreshUnread()
+
+    const timer = window.setInterval(refreshUnread, 30000)
+
+    document.addEventListener(
+      'visibilitychange',
+      refreshUnread
+    )
 
     return () => {
       active = false
+      controller?.abort()
+      window.clearInterval(timer)
+      document.removeEventListener(
+        'visibilitychange',
+        refreshUnread
+      )
     }
-  }, [loggedIn, open])
+  }, [loggedIn, open, sessionToken])
 
   async function loadMessages() {
-    if (!sessionToken || getCustomerToken() !== sessionToken) return
+    if (
+      !sessionToken ||
+      getCustomerToken() !== sessionToken
+    ) return
 
-    try {
-      const response = await chatService.customer.messages()
-
-      if (getCustomerToken() !== sessionToken) return
-
-      const data = response?.data ?? response
-      const items = data?.messages?.data ?? data?.messages ?? []
-      setMessages(Array.isArray(items) ? items : [])
-      setConversationId(data?.conversation_id ?? null)
-      setError('')
-    } catch (err) {
-      setError('Không tải được tin nhắn.')
-    }
+    return historyRefreshRef.current?.(true)
   }
 
   useEffect(() => {
@@ -161,53 +307,234 @@ function CustomerChatSession({ sessionToken }) {
 
     let active = true
 
-    customerService.me()
-      .then((response) => {
-        if (active) {
-          setCurrentUserId(response?.data?.user?.id ?? null)
-        }
+    const controller = new AbortController()
+
+    const isCurrent = () =>
+      active && getCustomerToken() === sessionToken
+
+    readChatResource(
+      signal => customerService.me(signal),
+      controller
+    )
+      .then(response => {
+        if (!isCurrent()) return
+
+        const id = response?.data?.user?.id ?? null
+
+        currentUserIdRef.current = id
+        setCurrentUserId(id)
       })
       .catch(() => {
-        if (active) setCurrentUserId(null)
+        // Preserve the last confirmed account identity.
       })
 
-    return () => { active = false }
-  }, [open, loggedIn])
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [open, loggedIn, sessionToken])
 
   useEffect(() => {
     if (!open || !loggedIn) return
 
     let active = true
+    let controller = null
+    let inFlight = null
+    let queued = false
+    let initialized = false
+    let lastReadMessageId = null
+    let pendingReadMessageId = null
+    let readController = null
+    let lastSuccess = 0
 
-    async function initialize() {
-      setLoading(true)
+    const isCurrent = () =>
+      active && getCustomerToken() === sessionToken
+
+    async function markHistoryRead(items) {
+      if (
+        !isCurrent() ||
+        document.visibilityState !== 'visible' ||
+        items.length === 0
+      ) return
+
+      const lastId = String(items[items.length - 1].id)
+
+      if (lastReadMessageId === lastId) return
+
+      if (readReceiptFlightRef.current) {
+        pendingReadMessageId = lastId
+        return
+      }
+
+      const flight = {}
+      readReceiptFlightRef.current = flight
+      readController = new AbortController()
+
       try {
-        const response = await chatService.customer.messages()
-        if (!active || getCustomerToken() !== sessionToken) return
-        const data = response?.data ?? response
-        const items = data?.messages?.data ?? data?.messages ?? []
-        setMessages(Array.isArray(items) ? items : [])
-        setConversationId(data?.conversation_id ?? null)
+        await readChatResource(
+          signal => chatService.customer.markRead(signal),
+          readController
+        )
 
-        try {
-          await chatService.customer.markRead()
-          if (active && getCustomerToken() === sessionToken) {
-            setUnread(0)
-          }
-        } catch {
-          // Giữ badge nếu đánh dấu đã đọc thất bại.
+        if (isCurrent()) {
+          lastReadMessageId = lastId
+          setUnread(0)
         }
-      } catch (err) {
-        if (active) {
-          setError('Không tải được tin nhắn.')
-        }
+      } catch {
+        // Preserve the last confirmed unread count.
       } finally {
-        if (active) setLoading(false)
+        if (readReceiptFlightRef.current === flight) {
+          readReceiptFlightRef.current = null
+        }
+
+        readController = null
+
+        const pending = pendingReadMessageId
+        pendingReadMessageId = null
+
+        if (
+          isCurrent() &&
+          pending !== null &&
+          pending !== lastId &&
+          document.visibilityState === 'visible'
+        ) {
+          void markHistoryRead([{ id: pending }])
+        }
       }
     }
 
-    initialize()
-    return () => { active = false }
+    markHistoryReadRef.current = markHistoryRead
+
+    function refresh(force = false) {
+      if (!isCurrent()) return Promise.resolve()
+
+      if (
+        !force &&
+        document.visibilityState !== 'visible'
+      ) return Promise.resolve()
+
+      if (inFlight) {
+        if (force) queued = true
+        return inFlight
+      }
+
+      if (
+        !force &&
+        Date.now() - lastSuccess < 25000
+      ) return Promise.resolve()
+
+      controller = new AbortController()
+
+      const revision = historyRevisionRef.current
+
+      setHistoryRefreshing(true)
+
+      if (!initialized) setLoading(true)
+
+      inFlight = (async () => {
+        try {
+          const response = await readChatResource(
+            signal => chatService.customer.messages(signal),
+            controller
+          )
+
+          if (!isCurrent()) return
+
+          const data = parseChatMessages(response)
+
+          const revisions = new Map(
+            messageRevisionsRef.current
+          )
+
+          setMessages(previous => {
+            const next = mergeChatSnapshot(
+              data.items,
+              previous,
+              revision,
+              revisions
+            )
+
+            return sameChatSnapshot(previous, next)
+              ? previous
+              : next
+          })
+
+          setConversationId(data.conversationId)
+          setMessagesLoaded(true)
+          setHistoryError('')
+
+          initialized = true
+          lastSuccess = Date.now()
+
+          for (const [id, version] of
+            messageRevisionsRef.current) {
+            if (version <= revision) {
+              messageRevisionsRef.current.delete(id)
+            }
+          }
+
+          void markHistoryRead(data.items)
+        } catch {
+          if (isCurrent()) {
+            setHistoryError(
+              'Không tải được tin nhắn. Vui lòng thử lại.'
+            )
+          }
+        } finally {
+          if (isCurrent()) {
+            setLoading(false)
+            setHistoryRefreshing(false)
+          }
+        }
+      })().finally(() => {
+        inFlight = null
+        controller = null
+
+        if (queued && isCurrent()) {
+          queued = false
+          return refresh(true)
+        }
+      })
+
+      return inFlight
+    }
+
+    historyRefreshRef.current = refresh
+
+    void refresh(true)
+
+    const timer = window.setInterval(
+      () => { void refresh() },
+      30000
+    )
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refresh()
+      }
+    }
+
+    document.addEventListener(
+      'visibilitychange',
+      onVisibility
+    )
+
+    return () => {
+      active = false
+      queued = false
+      controller?.abort()
+      readController?.abort()
+      pendingReadMessageId = null
+      markHistoryReadRef.current = null
+      historyRefreshRef.current = null
+
+      window.clearInterval(timer)
+
+      document.removeEventListener(
+        'visibilitychange',
+        onVisibility
+      )
+    }
   }, [open, loggedIn, sessionToken])
 
 
@@ -240,25 +567,38 @@ function CustomerChatSession({ sessionToken }) {
           echo,
           conversationId,
           (incoming) => {
-            if (!isActive()) return
+            if (!isActive() || incoming?.id == null) return
 
-            setMessages((previous) => {
-              if (previous.some((item) => item.id === incoming.id)) {
+            const id = String(incoming.id)
+
+            historyRevisionRef.current += 1
+
+            messageRevisionsRef.current.set(
+              id,
+              historyRevisionRef.current
+            )
+
+            setMessages(previous => {
+              if (previous.some(item =>
+                String(item.id) === id
+              )) {
                 return previous
               }
 
-              return [...previous, incoming]
+              return mergeChatSnapshot(
+                [...previous, incoming],
+                [],
+                0,
+                new Map()
+              )
             })
 
             if (
-              currentUserId !== null &&
-              Number(incoming.sender_id) !== Number(currentUserId)
+              document.visibilityState === 'visible' &&
+              currentUserIdRef.current !== null &&
+              Number(incoming.sender_id) !== Number(currentUserIdRef.current)
             ) {
-              chatService.customer.markRead()
-                .then(() => {
-                  if (isActive()) setUnread(0)
-                })
-                .catch(() => {})
+              void markHistoryReadRef.current?.([incoming])
             }
           }
         )
@@ -284,11 +624,48 @@ function CustomerChatSession({ sessionToken }) {
         echo = null
       }
     }
-  }, [open, loggedIn, conversationId, currentUserId, sessionToken])
+  }, [open, loggedIn, conversationId, sessionToken])
 
   useEffect(() => {
-    if (open) bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+    if (open) stickToBottomRef.current = true
+  }, [open])
+
+  useEffect(() => {
+    if (!open || !stickToBottomRef.current) return
+
+    const list = messageListRef.current
+
+    if (list) {
+      list.scrollTop = list.scrollHeight
+    }
   }, [messages, open])
+
+  useEffect(() => {
+    if (!open) return
+
+    const list = messageListRef.current
+
+    if (!list) return
+
+    const onContentResize = () => {
+      if (stickToBottomRef.current) {
+        list.scrollTop = list.scrollHeight
+      }
+    }
+
+    list.addEventListener('load', onContentResize, true)
+
+    const observer = typeof ResizeObserver === 'function'
+      ? new ResizeObserver(onContentResize)
+      : null
+
+    observer?.observe(list)
+
+    return () => {
+      list.removeEventListener('load', onContentResize, true)
+      observer?.disconnect()
+    }
+  }, [open, loggedIn])
 
   async function sendMessage(event) {
     event.preventDefault()
@@ -365,13 +742,20 @@ function CustomerChatSession({ sessionToken }) {
             </div>
           ) : (
             <>
-              <div className="noscam-chat-messages flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
+              <div
+                ref={messageListRef}
+                onScroll={event => {
+                  stickToBottomRef.current =
+                    isNearChatBottom(event.currentTarget)
+                }}
+                className="noscam-chat-messages flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4"
+              >
                 {loading && (
-                  <p className="text-center text-sm text-slate-500">
+                  <p role="status" className="text-center text-sm text-slate-500">
                     Đang tải tin nhắn...
                   </p>
                 )}
-                {!loading && messages.length === 0 && (
+                {!loading && !historyError && messagesLoaded && messages.length === 0 && (
                   <p className="text-center text-sm text-slate-500">
                     Xin chào! Bạn cần NoScam.vn hỗ trợ vấn đề gì?
                   </p>
@@ -413,6 +797,22 @@ function CustomerChatSession({ sessionToken }) {
                 })}
                 <div ref={bottomRef} />
               </div>
+
+              {historyError && (
+                <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-2">
+                  <p role="alert" className="text-xs text-red-600">
+                    {historyError}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={historyRefreshing}
+                    onClick={() => { void loadMessages() }}
+                    className="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50"
+                  >
+                    Tải lại
+                  </button>
+                </div>
+              )}
 
               {error && (
                 <p role="alert" className="px-4 py-2 text-xs text-red-600">

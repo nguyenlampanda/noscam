@@ -151,7 +151,11 @@ export default function WalletDepositSuccessPopup() {
     window.addEventListener(EVENT, checkDeposits)
 
     // Phát hiện nạp tiền khi khách vẫn đang mở website.
-    const interval = window.setInterval(checkDeposits, 30000)
+    // NOSCAM_UX_V114: avoid periodic requests in hidden tabs.
+    // Focus, visibility and explicit deposit events remain active.
+    const interval = window.setInterval(() => {
+      if (!document.hidden) checkDeposits()
+    }, 30000)
 
     return () => {
       window.removeEventListener('focus', handleFocus)

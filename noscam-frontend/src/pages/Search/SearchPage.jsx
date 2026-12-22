@@ -849,7 +849,7 @@ function SearchDiscovery() {
               Thông tin được lấy từ hệ thống cảnh báo NoScam.vn.
             </p>
           </div>
-          <Link to="/alerts" className="text-sm font-bold text-blue-600 hover:text-blue-700">
+          <Link to="/alerts" className="inline-flex min-h-11 items-center text-sm font-bold text-blue-600 hover:text-blue-700">
             Xem tất cả →
           </Link>
         </div>

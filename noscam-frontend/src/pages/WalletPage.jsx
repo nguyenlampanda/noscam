@@ -2,11 +2,13 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
-import customerService from '../services/customerService'
+import customerService, { getCustomerToken } from '../services/customerService'
+import useCustomerSession from '../components/customer-homepage/useCustomerSession'
 
 const BANK = {
   name: 'Techcombank',
@@ -16,9 +18,37 @@ const BANK = {
 }
 
 function money(value) {
+  if (
+    value === null ||
+    value === undefined ||
+    (typeof value !== 'number' && typeof value !== 'string') ||
+    String(value).trim() === '' ||
+    !Number.isFinite(Number(value))
+  ) return 'Chưa cập nhật'
+
   return `${Math.round(
-    Number(value || 0),
+    Number(value),
   ).toLocaleString('vi-VN')}đ`
+}
+
+function walletAmountError(value) {
+  if (value === '') return ''
+
+  const amount = Number(value)
+
+  if (!Number.isSafeInteger(amount)) {
+    return 'Vui lòng nhập số tiền nguyên hợp lệ.'
+  }
+
+  if (amount < 10000) {
+    return 'Vui lòng nhập số tiền từ 10.000 VNĐ trở lên.'
+  }
+
+  if (amount > 100000000) {
+    return 'Số tiền nạp tối đa là 100.000.000 VNĐ.'
+  }
+
+  return ''
 }
 
 function CopyButton({
@@ -28,16 +58,42 @@ function CopyButton({
   const [copied, setCopied] =
     useState(false)
 
+  const [copyError, setCopyError] = useState(false)
+  const copyTimer = useRef(null)
+  const copyVersion = useRef(0)
+
+  useEffect(() => {
+    return () => {
+      copyVersion.current++
+      clearTimeout(copyTimer.current)
+    }
+  }, [])
+
   async function copy() {
-    await navigator.clipboard.writeText(
-      String(value),
-    )
+    const version = ++copyVersion.current
 
-    setCopied(true)
+    clearTimeout(copyTimer.current)
+    setCopied(false)
+    setCopyError(false)
 
-    setTimeout(() => {
+    try {
+      await navigator.clipboard.writeText(String(value))
+
+      if (version !== copyVersion.current) return
+
+      setCopied(true)
+    } catch {
+      if (version !== copyVersion.current) return
+
+      setCopyError(true)
+    }
+
+    copyTimer.current = setTimeout(() => {
+      if (version !== copyVersion.current) return
+
       setCopied(false)
-    }, 1500)
+      setCopyError(false)
+    }, 2500)
   }
 
   return (
@@ -46,14 +102,61 @@ function CopyButton({
       onClick={copy}
       className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-black transition hover:bg-blue-50 hover:text-blue-600"
     >
-      {copied
-        ? 'Đã copy'
-        : children}
+      <span aria-live="polite">
+        {copied
+          ? 'Đã copy'
+          : copyError
+            ? 'Hãy sao chép thủ công'
+            : children}
+      </span>
     </button>
   )
 }
 
+async function readWalletResource(request) {
+  let timer
+
+  try {
+    return await Promise.race([
+      Promise.resolve().then(request),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('WALLET_READ_TIMEOUT'))
+        }, 10000)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export default function WalletPage() {
+  const customerSessionToken = useCustomerSession()
+
+  if (!customerSessionToken) {
+    return (
+      <main className="min-h-[70vh] bg-white px-3 py-4 sm:px-5">
+        <section className="mx-auto max-w-6xl rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm">
+          <p role="status" className="text-sm text-slate-500">
+            Vui lòng đăng nhập để xem thông tin ví.
+          </p>
+          <Link to="/login" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-4 text-sm font-bold text-white">
+            Đăng nhập
+          </Link>
+        </section>
+      </main>
+    )
+  }
+
+  return (
+    <WalletPageContent
+      key={customerSessionToken}
+      customerSessionToken={customerSessionToken}
+    />
+  )
+}
+
+function WalletPageContent({ customerSessionToken }) {
   const [activeTab, setActiveTab] = useState('topup')
   const [wallet, setWallet] =
     useState(null)
@@ -121,48 +224,103 @@ export default function WalletPage() {
   const [error, setError] =
     useState('')
 
-  const load =
-    useCallback(async () => {
-      setLoading(true)
-      setError('')
+  const requestVersion = useRef(0)
+  const [historyAvailable, setHistoryAvailable] = useState(false)
 
+  const load = useCallback(async () => {
+    const version = ++requestVersion.current
+
+    const isCurrent = () =>
+      version === requestVersion.current &&
+      getCustomerToken() === customerSessionToken
+
+    if (!isCurrent()) return
+
+    setLoading(true)
+    setError('')
+    setWallet(null)
+    setUser(null)
+    setTransactions([])
+    setHistoryAvailable(false)
+
+    const failures = []
+
+    const read = async (request, apply, label) => {
       try {
-        const [
-          walletResponse,
-          transactionResponse,
-          meResponse,
-        ] = await Promise.all([
-          customerService.wallet(),
-          customerService.transactions(),
-          customerService.me(),
-        ])
+        const response = await readWalletResource(request)
 
-        setWallet(
-          walletResponse?.data ||
-            null,
-        )
-
-        setTransactions(
-          transactionResponse?.data ||
-            [],
-        )
-
-        setUser(
-          meResponse?.data?.user ||
-            null,
-        )
-      } catch (err) {
-        setError(
-          err?.message ||
-            'Không tải được ví.',
-        )
-      } finally {
-        setLoading(false)
+        if (isCurrent()) apply(response)
+      } catch {
+        failures.push(label)
       }
-    }, [])
+    }
+
+    await Promise.all([
+      read(
+        () => customerService.wallet(),
+        response => {
+          const data = response?.data
+
+          if (
+            !data ||
+            data.balance === null ||
+            data.balance === undefined ||
+            !['number', 'string'].includes(typeof data.balance) ||
+            String(data.balance).trim() === '' ||
+            !Number.isFinite(Number(data.balance))
+          ) throw new Error('INVALID_WALLET')
+
+          setWallet(data)
+        },
+        'số dư ví',
+      ),
+      read(
+        () => customerService.transactions(),
+        response => {
+          if (
+            !Array.isArray(response?.data) ||
+            response.data.some(item =>
+              !item || typeof item !== 'object' || Array.isArray(item)
+            )
+          ) throw new Error('INVALID_HISTORY')
+
+          setTransactions(response.data)
+          setHistoryAvailable(true)
+        },
+        'lịch sử giao dịch',
+      ),
+      read(
+        () => customerService.me(),
+        response => {
+          const account = response?.data?.user
+
+          if (
+            !account ||
+            typeof account.username !== 'string' ||
+            !/^[a-zA-Z0-9_.-]{1,50}$/.test(account.username.trim())
+          ) throw new Error('INVALID_ACCOUNT')
+
+          setUser(account)
+        },
+        'thông tin tài khoản',
+      ),
+    ])
+
+    if (!isCurrent()) return
+
+    if (failures.length) {
+      setError(`Chưa tải được ${failures.join(', ')}. Vui lòng thử lại.`)
+    }
+
+    setLoading(false)
+  }, [customerSessionToken])
 
   useEffect(() => {
     load()
+
+    return () => {
+      requestVersion.current++
+    }
   }, [load])
 
   const transferContent = selectedBank === 'vietinbank'
@@ -171,6 +329,8 @@ export default function WalletPage() {
 
   const numericAmount =
     Number(amount) || 0
+
+  const amountError = walletAmountError(amount)
 
   const qrUrl = useMemo(() => {
     if (
@@ -199,8 +359,18 @@ export default function WalletPage() {
 
   if (loading) {
     return (
-      <main className="min-h-[70vh] bg-slate-50 px-5 py-16 text-center font-semibold text-slate-400">
-        Đang tải ví...
+      <main className="min-h-[70vh] bg-white px-3 py-4 sm:px-5">
+        <div className="mx-auto max-w-6xl">
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <h1 className="text-lg font-black text-slate-900">
+              Ví của tôi
+            </h1>
+            <div role="status" aria-live="polite" className="flex min-h-[120px] items-center justify-center gap-3 text-sm text-slate-500">
+              <span aria-hidden="true" className="h-5 w-5 rounded-full border-2 border-slate-200 border-t-blue-600 motion-safe:animate-spin" />
+              Đang tải thông tin ví...
+            </div>
+          </section>
+        </div>
       </main>
     )
   }
@@ -261,12 +431,23 @@ export default function WalletPage() {
         </div>
 
         {error && (
-          <div className="mt-5 rounded-2xl bg-red-50 p-4 font-semibold text-red-600">
-            {error}
+          <div role="alert" className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-100 bg-red-50 p-3 text-sm font-semibold text-red-600">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={load}
+              className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-4 font-bold text-slate-700 hover:bg-slate-50"
+            >
+              Tải lại thông tin
+            </button>
           </div>
         )}
 
-        {activeTab === 'topup' ? (
+        {activeTab === 'topup' && !user ? (
+          <section role="status" className="mt-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-sm">
+            Chưa xác nhận được thông tin tài khoản. Vui lòng tải lại thông tin trước khi chuyển tiền.
+          </section>
+        ) : activeTab === 'topup' ? (
           <>
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button
@@ -314,9 +495,9 @@ export default function WalletPage() {
             <p>Vui lòng chuyển khoản đúng nội dung để được cộng tiền vào ví.</p>
           </div>
 
-          {amount !== '' && numericAmount < 10000 && (
-            <p role="alert" className="mt-2 text-xs font-semibold text-red-600">
-              Vui lòng nhập số tiền từ 10.000 VNĐ trở lên.
+          {amountError && (
+            <p id="wallet-amount-error" role="alert" className="mt-2 text-xs font-semibold text-red-600">
+              {amountError}
             </p>
           )}
 
@@ -346,6 +527,9 @@ export default function WalletPage() {
                 max="100000000"
                 step="1"
                 inputMode="numeric"
+                aria-invalid={Boolean(amountError)}
+                aria-describedby={amountError ? 'wallet-amount-error' : undefined}
+                aria-label="Số tiền muốn nạp"
                 value={amount}
                 onChange={(e) => {
                   setAmount(e.target.value)
@@ -582,6 +766,9 @@ export default function WalletPage() {
                 max="100000000"
                 step="1"
                 inputMode="numeric"
+                aria-invalid={Boolean(amountError)}
+                aria-describedby={amountError ? 'wallet-amount-error' : undefined}
+                aria-label="Số tiền muốn nạp"
                 value={amount}
                 onChange={(e) => {
                   setAmount(e.target.value)
@@ -854,12 +1041,16 @@ export default function WalletPage() {
             </div>
 
             <span className="rounded-full bg-blue-50 px-3 py-2 text-xs font-bold text-blue-700">
-              {sortedHistory.length} giao dịch
+              {historyAvailable ? `${sortedHistory.length} giao dịch` : 'Chưa cập nhật'}
             </span>
           </div>
 
           <div className="mt-5 space-y-3">
-            {sortedHistory.length === 0 ? (
+            {!historyAvailable ? (
+              <div role="status" className="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
+                Chưa tải được lịch sử giao dịch.
+              </div>
+            ) : sortedHistory.length === 0 ? (
               <div className="rounded-2xl bg-slate-50 px-4 py-12 text-center text-sm text-slate-400">
                 Chưa có giao dịch.
               </div>
@@ -919,7 +1110,7 @@ export default function WalletPage() {
             )}
           </div>
 
-          {sortedHistory.length > 0 && (
+          {historyAvailable && sortedHistory.length > 0 && (
             <div className="mt-6 flex flex-col gap-4 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-center text-xs font-semibold text-slate-500 sm:text-left">
                 Hiển thị{' '}

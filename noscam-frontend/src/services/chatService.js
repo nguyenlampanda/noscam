@@ -82,14 +82,17 @@ const chatService = {
       )
     },
 
-    unreadCount() {
+    unreadCount(signal) {
       return apiClient.get(
         '/chat/unread-count',
-        customerAuth()
+        { ...customerAuth(), signal }
       )
     },
-    messages() {
-      return apiClient.get('/chat/messages', customerAuth())
+    messages(signal) {
+      return apiClient.get(
+        '/chat/messages',
+        { ...customerAuth(), signal }
+      )
     },
 
     send(body, image = null, socialOrderId = null) {
@@ -100,11 +103,11 @@ const chatService = {
       )
     },
 
-    markRead() {
+    markRead(signal) {
       return apiClient.post(
         '/chat/read',
         {},
-        customerAuth(),
+        { ...customerAuth(), signal },
       )
     },
   },

@@ -30,7 +30,7 @@ export function Spinner({ size = 'md' }) {
     <span
       role="status"
       aria-label="Đang tải"
-      className={`inline-block animate-spin rounded-full border-[3px] border-blue-100 border-t-blue-600 ${
+      className={`inline-block motion-safe:animate-spin rounded-full border-[3px] border-blue-100 border-t-blue-600 ${
         size === 'sm' ? 'h-5 w-5' : 'h-11 w-11'
       }`}
     />
@@ -53,7 +53,7 @@ export function Skeleton({ rows = 3 }) {
       {Array.from({ length: rows }, (_, index) => (
         <div
           key={index}
-          className="flex animate-pulse items-center gap-3 rounded-xl border border-slate-100 bg-white p-4"
+          className="flex motion-safe:animate-pulse items-center gap-3 rounded-xl border border-slate-100 bg-white p-4"
         >
           <div className="h-11 w-11 shrink-0 rounded-lg bg-slate-200" />
           <div className="flex-1 space-y-2">

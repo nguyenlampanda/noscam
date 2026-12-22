@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import useCustomerSession from '../customer-homepage/useCustomerSession'
+import { getCustomerToken } from '../../services/customerService'
 import customerService from '../../services/customerService'
 import PlatformIcon from './PlatformIcon'
 
@@ -16,10 +18,18 @@ const colors = {
   cancelled: 'bg-red-50 text-red-700',
 }
 
-const money = value =>
-  Number(value || 0).toLocaleString('vi-VN', {
+const money = value => {
+  if (
+    value == null ||
+    !['number', 'string'].includes(typeof value) ||
+    String(value).trim() === '' ||
+    !Number.isFinite(Number(value))
+  ) return 'Chưa cập nhật'
+
+  return Number(value).toLocaleString('vi-VN', {
     maximumFractionDigits: 4,
   }) + 'đ'
+}
 
 const date = value =>
   value
@@ -84,8 +94,89 @@ function Detail({ label, children }) {
   )
 }
 
+async function readHistoryPage(read, timeoutMs = 10000) {
+  let timer
+  try {
+    return await Promise.race([
+      Promise.resolve().then(read),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error('Quá thời gian tải đơn hàng.'))
+        }, timeoutMs)
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function collectOrderHistory(read, isCurrent, timeoutMs = 10000) {
+  const deadline = Date.now() + timeoutMs
+  const orders = new Map()
+  let lastPage = 1
+
+  for (let page = 1; page <= lastPage; page++) {
+    if (!isCurrent()) return null
+
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) {
+      throw new Error('Quá thời gian tải đơn hàng.')
+    }
+
+    const response = await readHistoryPage(
+      () => read(page),
+      remaining,
+    )
+
+    if (!isCurrent()) return null
+
+    const items = Array.isArray(response?.data)
+      ? response.data
+      : response?.data?.data
+
+    if (!Array.isArray(items)) {
+      throw new Error('Dữ liệu đơn hàng không hợp lệ.')
+    }
+
+    for (const item of items) {
+      if (item?.id == null) {
+        throw new Error('Dữ liệu đơn hàng không hợp lệ.')
+      }
+      orders.set(String(item.id), item)
+    }
+
+    lastPage = Number(
+      response?.last_page ?? response?.data?.last_page ?? 1
+    )
+
+    if (!Number.isSafeInteger(lastPage) || lastPage < 1) {
+      throw new Error('Thông tin phân trang không hợp lệ.')
+    }
+
+    if (lastPage > 100) {
+      throw new Error('Lịch sử vượt giới hạn tải. Vui lòng liên hệ hỗ trợ.')
+    }
+  }
+
+  return [...orders.values()]
+}
+
 export default function CustomOrderHistory() {
+  const sessionToken = useCustomerSession()
+
+  if (!sessionToken) return null
+
+  return (
+    <CustomOrderHistoryContent
+      key={sessionToken}
+      sessionToken={sessionToken}
+    />
+  )
+}
+
+function CustomOrderHistoryContent({ sessionToken }) {
   const [orders, setOrders] = useState([])
+  const [historyAvailable, setHistoryAvailable] = useState(false)
   const [search, setSearch] = useState('')
   const [platformFilter, setPlatformFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -99,60 +190,41 @@ export default function CustomOrderHistory() {
     let active = true
     let running = false
 
+    const isCurrent = () =>
+      active && getCustomerToken() === sessionToken
+
     async function load(initial = false) {
-      if (running) return
+      if (running || !isCurrent()) return
 
       running = true
 
       if (initial) setLoading(true)
 
       try {
-        const response =
-          await customerService.customOrders(1)
+        const result = await collectOrderHistory(
+          page => customerService.customOrders(page),
+          isCurrent,
+        )
 
-        if (!active) return
+        if (!isCurrent()) return
 
-        if (!Array.isArray(response?.data)) {
+        if (!Array.isArray(result)) {
           throw new Error('Dữ liệu đơn hàng không hợp lệ.')
         }
 
-        const allOrders = [...response.data]
-        const lastPage = Number(response.last_page || 1)
-
-        for (let next = 2; next <= lastPage; next++) {
-          if (!active) return
-
-          const result =
-            await customerService.customOrders(next)
-
-          if (!active) return
-
-          if (!Array.isArray(result?.data)) {
-            throw new Error('Dữ liệu đơn hàng không hợp lệ.')
-          }
-
-          allOrders.push(...result.data)
-        }
-
-        const uniqueOrders = [
-          ...new Map(
-            allOrders.map(order => [order.id, order])
-          ).values(),
-        ]
-
-        setOrders(uniqueOrders)
-
+        setOrders(result)
+        setHistoryAvailable(true)
         setError('')
       } catch (err) {
-        if (active) {
+        if (isCurrent()) {
           setError(
-            err.message || 'Không tải được đơn hàng.'
+            err?.message || 'Không tải được đơn hàng.'
           )
         }
       } finally {
         running = false
 
-        if (active) setLoading(false)
+        if (isCurrent()) setLoading(false)
       }
     }
 
@@ -168,7 +240,7 @@ export default function CustomOrderHistory() {
       active = false
       window.clearInterval(timer)
     }
-  }, [revision])
+  }, [revision, sessionToken])
 
   const keyword = search.trim().toLowerCase()
 
@@ -221,7 +293,10 @@ export default function CustomOrderHistory() {
           </h2>
 
           <p className="mt-1 text-xs text-slate-500">
-            {orders.length} đơn hàng · Tự động cập nhật mỗi 60 giây
+            {historyAvailable
+              ? `${orders.length} đơn hàng`
+              : loading ? 'Đang tải lịch sử...' : 'Chưa cập nhật lịch sử'}
+            {' · Tự động cập nhật mỗi 60 giây'}
           </p>
         </div>
 
@@ -279,23 +354,30 @@ export default function CustomOrderHistory() {
         </select>
 
         <div className="text-xs text-slate-500 sm:col-span-2 lg:col-span-4">
-          Hiển thị {filteredOrders.length}/{orders.length} đơn hàng
+          {historyAvailable
+            ? `Hiển thị ${filteredOrders.length}/${orders.length} đơn hàng`
+            : 'Chưa có dữ liệu để thống kê'}
         </div>
       </div>
 
       {error && (
         <div role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
           {error}
+          {historyAvailable && (
+            <p className="mt-1 text-xs">
+              Đang hiển thị dữ liệu từ lần tải thành công gần nhất.
+            </p>
+          )}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+        <div role="status" aria-live="polite" className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
           Đang tải đơn hàng...
         </div>
       ) : filteredOrders.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          {error
+          {!historyAvailable
             ? 'Không tải được danh sách đơn hàng.'
             : orders.length === 0
               ? 'Bạn chưa có đơn hàng dịch vụ khác.'

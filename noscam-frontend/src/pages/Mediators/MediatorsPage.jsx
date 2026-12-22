@@ -86,14 +86,6 @@ function MediatorsPage() {
 
   return (
     <>
-      {loadError && (
-        <div
-          role="alert"
-          className="mx-auto my-4 max-w-4xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          {loadError}
-        </div>
-      )}
       <section className="relative overflow-hidden border-b border-slate-200 bg-slate-50 py-14 sm:py-20">
         <div className="noscam-grid absolute inset-0 opacity-40" />
 
@@ -138,11 +130,21 @@ function MediatorsPage() {
       <section className="py-12 sm:py-16">
         <Container>
           {loading ? (
-            <div className="py-16 text-center text-slate-400">
+            <div
+              role="status"
+              className="mx-auto flex min-h-[146px] max-w-2xl items-center justify-center rounded-3xl border border-dashed border-slate-200 px-4 py-6 text-center text-slate-400"
+            >
               Đang tải hồ sơ...
             </div>
+          ) : loadError && items.length === 0 ? (
+            <div
+              role="alert"
+              className="mx-auto flex min-h-[146px] max-w-2xl items-center justify-center rounded-3xl border border-red-200 bg-red-50 px-4 py-6 text-center text-sm text-red-700"
+            >
+              {loadError}
+            </div>
           ) : items.length === 0 ? (
-            <div className="mx-auto max-w-2xl rounded-3xl border border-dashed border-slate-200 p-10 text-center text-slate-500">
+            <div className="mx-auto flex min-h-[146px] max-w-2xl items-center justify-center rounded-3xl border border-dashed border-slate-200 px-4 py-6 text-center text-slate-500">
               Chưa tìm thấy hồ sơ phù hợp.
             </div>
           ) : (
@@ -210,6 +212,15 @@ function MediatorsPage() {
                   </motion.div>
                 ),
               )}
+            </div>
+          )}
+
+          {!loading && loadError && items.length > 0 && (
+            <div
+              role="alert"
+              className="mx-auto mt-4 max-w-2xl rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            >
+              {loadError}
             </div>
           )}
 
