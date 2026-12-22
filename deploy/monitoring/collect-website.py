@@ -11,10 +11,14 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from html.parser import HTMLParser
 from datetime import datetime, timezone
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin
 
 BASE = "https://noscam.vn"
 OUTPUT = Path("/var/lib/noscam-monitoring/website.json")
+
+EXPECTED_REDIRECTS = {
+    "/digital-services": "/social-services?platform=digital",
+}
 
 PAGES = [
     "/",
@@ -102,10 +106,43 @@ def fetch(path):
             )
 
     except urllib.error.HTTPError as error:
-        return error.code, {}, ""
+        try:
+            return error.code, error.headers, ""
+        finally:
+            error.close()
 
     except Exception:
         return None, {}, ""
+
+def verify_redirect(path, status, headers):
+    target = EXPECTED_REDIRECTS[path]
+    expected_url = BASE + target
+
+    if status != 301:
+        return False, "Expected HTTP 301; received " + str(status)
+
+    location = headers.get("Location")
+
+    if not location:
+        return False, "Missing Location header"
+
+    try:
+        actual_url = urljoin(BASE + path, location)
+    except (TypeError, ValueError):
+        return False, "Invalid Location header"
+
+    if actual_url != expected_url:
+        return False, "Unexpected redirect destination"
+
+    # Only fetch the explicitly approved same-origin target.
+    # Automatic redirect following remains disabled.
+    final_status, _, _ = fetch(target)
+
+    if final_status != 200:
+        return False, "301 -> target HTTP " + str(final_status)
+
+    return True, "301 -> " + target + " -> 200"
+
 
 def collect():
     checks = []
@@ -120,6 +157,16 @@ def collect():
 
     for path in PAGES:
         status, headers, body = fetch(path)
+
+        if path in EXPECTED_REDIRECTS:
+            passed, detail = verify_redirect(path, status, headers)
+            check(
+                path + " - Expected redirect 301 -> 200",
+                passed,
+                "critical",
+                detail,
+            )
+            continue
 
         check(
             path + " - HTTP 200",
