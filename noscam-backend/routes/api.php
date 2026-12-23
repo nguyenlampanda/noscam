@@ -1561,3 +1561,38 @@ Route::get('/admin/live-users', [
     'moderator',
     'throttle:admin-api',
 ]);
+
+
+// NOSCAM_WEBSITE_SETTINGS_V12
+Route::get(
+    '/website-settings',
+    [\App\Http\Controllers\Api\WebsiteSettingsController::class, 'publicIndex']
+)->middleware('throttle:public-search');
+
+Route::prefix('admin/website-settings')
+    ->middleware([
+        'auth:sanctum',
+        'moderator',
+        'throttle:admin-api',
+    ])
+    ->group(function () {
+        Route::get(
+            '/',
+            [\App\Http\Controllers\Api\WebsiteSettingsController::class, 'index']
+        );
+
+        Route::put(
+            '/{key}',
+            [\App\Http\Controllers\Api\WebsiteSettingsController::class, 'update']
+        )->where('key', '[a-z][a-z0-9_.]{0,119}');
+
+        Route::get(
+            '/{key}/history',
+            [\App\Http\Controllers\Api\WebsiteSettingsController::class, 'history']
+        )->where('key', '[a-z][a-z0-9_.]{0,119}');
+
+        Route::post(
+            '/{key}/restore',
+            [\App\Http\Controllers\Api\WebsiteSettingsController::class, 'restore']
+        )->where('key', '[a-z][a-z0-9_.]{0,119}');
+    });

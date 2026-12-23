@@ -1,3 +1,4 @@
+import { PublicSettingText } from '../components/PublicWebsiteSettings'
 import { lazy as lazyDigital, Suspense as DigitalSuspense } from 'react'
 import CustomerHomepage from '../components/customer-homepage/CustomerHomepage'
 import useCustomerSession from '../components/customer-homepage/useCustomerSession'
@@ -2825,6 +2826,11 @@ function SocialServicesContent({ customerSessionToken }) {
                         )}
                       </div>
                     )}
+
+                    <PublicSettingText
+                      settingKey="orders.instructions"
+                      label="Lưu ý bổ sung khi đặt đơn"
+                    />
 
                     {!isLoggedIn ? (
                       <button

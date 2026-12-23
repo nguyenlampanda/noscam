@@ -13,6 +13,10 @@ import { SEO_PAGES, getPublishedSeoPages } from '../seo/pages.mjs'
 
 import SitePopupViewer from '../components/popups/SitePopupViewer'
 
+const AdminWebsiteSettingsPage = lazy(() =>
+  import('../pages/Admin/AdminWebsiteSettingsPage')
+)
+
 const SeoLandingPage = lazy(() =>
   import('../seo/SeoLandingPage')
 )
@@ -397,6 +401,15 @@ function AppRoutes() {
           path="/admin/login"
           element={
             <AdminLoginPage />
+          }
+        />
+
+        <Route
+          path="/admin/website-settings"
+          element={
+            <ProtectedAdminRoute adminOnly>
+              <AdminWebsiteSettingsPage />
+            </ProtectedAdminRoute>
           }
         />
 

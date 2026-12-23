@@ -1,3 +1,4 @@
+import { PublicSettingText } from '../PublicWebsiteSettings'
 import AnalyticsPrivacy from '../AnalyticsPrivacy'
 import { Link } from 'react-router-dom'
 import Container from './Container'
@@ -80,6 +81,12 @@ function Footer() {
               ))}
             </div>
           </div>
+
+          <PublicSettingText
+            settingKey="support.message"
+            label="Thông tin hỗ trợ bổ sung"
+            className="mt-6 min-w-0 max-w-full"
+          />
 
           <div className="mt-12 flex flex-col gap-3 border-t border-slate-200 pt-6 md:flex-row md:items-center md:justify-between">
             <p className="max-w-2xl text-xs leading-6 text-slate-500">

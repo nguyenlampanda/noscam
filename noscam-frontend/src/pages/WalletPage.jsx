@@ -1,3 +1,4 @@
+import { PublicSettingText } from '../components/PublicWebsiteSettings'
 import {
   useCallback,
   useEffect,
@@ -494,6 +495,12 @@ function WalletPageContent({ customerSessionToken }) {
             <strong>Lưu ý: Số tiền nạp tối thiểu là 10.000 VNĐ.</strong>
             <p>Vui lòng chuyển khoản đúng nội dung để được cộng tiền vào ví.</p>
           </div>
+
+          <PublicSettingText
+            settingKey="wallet.instructions"
+            label="Hướng dẫn nạp tiền bổ sung"
+            className="mt-3"
+          />
 
           {amountError && (
             <p id="wallet-amount-error" role="alert" className="mt-2 text-xs font-semibold text-red-600">

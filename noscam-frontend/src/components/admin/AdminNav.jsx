@@ -76,6 +76,7 @@ const groups = [
     items: [
       ['/admin/popups', 'Thông báo', 'menu'],
       ['/admin/header', 'Quản lý Header', 'menu'],
+      ['/admin/website-settings', 'Cấu hình website', 'menu'],
     ],
   },
 ]
