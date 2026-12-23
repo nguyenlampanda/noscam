@@ -1,3 +1,4 @@
+import { FeatureUnavailable, useFeatureAvailability } from '../PublicWebsiteFeatures'
 import ScrollableList from '../ui/ScrollableList'
 import PlatformIcon from './PlatformIcon'
 import { useEffect, useRef, useState } from 'react'
@@ -26,6 +27,7 @@ export default function CustomServiceOrderForm({
   balance,
   onBalanceChange,
 }) {
+  const customAvailability = useFeatureAvailability('custom')
   const [selectedId, setSelectedId] = useState('')
   const [target, setTarget] = useState('')
   const [quantity, setQuantity] = useState('1')
@@ -112,6 +114,10 @@ export default function CustomServiceOrderForm({
   }
 
   async function submitDirect(orderQty, consentFlag) {
+    if (customAvailability.blocked) {
+      setError(customAvailability.message)
+      return
+    }
     if (!selected || lock.current) return
 
     lock.current = true
@@ -204,6 +210,10 @@ export default function CustomServiceOrderForm({
   }
 
   async function handlePrimaryAction() {
+    if (customAvailability.blocked) {
+      setError(customAvailability.message)
+      return
+    }
     setError('')
     setNotice('')
 
@@ -526,6 +536,7 @@ export default function CustomServiceOrderForm({
             <p>Thanh toán: {money(total)}</p>
           </div>
 
+          <FeatureUnavailable feature="custom" />
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
@@ -538,7 +549,7 @@ export default function CustomServiceOrderForm({
 
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || customAvailability.blocked}
               onClick={() => submitDirect(1, false)}
               className="rounded-xl bg-blue-600 p-3 font-bold text-white disabled:opacity-50"
             >
@@ -547,9 +558,12 @@ export default function CustomServiceOrderForm({
           </div>
         </div>
       ) : (
+        <>
+        <FeatureUnavailable feature="custom" />
         <button
           type="button"
           disabled={
+            customAvailability.blocked ||
             busy ||
             !selected ||
             !validQuantity ||
@@ -562,6 +576,7 @@ export default function CustomServiceOrderForm({
         >
           {busy ? 'Đang xử lý...' : 'Đặt đơn ngay'}
         </button>
+        </>
       )}
     </div>
   )

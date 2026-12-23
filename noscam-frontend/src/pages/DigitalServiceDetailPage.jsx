@@ -1,3 +1,4 @@
+import { FeatureUnavailable, useFeatureAvailability } from '../components/PublicWebsiteFeatures'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import apiClient from '../services/apiClient'
@@ -62,6 +63,7 @@ function AttachmentPreview({ file, onRemove, disabled }) {
 }
 
 export default function DigitalServiceDetailPage({ serviceId, onClose }) {
+  const digitalAvailability = useFeatureAvailability('digital')
   const params = useParams()
   const id = serviceId ?? params.id
   const isModal = Boolean(onClose)
@@ -186,6 +188,10 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
   }
 
   async function submitDigitalOrder() {
+    if (digitalAvailability.blocked) {
+      setSubmitError(digitalAvailability.message)
+      return
+    }
     if (submitting || createdOrder || uncertainGuestOrder) return
 
     if (requiresImages && !getCustomerToken()) {
@@ -594,9 +600,10 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
                     </div>
                   )}
 
+                  <FeatureUnavailable feature="digital" />
                   <button
                     type="submit"
-                    disabled={submitting || Boolean(createdOrder)}
+                    disabled={digitalAvailability.blocked || submitting || Boolean(createdOrder)}
                     className="w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
                   >
                     {requiresImages
@@ -738,6 +745,7 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
                         </p>
                       </div>
 
+                      <FeatureUnavailable feature="digital" className="mx-5 mb-3" />
                       <div className="grid grid-cols-2 gap-3 border-t border-slate-100 p-5">
                         <button
                           type="button"
@@ -749,7 +757,7 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
                         </button>
                         <button
                           type="button"
-                          disabled={submitting || uncertainGuestOrder}
+                          disabled={digitalAvailability.blocked || submitting || uncertainGuestOrder}
                           onClick={() => { void submitDigitalOrder() }}
                           className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
                         >

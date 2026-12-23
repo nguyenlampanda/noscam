@@ -1,3 +1,4 @@
+import { FeatureUnavailable, useFeatureAvailability } from '../components/PublicWebsiteFeatures'
 import { showAuthSuccess } from '../components/layout/AuthSuccessPopup'
 import { useState } from 'react'
 import {
@@ -9,6 +10,7 @@ import { motion } from 'motion/react'
 import customerService from '../services/customerService'
 
 export default function RegisterPage() {
+  const registration = useFeatureAvailability('registration')
   const navigate = useNavigate()
   const location = useLocation()
   const returnTo = location.state?.from
@@ -39,6 +41,10 @@ export default function RegisterPage() {
 
   async function submit(event) {
     event.preventDefault()
+    if (registration.blocked) {
+      setError(registration.message)
+      return
+    }
 
     if (!/^[a-zA-Z0-9]{3,30}$/.test(form.username)) {
       setError('Tên tài khoản phải từ 3–30 ký tự, chỉ gồm chữ cái không dấu và chữ số.')
@@ -96,6 +102,8 @@ export default function RegisterPage() {
             {error}
           </div>
         )}
+
+        <FeatureUnavailable feature="registration" className="mt-4" />
 
         <form
           onSubmit={submit}
@@ -167,7 +175,7 @@ export default function RegisterPage() {
           />
 
           <button
-            disabled={loading}
+            disabled={loading || registration.blocked}
             className="w-full rounded-2xl bg-blue-600 px-4 py-3.5 font-black text-white transition hover:bg-blue-700 disabled:opacity-50"
           >
             {loading

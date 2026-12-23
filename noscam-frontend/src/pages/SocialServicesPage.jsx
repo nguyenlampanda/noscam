@@ -1,3 +1,4 @@
+import { FeatureUnavailable, useFeatureAvailability } from '../components/PublicWebsiteFeatures'
 import { PublicSettingText } from '../components/PublicWebsiteSettings'
 import { lazy as lazyDigital, Suspense as DigitalSuspense } from 'react'
 import CustomerHomepage from '../components/customer-homepage/CustomerHomepage'
@@ -300,6 +301,8 @@ export default function SocialServicesPage() {
 }
 
 function SocialServicesContent({ customerSessionToken }) {
+  const topupAvailability = useFeatureAvailability('topup_requests')
+  const socialAvailability = useFeatureAvailability('social')
   const [customServices, setCustomServices] = useState([])
   const [customLoading, setCustomLoading] = useState(true)
   const [customLoadError, setCustomLoadError] = useState('')
@@ -1563,6 +1566,8 @@ function SocialServicesContent({ customerSessionToken }) {
   }
 
   async function confirmOrder() {
+    if (socialAvailability.blocked) return
+
 
     async function readOrderWalletWithTimeout() {
       const controller = new AbortController()
@@ -1987,6 +1992,7 @@ function SocialServicesContent({ customerSessionToken }) {
               </div>
             )}
 
+            <FeatureUnavailable feature="social" className="mb-3" />
             {/* NOSCAM_ORDER_LOGIN_GATE_V1 */}
             <fieldset
               disabled={!isLoggedIn}
@@ -2813,7 +2819,10 @@ function SocialServicesContent({ customerSessionToken }) {
 
                         <button
                           type="button"
-                          onClick={() => setDepositQrOpen(true)}
+                          disabled={topupAvailability.blocked}
+                          onClick={() => {
+                            if (!topupAvailability.blocked) setDepositQrOpen(true)
+                          }}
                           className="mt-3 inline-flex rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white"
                         >
                           Nạp {money(depositAmount)}
@@ -2842,7 +2851,7 @@ function SocialServicesContent({ customerSessionToken }) {
                     ) : insufficient ? (
                       <button
                         type="submit"
-                        disabled={submitting}
+                        disabled={submitting || socialAvailability.blocked}
                         className="w-full rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-bold text-blue-700 disabled:opacity-50"
                       >
                         Tiếp tục / Nhập mã khuyến mãi
@@ -2850,7 +2859,7 @@ function SocialServicesContent({ customerSessionToken }) {
                     ) : (
                       <button
                         type="submit"
-                        disabled={submitting}
+                        disabled={submitting || socialAvailability.blocked}
                         className="w-full rounded-2xl bg-blue-600 px-5 py-4 text-base font-black text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         Tiếp tục đặt đơn
@@ -3156,6 +3165,7 @@ function SocialServicesContent({ customerSessionToken }) {
                   </div>
                 </div>
 
+                <FeatureUnavailable feature="social" className="mt-4" />
                 <div className="mt-6 grid grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -3174,7 +3184,7 @@ function SocialServicesContent({ customerSessionToken }) {
 
                   <button
                     type="button"
-                    disabled={submitting || promotionLoading || checkoutInsufficient || Boolean(promotionCode.trim() && !activePromotion)}
+                    disabled={socialAvailability.blocked || submitting || promotionLoading || checkoutInsufficient || Boolean(promotionCode.trim() && !activePromotion)}
                     onClick={
                       confirmOrder
                     }
@@ -3302,7 +3312,16 @@ function SocialServicesContent({ customerSessionToken }) {
         </div>
       )}
 
-      {depositQrOpen && (
+      {depositQrOpen && topupAvailability.blocked && (
+        <div className="fixed inset-x-3 bottom-4 z-50 mx-auto max-w-md">
+          <FeatureUnavailable feature="topup_requests" />
+          <button type="button" onClick={() => setDepositQrOpen(false)}
+            className="mt-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold">
+            Đóng
+          </button>
+        </div>
+      )}
+      {depositQrOpen && !topupAvailability.blocked && (
         <div
           className="fixed inset-0 z-[350] flex items-center justify-center bg-slate-950/65 p-3 sm:p-5"
           role="dialog"

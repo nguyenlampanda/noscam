@@ -28,6 +28,14 @@ final class WebsiteSettingsController extends Controller
             ->header('Cache-Control', 'private, no-store, max-age=0');
     }
 
+    public function publicFeatures(
+        \App\Services\Settings\WebsiteFeaturePolicy $policy
+    ): JsonResponse {
+        return $this->respond(
+            $policy->publicAvailability()
+        );
+    }
+
     public function publicIndex(): JsonResponse
     {
         return $this->respond(

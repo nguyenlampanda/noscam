@@ -1,3 +1,4 @@
+import { FeatureUnavailable, useFeatureAvailability } from '../../components/PublicWebsiteFeatures'
 import { NoScamBrand } from '../../components/ui/NoScamUI'
 import NoScamSelect from '../../components/ui/NoScamSelect'
 import './community-motion.css'
@@ -26,6 +27,7 @@ const emptyForm = {
 }
 
 function CommunityPage() {
+  const communityAvailability = useFeatureAvailability('community')
   const [posts, setPosts] = useState([])
   const [mmoSearch, setMmoSearch] = useState('')
   const [mmoFilter, setMmoFilter] = useState('all')
@@ -186,6 +188,10 @@ function CommunityPage() {
   }
 
   async function publishPost() {
+    if (communityAvailability.blocked) {
+      setImageError(communityAvailability.message)
+      return
+    }
     if (submitting) return
     setConfirmPost(false)
     setSubmitting(true)
@@ -243,6 +249,10 @@ function CommunityPage() {
 
   function submitPost(event) {
     event.preventDefault()
+    if (communityAvailability.blocked) {
+      setImageError(communityAvailability.message)
+      return
+    }
     if (!form.title.trim() && !form.content.trim() && !selectedImages.length) {
       setImageError('Hãy viết nội dung hoặc chọn ít nhất một ảnh.')
       return
@@ -322,6 +332,10 @@ function CommunityPage() {
 
   async function submitComment(event, postId) {
     event.preventDefault()
+    if (communityAvailability.blocked) {
+      setNotice(communityAvailability.message)
+      return
+    }
     setBusyComments(prev => ({ ...prev, [postId]: true }))
 
     try {
@@ -355,6 +369,10 @@ function CommunityPage() {
   }
 
   async function likePost(postId) {
+    if (communityAvailability.blocked && !likedPosts[postId]) {
+      setNotice(communityAvailability.message)
+      return
+    }
     if (!loggedIn) {
       setNotice('Vui lòng đăng nhập để thích bài viết.')
       return
@@ -443,7 +461,7 @@ function CommunityPage() {
 
           <button
             type="submit"
-            disabled={Boolean(busyComments[postId])}
+            disabled={communityAvailability.blocked || Boolean(busyComments[postId])}
             className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
           >
             {busyComments[postId]
@@ -679,7 +697,9 @@ function CommunityPage() {
                     <button
                       type="button"
                       onClick={() => likePost(post.id)}
-                      className={`inline-flex min-h-11 items-center justify-center rounded-xl border border-transparent px-5 py-2.5 text-sm font-semibold transition-colors ${
+                      disabled={Boolean(busyLikes[post.id]) || (communityAvailability.blocked && !likedPosts[post.id])}
+                      title={communityAvailability.blocked && !likedPosts[post.id] ? communityAvailability.message : undefined}
+                      className={`inline-flex min-h-11 items-center justify-center rounded-xl border border-transparent px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                           likedPosts[post.id]
                             ? 'bg-blue-100 text-blue-700'
                             : 'bg-slate-100 text-slate-600 hover:bg-blue-50'
@@ -999,6 +1019,7 @@ function CommunityPage() {
                   Bài viết và hình ảnh sẽ được kiểm duyệt trước khi xuất hiện trên bảng tin.
                 </p>
 
+                <FeatureUnavailable feature="community" />
                 <div className="flex justify-end gap-3 border-t border-slate-100 pt-4">
                   <button
                     type="button"
@@ -1011,7 +1032,7 @@ function CommunityPage() {
 
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || communityAvailability.blocked}
                     className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                   >
                     {submitting ? 'Đang gửi...' : 'Đăng bài'}
@@ -1028,11 +1049,12 @@ function CommunityPage() {
               className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
               <div className="mb-5 rounded-2xl border border-blue-100 bg-blue-50/50 p-4"><NoScamBrand /></div>
 <h2 className="text-xl font-bold">Xác nhận đăng bài</h2>
+              <FeatureUnavailable feature="community" className="mt-3" />
               <p className="mt-3 text-sm text-slate-600">Gửi bài viết và ảnh để quản trị viên kiểm duyệt?</p>
               <div className="mt-6 flex justify-end gap-3">
                 <button type="button" onClick={() => setConfirmPost(false)}
                   className="rounded-xl border px-5 py-2.5">Hủy</button>
-                <button type="button" disabled={submitting} onClick={publishPost}
+                <button type="button" disabled={submitting || communityAvailability.blocked} onClick={publishPost}
                   className="rounded-xl bg-blue-600 px-5 py-2.5 font-semibold text-white shadow-sm transition hover:bg-blue-700">Đồng ý</button>
               </div>
             </section>

@@ -4,6 +4,24 @@ import { getAdminToken } from '../../services/adminService'
 import { websiteSettingsService as service } from '../../services/websiteSettingsService'
 
 const definitions = [
+  {"key": "features.registration", "label": "Cho phép đăng ký tài khoản", "group": "features", "type": "boolean"},
+  {"key": "features.orders", "label": "Cho phép tiếp nhận đơn hàng mới", "group": "features", "type": "boolean"},
+  {"key": "features.social", "label": "Cho phép đặt đơn mạng xã hội", "group": "features", "type": "boolean"},
+  {"key": "features.digital", "label": "Cho phép đặt đơn Digital", "group": "features", "type": "boolean"},
+  {"key": "features.custom", "label": "Cho phép đặt đơn dịch vụ tùy chỉnh", "group": "features", "type": "boolean"},
+  {"key": "features.topup_requests", "label": "Cho phép tạo yêu cầu nạp tiền", "group": "features", "type": "boolean"},
+  {"key": "features.community", "label": "Cho phép đăng nội dung cộng đồng", "group": "features", "type": "boolean"},
+  {"key": "features.customer_chat", "label": "Cho phép khách gửi tin nhắn", "group": "features", "type": "boolean"},
+  {"key": "maintenance.active", "label": "Tạm ngừng tiếp nhận yêu cầu mới", "group": "operation", "type": "boolean"},
+  {"key": "schedule.maintenance", "label": "Bảo trì hệ thống", "group": "schedules", "type": "string", "max": 39, "schedule": true},
+  {"key": "schedule.registration", "label": "Cho phép đăng ký tài khoản", "group": "schedules", "type": "string", "max": 39, "schedule": true},
+  {"key": "schedule.orders", "label": "Cho phép tiếp nhận đơn hàng mới", "group": "schedules", "type": "string", "max": 39, "schedule": true},
+  {"key": "schedule.social", "label": "Cho phép đặt đơn mạng xã hội", "group": "schedules", "type": "string", "max": 39, "schedule": true},
+  {"key": "schedule.digital", "label": "Cho phép đặt đơn Digital", "group": "schedules", "type": "string", "max": 39, "schedule": true},
+  {"key": "schedule.custom", "label": "Cho phép đặt đơn dịch vụ tùy chỉnh", "group": "schedules", "type": "string", "max": 39, "schedule": true},
+  {"key": "schedule.topup_requests", "label": "Cho phép tạo yêu cầu nạp tiền", "group": "schedules", "type": "string", "max": 39, "schedule": true},
+  {"key": "schedule.community", "label": "Cho phép đăng nội dung cộng đồng", "group": "schedules", "type": "string", "max": 39, "schedule": true},
+  {"key": "schedule.customer_chat", "label": "Cho phép khách gửi tin nhắn", "group": "schedules", "type": "string", "max": 39, "schedule": true},
   {
     key: 'notice.message',
     label: 'Nội dung thông báo',
@@ -48,12 +66,58 @@ const definitions = [
 ]
 
 const groups = [
+  { key: 'features', label: 'Điều khiển tính năng' },
+  { key: 'operation', label: 'Chế độ bảo trì' },
+  { key: 'schedules', label: 'Hẹn giờ tự động' },
   { key: 'notice', label: 'Thông báo chung' },
   { key: 'wallet', label: 'Ví khách hàng' },
   { key: 'orders', label: 'Đặt đơn' },
   { key: 'support', label: 'Hỗ trợ' },
   { key: 'maintenance', label: 'Bảo trì' },
 ]
+
+
+function validSchedule(value) {
+  if (value === '') return true
+
+  if (typeof value !== 'string') return false
+
+  const parts = value.split('/')
+
+  if (parts.length !== 2) return false
+
+  const validDate = part => {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(part)) {
+      return false
+    }
+
+    const date = new Date(part + 'Z')
+
+    return Number.isFinite(date.getTime()) &&
+      date.toISOString().slice(0, 19) === part
+  }
+
+  return parts.every(validDate) && parts[0] < parts[1]
+}
+
+function scheduleStatus(value, now = Date.now()) {
+  if (!value) return 'Chưa đặt lịch'
+  if (!validSchedule(value)) return 'Lịch chưa hợp lệ'
+
+  const [start, end] = value.split('/')
+  const from = Date.parse(start + '+07:00')
+  const until = Date.parse(end + '+07:00')
+
+  if (now < from) return 'Chờ đến giờ'
+  if (now >= until) return 'Đã kết thúc'
+
+  return 'Đang tạm ngừng'
+}
+
+function schedulePart(value) {
+  if (!value) return ''
+  return value.length === 16 ? value + ':00' : value
+}
 
 function characterCount(value) {
   return Array.from(value).length
@@ -80,6 +144,7 @@ function normalize(data) {
     if (
       !row ||
       typeof row.value !== item.type ||
+      (item.schedule && !validSchedule(row.value)) ||
       (item.type === 'string' &&
         characterCount(row.value) > item.max) ||
       !Number.isSafeInteger(row.version) ||
@@ -125,6 +190,12 @@ export default function AdminWebsiteSettingsPage() {
   const [uncertain, setUncertain] = useState(false)
   const [restoreId, setRestoreId] = useState(null)
   const [group, setGroup] = useState('notice')
+  const [clock, setClock] = useState(Date.now)
+
+  useEffect(() => {
+    const timer = setInterval(() => setClock(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [])
   const [sessionInvalid, setSessionInvalid] = useState(false)
   const [sessionToken] = useState(() => getAdminToken())
   const sessionInvalidRef = useRef(false)
@@ -295,6 +366,11 @@ export default function AdminWebsiteSettingsPage() {
         characterCount(draft[key]) > definition.max)
     ) {
       setError('Nội dung vượt quá giới hạn cho phép.')
+      return
+    }
+
+    if (definition.schedule && !validSchedule(draft[key])) {
+      setError('Hãy chọn thời gian bắt đầu và kết thúc hợp lệ.')
       return
     }
 
@@ -487,7 +563,7 @@ export default function AdminWebsiteSettingsPage() {
             </h1>
 
             <p className="mt-1 text-sm text-slate-500">
-              Quản lý nội dung và lịch sử cấu hình.
+              Quản lý nội dung, tính năng, bảo trì và lịch sử cấu hình.
             </p>
           </div>
 
@@ -563,11 +639,35 @@ export default function AdminWebsiteSettingsPage() {
                 {groups.find(item => item.key === group)?.label}
               </h2>
 
-              {group !== 'notice' && (
+              {['wallet', 'orders', 'support', 'maintenance'].includes(group) && (
                 <p className="text-sm text-slate-500">
                   Nội dung bổ sung được hiển thị
                   trên website sau khi lưu và đồng bộ.
                   Không thay đổi quy tắc giao dịch.
+                </p>
+              )}
+
+              {group === 'features' && (
+                <p className="text-sm text-slate-500">
+                  Tắt tính năng sẽ chặn yêu cầu mới tương ứng.
+                  Công tắc tiếp nhận đơn hàng áp dụng cho cả ba nhóm đơn.
+                  Không ảnh hưởng đến xử lý đơn cũ và hoàn tiền.
+                </p>
+              )}
+
+              {group === 'operation' && (
+                <p className="text-sm text-slate-500">
+                  Bảo trì tạm ngừng các yêu cầu mới được kiểm soát.
+                  Khách vẫn có thể đăng nhập, xem số dư và lịch sử.
+                  Webhook ngân hàng và xử lý đơn cũ vẫn hoạt động.
+                </p>
+              )}
+
+              {group === 'schedules' && (
+                <p className="text-sm text-slate-500">
+                  Tất cả thời gian theo giờ Việt Nam (GMT+7).
+                  Khi hết lịch, hệ thống trở về trạng thái công tắc thủ công.
+                  Mỗi tính năng hỗ trợ một khoảng thời gian.
                 </p>
               )}
 
@@ -609,7 +709,51 @@ export default function AdminWebsiteSettingsPage() {
                   <label className="block text-sm font-semibold">
                     {item.label}
 
-                    {item.type === 'boolean' ? (
+                    {item.schedule ? (
+                      <span className="block space-y-2">
+                        {['Bắt đầu', 'Kết thúc'].map((label, index) => (
+                          <span key={label} className="block">
+                            <span className="text-xs text-slate-500">
+                              {label}
+                            </span>
+                            <input
+                              type="datetime-local"
+                              step="1"
+                              aria-label={`${item.label} - ${label}`}
+                              data-setting-key={item.key}
+                              data-schedule-part={index}
+                              className={field}
+                              disabled={busy || uncertain}
+                              value={(draft[item.key] || '').split('/')[index] || ''}
+                              onChange={e => {
+                                const value = schedulePart(e.target.value)
+                                setDraft(old => {
+                                  const parts = (old[item.key] || '/').split('/')
+                                  parts[index] = value
+                                  return {
+                                    ...old,
+                                    [item.key]: parts.every(part => !part)
+                                      ? ''
+                                      : parts.join('/'),
+                                  }
+                                })
+                              }}
+                            />
+                          </span>
+                        ))}
+                        <button
+                          type="button"
+                          className={button}
+                          disabled={busy || uncertain || !draft[item.key]}
+                          onClick={() => setDraft(old => ({
+                            ...old,
+                            [item.key]: '',
+                          }))}
+                        >
+                          Xóa lịch
+                        </button>
+                      </span>
+                    ) : item.type === 'boolean' ? (
                       <select
                         aria-label={item.label}
                         data-setting-key={item.key}
@@ -642,7 +786,16 @@ export default function AdminWebsiteSettingsPage() {
                     )}
                   </label>
 
-                  {item.type === 'string' && (
+                  {item.schedule && (
+                    <div className="space-y-1 text-xs text-slate-500">
+                      <p>Lịch đã lưu: {scheduleStatus(settings[item.key].value, clock)}</p>
+                      {draft[item.key] !== settings[item.key].value && (
+                        <p>Bản nháp: {scheduleStatus(draft[item.key], clock)}</p>
+                      )}
+                    </div>
+                  )}
+
+                  {item.type === 'string' && !item.schedule && (
                     <p className="text-xs text-slate-500">
                       {characterCount(draft[item.key])}/{item.max} ký tự
                     </p>
@@ -663,6 +816,7 @@ export default function AdminWebsiteSettingsPage() {
                         busy ||
                         uncertain ||
                         !reason.trim() ||
+                        (item.schedule && !validSchedule(draft[item.key])) ||
                         draft[item.key] === settings[item.key].value
                       }
                       onClick={() => save(item.key)}

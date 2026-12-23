@@ -1,3 +1,4 @@
+import { FeatureUnavailable, useFeatureAvailability } from '../components/PublicWebsiteFeatures'
 import { PublicSettingText } from '../components/PublicWebsiteSettings'
 import {
   useCallback,
@@ -158,6 +159,7 @@ export default function WalletPage() {
 }
 
 function WalletPageContent({ customerSessionToken }) {
+  const topup = useFeatureAvailability('topup_requests')
   const [activeTab, setActiveTab] = useState('topup')
   const [wallet, setWallet] =
     useState(null)
@@ -444,7 +446,9 @@ function WalletPageContent({ customerSessionToken }) {
           </div>
         )}
 
-        {activeTab === 'topup' && !user ? (
+        {activeTab === 'topup' && topup.blocked ? (
+          <FeatureUnavailable feature="topup_requests" className="mt-3" />
+        ) : activeTab === 'topup' && !user ? (
           <section role="status" className="mt-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-600 shadow-sm">
             Chưa xác nhận được thông tin tài khoản. Vui lòng tải lại thông tin trước khi chuyển tiền.
           </section>

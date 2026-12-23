@@ -1,3 +1,4 @@
+import { FeatureUnavailable, useFeatureAvailability } from '../PublicWebsiteFeatures'
 import {
   useEffect,
   useState,
@@ -82,6 +83,7 @@ function CommunityFeedback({
   type,
   value,
 }) {
+  const communityAvailability = useFeatureAvailability('community')
   const [
     summary,
     setSummary,
@@ -167,6 +169,11 @@ function CommunityFeedback({
   }, [type, value])
 
   async function handleVote(id) {
+    if (communityAvailability.blocked) {
+      setError(communityAvailability.message)
+      return
+    }
+
     if (submitting) return
 
     setSubmitting(id)
@@ -255,6 +262,7 @@ function CommunityFeedback({
       </div>
 
       <div className="p-5 sm:p-6">
+        <FeatureUnavailable feature="community" className="mb-4" />
         <div className="grid gap-3 sm:grid-cols-2">
           {options.map(
             (
@@ -282,23 +290,26 @@ function CommunityFeedback({
                       0.22 +
                       index * 0.06,
                   }}
-                  whileHover={{
-                    y: -3,
-                  }}
-                  whileTap={{
-                    scale: 0.98,
-                  }}
+                  whileHover={
+                    communityAvailability.blocked
+                      ? undefined
+                      : { y: -3 }
+                  }
+                  whileTap={
+                    communityAvailability.blocked
+                      ? undefined
+                      : { scale: 0.98 }
+                  }
                   disabled={
-                    Boolean(
-                      submitting,
-                    )
+                    communityAvailability.blocked ||
+                    Boolean(submitting)
                   }
                   onClick={() =>
                     handleVote(
                       option.id,
                     )
                   }
-                  className={`flex min-h-32 items-start gap-4 rounded-2xl border p-4 text-left transition ${
+                  className={`flex min-h-32 items-start gap-4 rounded-2xl border p-4 text-left transition disabled:cursor-not-allowed disabled:opacity-60 ${
                     active
                       ? option.active
                       : option.box

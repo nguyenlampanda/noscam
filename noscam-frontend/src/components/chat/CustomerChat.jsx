@@ -1,3 +1,4 @@
+import { FeatureUnavailable, useFeatureAvailability } from '../PublicWebsiteFeatures'
 import ChatMessageBody from './ChatMessageBody'
 import ChatOrderCard from './ChatOrderCard'
 import useCustomerSession from '../customer-homepage/useCustomerSession'
@@ -142,6 +143,7 @@ export default function CustomerChat() {
 }
 
 function CustomerChatSession({ sessionToken }) {
+  const chatAvailability = useFeatureAvailability('customer_chat')
   const [open, setOpen] = useState(false)
   const [unread, setUnread] = useState(0)
   const [messages, setMessages] = useState([])
@@ -669,6 +671,10 @@ function CustomerChatSession({ sessionToken }) {
 
   async function sendMessage(event) {
     event.preventDefault()
+    if (chatAvailability.blocked) {
+      setError(chatAvailability.message)
+      return
+    }
     const text = body.trim()
     if (
       !sessionToken ||
@@ -831,15 +837,16 @@ function CustomerChatSession({ sessionToken }) {
                 </div>
               )}
 
+              <FeatureUnavailable feature="customer_chat" className="mx-3 my-2" />
               <form onSubmit={sendMessage} className="noscam-chat-form flex gap-2">
                 <ChatImagePicker
                     image={image}
                     onChange={setImage}
                     onError={setError}
-                    disabled={sending}
+                    disabled={sending || chatAvailability.blocked}
                   />
                   <input
-                  disabled={sending}
+                  disabled={sending || chatAvailability.blocked}
                   value={body}
                   onChange={(event) => setBody(event.target.value)}
                   maxLength={5000}
@@ -849,7 +856,7 @@ function CustomerChatSession({ sessionToken }) {
                 />
                 <button
                   type="submit"
-                  disabled={sending || (!body.trim() && !image && !attachedOrder)}
+                  disabled={chatAvailability.blocked || sending || (!body.trim() && !image && !attachedOrder)}
                   className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
                 >
                   Gửi

@@ -88,7 +88,7 @@ Route::get(
 Route::post(
     '/community-feedback',
     [CommunityFeedbackController::class, 'store']
-)->middleware(
+)->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.community')->middleware(
     'throttle:public-report'
 );
 
@@ -156,7 +156,7 @@ Route::get(
 Route::post(
     '/community/posts/{post}/comments',
     [\App\Http\Controllers\Api\CommunityCommentController::class, 'store']
-)->whereNumber('post')
+)->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.community')->whereNumber('post')
   ->middleware(['auth:sanctum', 'throttle:customer-api']);
 
 /*
@@ -172,7 +172,7 @@ Route::middleware([
     Route::post(
         '/community/posts/{post}/like',
         [\App\Http\Controllers\Api\CommunityReactionController::class, 'store']
-    )->whereNumber('post');
+    )->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.community')->whereNumber('post');
 
     Route::delete(
         '/community/posts/{post}/like',
@@ -194,7 +194,7 @@ Route::get(
 Route::post(
     '/community/posts',
     [\App\Http\Controllers\Api\CommunityPostController::class, 'store']
-)->middleware(['auth:sanctum', 'throttle:customer-api']);
+)->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.community')->middleware(['auth:sanctum', 'throttle:customer-api']);
 
 /*
 |--------------------------------------------------------------------------
@@ -275,7 +275,7 @@ Route::post(
 Route::post(
     '/digital/guest/orders',
     [\App\Http\Controllers\Api\GuestDigitalOrderController::class, 'store']
-)->middleware('throttle:customer-auth');
+)->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.orders,features.digital')->middleware('throttle:customer-auth');
 
 Route::post(
     '/digital/guest/orders/{orderId}/quotes/{quoteId}/respond',
@@ -288,7 +288,7 @@ Route::post(
 Route::post(
     '/auth/register',
     [CustomerAuthController::class, 'register']
-)->middleware('throttle:customer-auth');
+)->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.registration')->middleware('throttle:customer-auth');
 
 Route::post(
     '/auth/login',
@@ -465,7 +465,7 @@ Route::get(
     Route::post(
         '/wallet/topups',
         [WalletController::class, 'createTopup']
-    );
+    )->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.topup_requests');
 
     Route::get(
         '/digital/orders',
@@ -475,7 +475,7 @@ Route::get(
     Route::post(
         '/digital/orders',
         [\App\Http\Controllers\Api\DigitalOrderController::class, 'store']
-    );
+    )->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.orders,features.digital');
 
 
     Route::post(
@@ -508,7 +508,7 @@ Route::get(
     Route::post(
         '/custom-service-orders',
         [\App\Http\Controllers\Api\CustomServiceOrderController::class, 'store']
-    )->middleware('throttle:10,1');
+    )->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.orders,features.custom')->middleware('throttle:10,1');
 
     Route::get(
         '/custom-service-orders/{customOrder}',
@@ -528,7 +528,7 @@ Route::get(
     Route::post(
         '/social/orders',
         [SocialOrderController::class, 'store']
-    );
+    )->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.orders,features.social');
 
     Route::get(
         '/social/orders/{order}',
@@ -1142,7 +1142,7 @@ Route::prefix('admin')
     \Illuminate\Support\Facades\Route::post(
         '/chat/messages',
         [\App\Http\Controllers\Api\ChatController::class, 'customerSend']
-    );
+    )->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.customer_chat');
 
     \Illuminate\Support\Facades\Route::post(
         '/chat/read',
@@ -1567,6 +1567,12 @@ Route::get('/admin/live-users', [
 Route::get(
     '/website-settings',
     [\App\Http\Controllers\Api\WebsiteSettingsController::class, 'publicIndex']
+)->middleware('throttle:public-search');
+
+// NOSCAM_PUBLIC_FEATURES_V13
+Route::get(
+    '/website-features',
+    [\App\Http\Controllers\Api\WebsiteSettingsController::class, 'publicFeatures']
 )->middleware('throttle:public-search');
 
 Route::prefix('admin/website-settings')

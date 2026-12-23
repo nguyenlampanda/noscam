@@ -1,3 +1,5 @@
+import { assertFeatureRequest } from './websiteFeaturePolicy.mjs'
+
 export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ||
   '/api'
@@ -12,6 +14,8 @@ async function request(
     signal,
   } = {},
 ) {
+  assertFeatureRequest(endpoint, method)
+
   const url =
     `${API_BASE_URL}${endpoint}`
 
