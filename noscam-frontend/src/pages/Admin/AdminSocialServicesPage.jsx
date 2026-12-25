@@ -1,4 +1,5 @@
 import SocialFilterSelect from '../../components/ui/SocialFilterSelect'
+import SmartMappingButton from '../../components/admin/social/SmartMappingButton'
 
 
 function getProviderDescriptionForSale(item) {
@@ -1884,6 +1885,10 @@ export default function AdminSocialServicesPage() {
                         <div className="mt-1 text-xs font-semibold text-slate-400">
                           ID {item.provider_service_id}
                         </div>
+
+                        {item.is_mapped && (
+                          <SmartMappingButton item={item} />
+                        )}
 
                         
                       </td>

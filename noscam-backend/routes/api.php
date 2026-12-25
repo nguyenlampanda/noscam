@@ -877,6 +877,26 @@ Route::prefix('admin')
             [AdminSocialServiceController::class, 'providerServices']
         );
 
+        Route::get(
+            '/social/smart-mapping/dashboard',
+            \App\Http\Controllers\Api\SmartMappingDashboardController::class
+        );
+
+        Route::patch(
+            '/social/provider-services/{providerService}/smart-mapping/enabled',
+            [AdminSocialServiceController::class, 'setSmartMappingEnabled']
+        );
+
+        Route::post(
+            '/social/provider-services/{providerService}/smart-mapping/approve',
+            [AdminSocialServiceController::class, 'approveSmartMapping']
+        );
+
+        Route::get(
+            '/social/provider-services/{providerService}/smart-mapping',
+            [AdminSocialServiceController::class, 'smartMappingSuggestions']
+        );
+
         Route::patch(
             '/social/provider-services/{providerService}',
             [AdminSocialServiceController::class, 'updateProviderService']

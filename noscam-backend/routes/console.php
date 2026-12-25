@@ -49,6 +49,10 @@ Schedule::command('social:sync-provider-catalogs')
     ->withoutOverlapping(15)
     ->runInBackground();
 
+Schedule::command('social:evaluate-smart-mappings')
+    ->everyMinute()
+    ->withoutOverlapping(5);
+
 Schedule::command('social:sync-mapped-prices')
     ->everyFiveMinutes()
     ->withoutOverlapping(10)

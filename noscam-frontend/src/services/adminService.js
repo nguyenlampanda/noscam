@@ -836,6 +836,47 @@ export const adminService = {
     )
   },
 
+  async getSmartMappingDashboard(page = 1) {
+    return adminRequest(
+      () => apiClient.get(
+        `/admin/social/smart-mapping/dashboard?page=${encodeURIComponent(page)}`,
+        authOptions(),
+      ),
+    )
+  },
+
+  async getSmartMappingSuggestions(id) {
+    return adminRequest(
+      () =>
+        apiClient.get(
+          `/admin/social/provider-services/${id}/smart-mapping`,
+          authOptions(),
+        ),
+    )
+  },
+
+  async approveSmartMapping(id, data) {
+    return adminRequest(
+      () =>
+        apiClient.post(
+          `/admin/social/provider-services/${id}/smart-mapping/approve`,
+          data,
+          authOptions(),
+        ),
+    )
+  },
+
+  async setSmartMappingEnabled(id, enabled) {
+    return adminRequest(
+      () =>
+        apiClient.patch(
+          `/admin/social/provider-services/${id}/smart-mapping/enabled`,
+          { enabled },
+          authOptions(),
+        ),
+    )
+  },
+
   async updateSocialProviderService(
     id,
     data,

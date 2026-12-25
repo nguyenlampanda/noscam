@@ -345,6 +345,83 @@ class AdminSocialServiceController extends Controller
         ]);
     }
 
+    public function smartMappingSuggestions(
+        SocialProviderService $providerService,
+        \App\Services\Social\SmartMappingApprovalService $approval
+    ): \Illuminate\Http\JsonResponse {
+        if (!$providerService->social_service_id) {
+            return response()->json([
+                'message' => 'Server chưa được mapping.',
+            ], 422);
+        }
+
+        $review = $approval->review($providerService);
+
+        return response()->json([
+            'data' => $review['data'],
+            'rule' => $review['rule'],
+            'total' => count($review['data']),
+            'requires_review' => true,
+            'auto_replace_enabled' => false,
+        ]);
+    }
+
+    public function approveSmartMapping(
+        Request $request,
+        SocialProviderService $providerService,
+        \App\Services\Social\SmartMappingApprovalService $approval
+    ): \Illuminate\Http\JsonResponse {
+        $data = $request->validate([
+            'backup_source_id' => ['required', 'integer', 'min:1'],
+            'approval_token' => ['required', 'string', 'size:64'],
+        ]);
+
+        try {
+            $rule = $approval->approve(
+                $providerService,
+                (int) $data['backup_source_id'],
+                $data['approval_token'],
+                (int) $request->user()->id
+            );
+
+            return response()->json([
+                'message' => 'Đã phê duyệt server dự phòng. Chưa bật tự động.',
+                'data' => $rule,
+            ]);
+        } catch (\DomainException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function setSmartMappingEnabled(
+        Request $request,
+        SocialProviderService $providerService,
+        \App\Services\Social\SmartMappingRuntime $runtime
+    ): \Illuminate\Http\JsonResponse {
+        $data = $request->validate([
+            'enabled' => ['required', 'boolean'],
+        ]);
+
+        try {
+            $rule = $runtime->setEnabled(
+                $providerService,
+                (bool) $data['enabled'],
+                (int) $request->user()->id
+            );
+
+            return response()->json([
+                'message' => 'Đã cập nhật cấu hình Smart Mapping.',
+                'data' => $rule,
+            ]);
+        } catch (\DomainException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
     public function updateProviderService(
         Request $request,
         SocialProviderService $providerService

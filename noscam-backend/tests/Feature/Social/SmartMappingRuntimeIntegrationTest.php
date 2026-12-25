@@ -1,0 +1,638 @@
+<?php
+
+namespace Tests\Feature\Social;
+
+use App\Models\SocialProviderService;
+use App\Models\SocialService;
+use App\Services\Social\SmartMappingApprovalService;
+use App\Services\Social\SmartMappingRuntime;
+use App\Services\Social\SocialOrderService;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Contracts\Console\Kernel;
+use PHPUnit\Framework\TestCase;
+use DomainException;
+use RuntimeException;
+use ReflectionMethod;
+
+class SmartMappingRuntimeIntegrationTest extends TestCase
+{
+    public function test_complete_lifecycle(): void
+    {
+        $previousError = set_error_handler(static fn () => false);
+        restore_error_handler();
+
+        $previousException = set_exception_handler(
+            static function (\Throwable $e): void {}
+        );
+        restore_exception_handler();
+
+        try {
+            $this->runLifecycle();
+        } finally {
+            for ($i = 0; $i < 16; $i++) {
+                $current = set_error_handler(static fn () => false);
+                restore_error_handler();
+                if ($current === $previousError) {
+                    break;
+                }
+                restore_error_handler();
+            }
+
+            for ($i = 0; $i < 16; $i++) {
+                $current = set_exception_handler(
+                    static function (\Throwable $e): void {}
+                );
+                restore_exception_handler();
+                if ($current === $previousException) {
+                    break;
+                }
+                restore_exception_handler();
+            }
+        }
+    }
+
+    private function runLifecycle(): void
+    {
+        $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
+
+        $app->make(Kernel::class)->bootstrap();
+
+        // Never execute fixtures unless the actual database
+        // connection is SQLite in-memory.
+        $db = DB::connection();
+
+        self::assertSame('sqlite', $db->getDriverName());
+        self::assertSame(':memory:', $db->getDatabaseName());
+
+        config(['cache.default' => 'array']);
+
+        Cache::setDefaultDriver('array');
+
+        $this->createFixtureSchema();
+
+        $migration = require dirname(__DIR__, 3)
+            .'/database/migrations/'
+            .'2026_12_25_110100_create_social_smart_mapping_tables.php';
+
+        $migration->up();
+
+        $this->seedFixtures();
+
+        $dashboard = $app->make(
+            \App\Services\Social\SmartMappingDashboardService::class
+        );
+
+        $dashboardResult = $dashboard->page(1);
+
+        $dashboardRow = collect($dashboardResult['data'])
+            ->first(fn ($row) => $row['id'] === 1);
+
+        self::assertNotNull($dashboardRow);
+        self::assertSame('suggested', $dashboardRow['status']);
+        self::assertSame(2, $dashboardRow['proposal']['id']);
+
+        self::assertArrayNotHasKey(
+            'approval_token',
+            $dashboardRow['proposal']
+        );
+
+        self::assertSame(
+            0,
+            DB::table('social_smart_mapping_rules')->count()
+        );
+
+        echo PHP_EOL."DASHBOARD_PREVIEW_WITHOUT_APPROVAL=PASS".PHP_EOL;
+
+
+        $approval = $app->make(
+            SmartMappingApprovalService::class
+        );
+
+        $runtime = $app->make(
+            SmartMappingRuntime::class
+        );
+
+        $orders = $app->make(
+            SocialOrderService::class
+        );
+
+        $source = fn () =>
+            SocialProviderService::query()->findOrFail(1);
+
+        $service = fn () =>
+            SocialService::query()->findOrFail(100);
+
+        $historyBefore = json_encode(
+            DB::table('social_orders')
+                ->orderBy('id')
+                ->get()
+        );
+
+        /*
+         * 1. Preview and cross-provider safety.
+         */
+        $review = $approval->review($source());
+
+        self::assertCount(1, $review['data']);
+        self::assertSame(2, $review['data'][0]['id']);
+
+        $token = $review['data'][0]['approval_token'];
+
+        self::assertIsString($token);
+        self::assertSame(64, strlen($token));
+
+        echo PHP_EOL."SAME_PROVIDER_PREVIEW=PASS".PHP_EOL;
+
+        /*
+         * 2. Invalid approval must not create a rule.
+         */
+        try {
+            $approval->approve(
+                $source(),
+                2,
+                str_repeat('0', 64),
+                1
+            );
+
+            self::fail('Invalid token was accepted.');
+        } catch (DomainException $e) {
+            self::assertSame(
+                0,
+                DB::table('social_smart_mapping_rules')->count()
+            );
+        }
+
+        echo "INVALID_APPROVAL_TOKEN=PASS".PHP_EOL;
+
+        /*
+         * 3. Price changed after preview.
+         */
+        DB::table('social_provider_services')
+            ->where('id', 2)
+            ->update(['cost_price_per_1000' => 23000]);
+
+        try {
+            $approval->approve(
+                $source(),
+                2,
+                $token,
+                1
+            );
+
+            self::fail('Outdated price token was accepted.');
+        } catch (DomainException $e) {
+            self::assertSame(
+                0,
+                DB::table('social_smart_mapping_rules')->count()
+            );
+        }
+
+        echo "STALE_APPROVAL_REJECTED=PASS".PHP_EOL;
+
+        /*
+         * 4. Approve fresh data, but keep rule disabled.
+         */
+        $review = $approval->review($source());
+
+        $rule = $approval->approve(
+            $source(),
+            2,
+            $review['data'][0]['approval_token'],
+            1
+        );
+
+        self::assertSame(1, (int) $rule->primary_source_id);
+        self::assertSame(2, (int) $rule->backup_source_id);
+        self::assertFalse((bool) $rule->enabled);
+
+        self::assertNull(
+            SocialProviderService::query()
+                ->findOrFail(2)
+                ->social_service_id
+        );
+
+        echo "APPROVAL_DRAFT=PASS".PHP_EOL;
+
+        /*
+         * 5. Enable automation.
+         */
+        $rule = $runtime->setEnabled(
+            $source(),
+            true,
+            1
+        );
+
+        self::assertTrue((bool) $rule->enabled);
+
+        self::assertSame(
+            100,
+            (int) SocialProviderService::query()
+                ->findOrFail(2)
+                ->social_service_id
+        );
+
+        self::assertSame(
+            1,
+            (int) $runtime->select($service())->id
+        );
+
+        echo "ENABLE_AUTOMATION=PASS".PHP_EOL;
+
+        /*
+         * 6. Actual order pricing method must select primary.
+         * No order creation and no wallet operations.
+         */
+        $pricing = new ReflectionMethod(
+            SocialOrderService::class,
+            'resolveOrderPricing'
+        );
+
+        $quote = fn () => $pricing->invoke(
+            $orders,
+            $service(),
+            1000,
+            'instagram',
+            'follow'
+        );
+
+        [$selected, $sell, $cost] = $quote();
+
+        self::assertSame(1, (int) $selected->id);
+        self::assertEquals(35000, $sell);
+        self::assertEquals(20000, $cost);
+
+        echo "PRIMARY_ORDER_PRICING=PASS".PHP_EOL;
+
+        /*
+         * 7. Simulate provider disabling primary channel.
+         */
+        DB::table('social_provider_services')
+            ->where('id', 1)
+            ->update([
+                'provider_availability' => 'unavailable',
+                'price_checked_at' => null,
+            ]);
+
+        self::assertSame(
+            'backup',
+            $runtime->evaluate(100)
+        );
+
+        [$selected, $sell, $cost] = $quote();
+
+        self::assertSame(2, (int) $selected->id);
+        self::assertSame(10, (int) $selected->social_provider_id);
+        self::assertEquals(35000, $sell);
+        self::assertEquals(23000, $cost);
+
+        echo "FAILOVER_TO_APPROVED_BACKUP=PASS".PHP_EOL;
+        echo "BACKUP_SELL_PRICE_UNCHANGED=PASS".PHP_EOL;
+
+        /*
+         * 8. A stale source selected before outage must be
+         * rejected inside order creation transaction.
+         */
+        try {
+            DB::transaction(function () use (
+                $runtime,
+                $service,
+                $source
+            ) {
+                $runtime->validateOrderSelection(
+                    $service(),
+                    $source(),
+                    1000,
+                    20000
+                );
+            });
+
+            self::fail('Obsolete order source was accepted.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString(
+                'Vui lòng',
+                $e->getMessage()
+            );
+        }
+
+        echo "ORDER_TRANSACTION_SOURCE_GUARD=PASS".PHP_EOL;
+
+        /*
+         * 9. Provider reopens original channel with new cost.
+         * Retail price must remain exactly 35,000.
+         */
+        $originalData = [
+            'type' => 'Default',
+            'refill' => true,
+            'description' => 'Stable quality',
+            'rate' => 21000,
+        ];
+
+        DB::table('social_provider_services')
+            ->where('id', 1)
+            ->update([
+                'provider_availability' => 'available',
+                'cost_price_per_1000' => 21000,
+                'last_synced_at' => now(),
+                'price_checked_at' => now(),
+                'provider_data' => json_encode($originalData),
+            ]);
+
+        self::assertSame(
+            'primary',
+            $runtime->evaluate(100)
+        );
+
+        [$selected, $sell, $cost] = $quote();
+
+        self::assertSame(1, (int) $selected->id);
+        self::assertEquals(35000, $sell);
+        self::assertEquals(21000, $cost);
+
+        self::assertTrue(
+            DB::table('social_smart_mapping_events')
+                ->where('reason', 'primary_restored')
+                ->exists()
+        );
+
+        echo "AUTO_RESTORE_ORIGINAL_SERVER=PASS".PHP_EOL;
+        echo "RESTORED_SELL_PRICE_UNCHANGED=PASS".PHP_EOL;
+        echo "RESTORED_COST_UPDATED=PASS".PHP_EOL;
+
+        /*
+         * 10. Changed contract must not silently restore.
+         */
+        DB::table('social_provider_services')
+            ->where('id', 1)
+            ->update(['provider_availability' => 'unavailable']);
+
+        self::assertSame(
+            'backup',
+            $runtime->evaluate(100)
+        );
+
+        DB::table('social_provider_services')
+            ->where('id', 1)
+            ->update([
+                'provider_availability' => 'available',
+                'provider_data' => json_encode(
+                    array_replace($originalData, ['refill' => false])
+                ),
+            ]);
+
+        self::assertSame(
+            'backup',
+            $runtime->evaluate(100)
+        );
+
+        echo "CHANGED_CONTRACT_RESTORE_BLOCKED=PASS".PHP_EOL;
+
+        DB::table('social_provider_services')
+            ->where('id', 1)
+            ->update([
+                'provider_data' => json_encode($originalData),
+            ]);
+
+        self::assertSame(
+            'primary',
+            $runtime->evaluate(100)
+        );
+
+        /*
+         * 11. Both sources unavailable: no cross-provider route.
+         */
+        DB::table('social_provider_services')
+            ->whereIn('id', [1, 2])
+            ->update([
+                'provider_availability' => 'unavailable',
+            ]);
+
+        self::assertSame(
+            'blocked',
+            $runtime->evaluate(100)
+        );
+
+        try {
+            $quote();
+
+            self::fail('Unavailable source was accepted.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString(
+                'tạm ngưng',
+                $e->getMessage()
+            );
+        }
+
+        echo "NO_UNAPPROVED_PROVIDER_FALLBACK=PASS".PHP_EOL;
+
+        /*
+         * 12. Explicit admin disable must be respected.
+         */
+        DB::table('social_provider_services')
+            ->where('id', 1)
+            ->update([
+                'provider_availability' => 'available',
+                'is_active' => false,
+                'price_checked_at' => now(),
+            ]);
+
+        self::assertSame(
+            'blocked',
+            $runtime->evaluate(100)
+        );
+
+        echo "MANUAL_DISABLE_RESPECTED=PASS".PHP_EOL;
+
+        DB::table('social_provider_services')
+            ->where('id', 1)
+            ->update(['is_active' => true]);
+
+        /*
+         * 13. Disable automation without deleting backup record.
+         */
+        $rule = $runtime->setEnabled(
+            $source(),
+            false,
+            1
+        );
+
+        self::assertFalse((bool) $rule->enabled);
+
+        self::assertNull(
+            SocialProviderService::query()
+                ->findOrFail(2)
+                ->social_service_id
+        );
+
+        self::assertNull(
+            $runtime->select($service())
+        );
+
+        echo "DISABLE_AUTOMATION=PASS".PHP_EOL;
+
+        /*
+         * 14. Historical orders and retail price are untouched.
+         */
+        self::assertEquals(
+            35000,
+            $service()->sell_price_per_1000
+        );
+
+        self::assertSame(
+            $historyBefore,
+            json_encode(
+                DB::table('social_orders')
+                    ->orderBy('id')
+                    ->get()
+            )
+        );
+
+        echo "HISTORICAL_ORDERS_UNCHANGED=PASS".PHP_EOL;
+        echo "FINAL_RETAIL_PRICE_UNCHANGED=PASS".PHP_EOL;
+
+        echo "COMPLETE_SMART_MAPPING_LIFECYCLE=PASS".PHP_EOL;
+    }
+
+    private function createFixtureSchema(): void
+    {
+        Schema::create('social_providers', function (Blueprint $t) {
+            $t->id();
+            $t->string('name');
+            $t->string('driver');
+            $t->string('status');
+            $t->boolean('auto_sync');
+            $t->decimal('exchange_rate_to_vnd', 18, 4);
+            $t->decimal('price_multiplier', 18, 6);
+            $t->timestamp('last_synced_at')->nullable();
+            $t->text('last_error')->nullable();
+            $t->timestamps();
+        });
+
+        Schema::create('social_services', function (Blueprint $t) {
+            $t->id();
+            $t->string('name');
+            $t->string('platform');
+            $t->string('category');
+            $t->boolean('is_active');
+            $t->unsignedInteger('min_quantity');
+            $t->unsignedInteger('max_quantity');
+            $t->decimal('sell_price_per_1000', 18, 4);
+            $t->timestamps();
+        });
+
+        Schema::create(
+            'social_provider_services',
+            function (Blueprint $t) {
+                $t->id();
+                $t->unsignedBigInteger('social_provider_id');
+                $t->unsignedBigInteger('social_service_id')->nullable();
+                $t->string('provider_service_id');
+                $t->string('provider_service_name');
+                $t->decimal('cost_price_per_1000', 18, 4);
+                $t->unsignedInteger('min_quantity');
+                $t->unsignedInteger('max_quantity');
+                $t->unsignedInteger('priority');
+                $t->boolean('is_active');
+                $t->string('provider_availability');
+                $t->json('provider_data');
+                $t->timestamp('last_synced_at')->nullable();
+                $t->timestamp('price_checked_at')->nullable();
+                $t->timestamps();
+            }
+        );
+
+        Schema::create('social_orders', function (Blueprint $t) {
+            $t->id();
+            $t->unsignedBigInteger('social_provider_id');
+            $t->unsignedBigInteger('social_provider_service_id');
+            $t->decimal('sell_amount', 18, 4);
+            $t->decimal('cost_amount', 18, 4);
+            $t->string('status');
+        });
+    }
+
+    private function seedFixtures(): void
+    {
+        $provider = [
+            'name' => 'Fixture Provider',
+            'driver' => 'bufflikenhanh_v2',
+            'status' => 'active',
+            'auto_sync' => true,
+            'exchange_rate_to_vnd' => 1,
+            'price_multiplier' => 1,
+            'last_synced_at' => now(),
+            'last_error' => null,
+        ];
+
+        DB::table('social_providers')->insert([
+            array_merge($provider, ['id' => 10]),
+            array_merge($provider, [
+                'id' => 11,
+                'name' => 'Other Fixture Provider',
+            ]),
+        ]);
+
+        DB::table('social_services')->insert([
+            'id' => 100,
+            'name' => 'Instagram Followers',
+            'platform' => 'instagram',
+            'category' => 'follow',
+            'is_active' => true,
+            'min_quantity' => 100,
+            'max_quantity' => 10000,
+            'sell_price_per_1000' => 35000,
+        ]);
+
+        $row = [
+            'social_provider_id' => 10,
+            'social_service_id' => null,
+            'provider_service_id' => 'B',
+            'provider_service_name' =>
+                'Instagram Followers Server 2',
+            'cost_price_per_1000' => 22000,
+            'min_quantity' => 100,
+            'max_quantity' => 10000,
+            'priority' => 100,
+            'is_active' => true,
+            'provider_availability' => 'available',
+            'last_synced_at' => now(),
+            'price_checked_at' => now(),
+            'provider_data' => json_encode([
+                'type' => 'Default',
+                'refill' => true,
+                'description' => 'Stable quality',
+                'rate' => 20000,
+            ]),
+        ];
+
+        DB::table('social_provider_services')->insert([
+            array_replace($row, [
+                'id' => 1,
+                'social_service_id' => 100,
+                'provider_service_id' => 'A',
+                'provider_service_name' =>
+                    'Instagram Followers Server 1',
+                'cost_price_per_1000' => 20000,
+            ]),
+            array_replace($row, [
+                'id' => 2,
+            ]),
+            array_replace($row, [
+                'id' => 3,
+                'social_provider_id' => 11,
+                'provider_service_id' => 'C',
+            ]),
+        ]);
+
+        DB::table('social_orders')->insert([
+            'id' => 999,
+            'social_provider_id' => 10,
+            'social_provider_service_id' => 1,
+            'sell_amount' => 35000,
+            'cost_amount' => 20000,
+            'status' => 'completed',
+        ]);
+    }
+}

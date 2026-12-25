@@ -1,0 +1,351 @@
+<?php
+
+namespace App\Services\Social;
+
+use App\Models\SocialProvider;
+use App\Models\SocialProviderService;
+use App\Models\SocialService;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use DomainException;
+
+class SmartMappingApprovalService
+{
+    public function __construct(
+        private SmartMappingService $suggestions,
+        private SmartMappingRoutingPolicy $policy,
+        private SmartMappingSourceFacts $facts
+    ) {}
+
+    public function review(
+        SocialProviderService $primary
+    ): array {
+        $primary->loadMissing(['provider', 'service']);
+
+        if (!$primary->service) {
+            return ['data' => [], 'rule' => null];
+        }
+
+        $service = $this->facts->service($primary->service);
+        $original = $this->facts->source($primary);
+
+        $rule = $this->rule((int) $primary->social_service_id);
+
+        $results = $this->suggestions->suggest($primary, 10);
+
+        $candidates = SocialProviderService::query()
+            ->with('provider')
+            ->where('social_provider_id', $primary->social_provider_id)
+            ->whereIn('id', array_column($results, 'id'))
+            ->get()
+            ->keyBy('id');
+
+        $otherMappings = SocialProviderService::query()
+            ->where('social_service_id', $primary->social_service_id)
+            ->where('id', '!=', $primary->id)
+            ->exists();
+
+        foreach ($results as &$result) {
+            $candidate = $candidates->get($result['id']);
+
+            $result['approval_token'] = null;
+            $result['approval_blockers'] = [];
+
+            if (!$candidate) {
+                $result['approval_blockers'][] =
+                    'Server không còn tồn tại.';
+                continue;
+            }
+
+            $backup = $this->facts->source($candidate);
+
+            $primaryHash = $this->policy->fingerprint($original);
+            $backupHash = $this->policy->fingerprint($backup);
+
+            $blockers = [];
+
+            if (!$service['is_active'] || !$original['is_active']) {
+                $blockers[] = 'Dịch vụ hoặc server gốc đã bị admin tắt.';
+            }
+
+            if (
+                !$original['provider_auto_sync'] ||
+                $original['provider_status'] !== 'active'
+            ) {
+                $blockers[] = 'Provider chưa đủ điều kiện tự đồng bộ.';
+            }
+
+            if ($otherMappings) {
+                $blockers[] =
+                    'Dịch vụ đang có nhiều mapping; cần kiểm tra trước.';
+            }
+
+            if ($rule && (bool) $rule->enabled) {
+                $blockers[] = 'Đang có cấu hình tự động được bật.';
+            }
+
+            if ($candidate->social_service_id !== null) {
+                $blockers[] = 'Server dự phòng đã được mapping.';
+            }
+
+            if (
+                !$primaryHash ||
+                !$original['limits_verified'] ||
+                !$original['availability_verified']
+            ) {
+                $blockers[] =
+                    'Thông số hoặc trạng thái server gốc chưa được xác minh.';
+            }
+
+            if (
+                $original['provider_availability'] === 'available'
+                && !$this->policy->canServe(
+                    $original,
+                    $service,
+                    $primaryHash
+                )
+            ) {
+                $blockers[] = 'Server gốc chưa đủ điều kiện an toàn.';
+            }
+
+            if (
+                !$backupHash ||
+                !$this->policy->canServe(
+                    $backup,
+                    $service,
+                    $backupHash
+                )
+            ) {
+                $blockers[] =
+                    'Server dự phòng chưa đủ điều kiện về giá, giới hạn hoặc dữ liệu mới.';
+            }
+
+            $result['approval_blockers'] = array_values(
+                array_unique($blockers)
+            );
+
+            if ($blockers === []) {
+                $result['approval_token'] = $this->token(
+                    $service,
+                    $original,
+                    $backup,
+                    $primaryHash,
+                    $backupHash
+                );
+            }
+        }
+
+        unset($result);
+
+        return [
+            'data' => $results,
+            'rule' => $rule,
+        ];
+    }
+
+    private function token(
+        array $service,
+        array $primary,
+        array $backup,
+        string $primaryHash,
+        string $backupHash
+    ): string {
+        return hash('sha256', json_encode([
+            $service,
+            $primary['id'],
+            $backup['id'],
+            $primaryHash,
+            $backupHash,
+            $primary['cost_per_1000'],
+            $backup['cost_per_1000'],
+        ], JSON_UNESCAPED_UNICODE));
+    }
+
+    public function rule(int $serviceId): ?object
+    {
+        return DB::table('social_smart_mapping_rules')
+            ->where('social_service_id', $serviceId)
+            ->first([
+                'id',
+                'social_service_id',
+                'social_provider_id',
+                'primary_source_id',
+                'backup_source_id',
+                'enabled',
+                'last_selected_source_id',
+                'last_decision',
+                'approved_at',
+            ]);
+    }
+
+    public function approve(
+        SocialProviderService $source,
+        int $backupId,
+        string $token,
+        int $adminId
+    ): object {
+        $providerId = (int) $source->social_provider_id;
+
+        $lock = Cache::lock(
+            'social-mapped-price-sync-'.$providerId,
+            60
+        );
+
+        if (!$lock->get()) {
+            throw new DomainException(
+                'Provider đang đồng bộ. Vui lòng thử lại.'
+            );
+        }
+
+        try {
+            return DB::transaction(function () use (
+                $source,
+                $backupId,
+                $token,
+                $adminId,
+                $providerId
+            ) {
+                $provider = SocialProvider::query()
+                    ->lockForUpdate()
+                    ->findOrFail($providerId);
+
+                $primary = SocialProviderService::query()
+                    ->lockForUpdate()
+                    ->findOrFail($source->id);
+
+                if (
+                    !$primary->social_service_id ||
+                    (int) $primary->social_provider_id !== $providerId
+                ) {
+                    throw new DomainException(
+                        'Mapping gốc đã thay đổi.'
+                    );
+                }
+
+                $service = SocialService::query()
+                    ->lockForUpdate()
+                    ->findOrFail($primary->social_service_id);
+
+                $primary->setRelation('provider', $provider);
+                $primary->setRelation('service', $service);
+
+                $backup = SocialProviderService::query()
+                    ->where('social_provider_id', $providerId)
+                    ->lockForUpdate()
+                    ->find($backupId);
+
+                if (!$backup || $backup->id === $primary->id) {
+                    throw new DomainException(
+                        'Server dự phòng không hợp lệ.'
+                    );
+                }
+
+                $backup->setRelation('provider', $provider);
+
+                $existing = DB::table('social_smart_mapping_rules')
+                    ->where('social_service_id', $service->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existing && (bool) $existing->enabled) {
+                    throw new DomainException(
+                        'Tắt cấu hình đang hoạt động trước khi thay đổi.'
+                    );
+                }
+
+                $review = $this->review($primary);
+
+                $selected = collect($review['data'])->first(
+                    fn ($row) =>
+                        (int) $row['id'] === $backupId
+                );
+
+                if (
+                    !$selected ||
+                    empty($selected['approval_token']) ||
+                    !hash_equals(
+                        $selected['approval_token'],
+                        $token
+                    )
+                ) {
+                    throw new DomainException(
+                        'Đề xuất đã thay đổi hoặc chưa đủ điều kiện. Hãy tải lại danh sách.'
+                    );
+                }
+
+                $a = $this->facts->source($primary);
+                $b = $this->facts->source($backup);
+
+                $aHash = $this->policy->fingerprint($a);
+                $bHash = $this->policy->fingerprint($b);
+
+                if (!$aHash || !$bHash) {
+                    throw new DomainException(
+                        'Không thể xác minh thông số server.'
+                    );
+                }
+
+                $values = [
+                    'social_service_id' => $service->id,
+                    'social_provider_id' => $providerId,
+                    'primary_source_id' => $primary->id,
+                    'backup_source_id' => $backup->id,
+
+                    'primary_fingerprint' => $aHash,
+                    'backup_fingerprint' => $bHash,
+
+                    'primary_snapshot' => json_encode(
+                        $this->facts->snapshot($a, $aHash),
+                        JSON_UNESCAPED_UNICODE
+                    ),
+
+                    'backup_snapshot' => json_encode(
+                        $this->facts->snapshot($b, $bHash),
+                        JSON_UNESCAPED_UNICODE
+                    ),
+
+                    'enabled' => false,
+                    'last_selected_source_id' => null,
+                    'last_decision' => 'approved_pending_activation',
+                    'last_decided_at' => now(),
+                    'approved_by' => $adminId,
+                    'approved_at' => now(),
+                    'updated_at' => now(),
+                ];
+
+                if ($existing) {
+                    DB::table('social_smart_mapping_rules')
+                        ->where('id', $existing->id)
+                        ->update($values);
+
+                    $ruleId = $existing->id;
+                } else {
+                    $ruleId = DB::table('social_smart_mapping_rules')
+                        ->insertGetId(array_merge($values, [
+                            'created_at' => now(),
+                        ]));
+                }
+
+                DB::table('social_smart_mapping_events')->insert([
+                    'rule_id' => $ruleId,
+                    'social_service_id' => $service->id,
+                    'social_provider_id' => $providerId,
+                    'from_source_id' => $primary->id,
+                    'to_source_id' => $backup->id,
+                    'decision' => 'approved',
+                    'reason' => 'admin_approved_draft',
+                    'sell_price_per_1000' =>
+                        $service->sell_price_per_1000,
+                    'cost_per_1000' => $b['cost_per_1000'],
+                    'admin_id' => $adminId,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return $this->rule((int) $service->id);
+            }, 3);
+        } finally {
+            $lock->release();
+        }
+    }
+}

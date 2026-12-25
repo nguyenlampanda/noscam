@@ -70,8 +70,12 @@ class SocialOrderService
         string $platform,
         string $category
     ): array {
+        $managedSource = app(
+            SmartMappingRuntime::class
+        )->select($service);
+
         $providerService =
-            SocialProviderService::query()
+            $managedSource ?? SocialProviderService::query()
                 ->with('provider')
                 ->where(
                     'social_service_id',
@@ -488,6 +492,15 @@ class SocialOrderService
 
                     return $existing;
                 }
+
+                // Revalidate approved routing inside order transaction.
+                app(SmartMappingRuntime::class)
+                    ->validateOrderSelection(
+                        $service,
+                        $providerService,
+                        $quantity,
+                        (float) $costAmount
+                    );
 
                 // Capture the latest recorded wallet balance once.
                 // Never overwrite historical snapshots during later syncs.

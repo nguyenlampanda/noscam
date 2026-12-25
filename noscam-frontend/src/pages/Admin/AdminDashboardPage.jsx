@@ -1,3 +1,4 @@
+import SmartMappingDashboard from '../../components/admin/social/SmartMappingDashboard'
 import GoogleTrafficOverview from './GoogleTrafficOverview'
 import LiveUsersPanel from './LiveUsersPanel'
 import CustomerTrafficOverview from './CustomerTrafficOverview'
@@ -329,6 +330,8 @@ export default function AdminDashboardPage() {
             {range[0]} — {range[1]}
           </span>
         </div>
+
+        <SmartMappingDashboard />
 
         {/* NOSCAM_WALLET_PANEL_V1 */}
         {/* NOSCAM_LIVE_USERS_PANEL_V1 */}
