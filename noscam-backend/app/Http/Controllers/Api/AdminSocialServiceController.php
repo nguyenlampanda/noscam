@@ -374,6 +374,10 @@ class AdminSocialServiceController extends Controller
         $data = $request->validate([
             'backup_source_id' => ['required', 'integer', 'min:1'],
             'approval_token' => ['required', 'string', 'size:64'],
+            'backup_sell_price_per_1000' => [
+                'sometimes', 'required', 'numeric',
+                'gt:0', 'max:99999999999', 'decimal:0,4',
+            ],
         ]);
 
         try {
@@ -381,7 +385,10 @@ class AdminSocialServiceController extends Controller
                 $providerService,
                 (int) $data['backup_source_id'],
                 $data['approval_token'],
-                (int) $request->user()->id
+                (int) $request->user()->id,
+                isset($data['backup_sell_price_per_1000'])
+                    ? (float) $data['backup_sell_price_per_1000']
+                    : null
             );
 
             return response()->json([

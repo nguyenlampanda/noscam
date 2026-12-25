@@ -1658,6 +1658,8 @@ function SocialServicesContent({ customerSessionToken }) {
 
       await customerService.createOrder({
         service_id: selected.id,
+        expected_sell_price_per_1000:
+          Number(selected.sell_price_per_1000).toFixed(4),
         ...orderOptions,
         ...(activePromotion
           ? {

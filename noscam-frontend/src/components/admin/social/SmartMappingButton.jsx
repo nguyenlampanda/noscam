@@ -32,6 +32,34 @@ export default function SmartMappingButton({
   const [rule, setRule] = useState(null)
   const [approving, setApproving] = useState(false)
   const [approvalMessage, setApprovalMessage] = useState('')
+  const [prices, setPrices] = useState({})
+
+  function suggestedPrice(result) {
+    const value = result.suggested_sell_per_1000
+    if (value != null && Number.isFinite(Number(value))) {
+      return Number(value)
+    }
+
+    return Math.round((
+      Number(result.cost_per_1000) +
+      Number(result.sell_per_1000) -
+      Number(result.old_cost_per_1000)
+    ) * 10000) / 10000
+  }
+
+  function selectedPrice(result) {
+    return prices[result.id] ?? String(suggestedPrice(result))
+  }
+
+  function validPrice(result) {
+    const raw = String(selectedPrice(result))
+    const price = Number(raw)
+
+    return /^\d+(\.\d{1,4})?$/.test(raw) &&
+      Number.isFinite(price) &&
+      price <= 99999999999 &&
+      Math.round((price - Number(result.cost_per_1000)) * 10000) > 0
+  }
 
   useEffect(() => {
     return () => {
@@ -56,6 +84,7 @@ export default function SmartMappingButton({
     setLoading(true)
     setError('')
     setResults([])
+    setPrices({})
     setRule(null)
     setApprovalMessage('')
     setApproving(false)
@@ -92,7 +121,18 @@ export default function SmartMappingButton({
   }
 
   async function approve(result) {
-    if (!result.approval_token || approving) return
+    if (
+      !result.price_approval_token ||
+      !validPrice(result) ||
+      approving ||
+      Number(rule?.enabled) === 1
+    ) return
+
+    const price = Number(selectedPrice(result))
+
+    if (!window.confirm(
+      `Duyệt ${result.provider_service_name} với giá bán ${formatMoney(price)}/1.000? Chưa bật tự động.`
+    )) return
 
     const requestId = requestRef.current
 
@@ -104,7 +144,8 @@ export default function SmartMappingButton({
         item.id,
         {
           backup_source_id: result.id,
-          approval_token: result.approval_token,
+          approval_token: result.price_approval_token,
+          backup_sell_price_per_1000: price,
         },
       )
 
@@ -113,7 +154,7 @@ export default function SmartMappingButton({
       if (requestId === requestRef.current) {
         setRule(response?.data?.data ?? response?.data ?? response)
         setApprovalMessage(
-          'Đã lưu server dự phòng. Chưa bật chuyển nguồn tự động.',
+          'Đã lưu server và giá bán dự phòng. Chưa bật tự động.',
         )
       }
     } catch (err) {
@@ -137,7 +178,9 @@ export default function SmartMappingButton({
     const next = Number(rule.enabled) !== 1
 
     if (next && !window.confirm(
-      'Bật chuyển nguồn dự phòng và tự khôi phục server gốc? Giá bán không thay đổi.',
+      rule.pricing?.version === 2
+        ? `Bật tự động? Khi dùng server dự phòng, giá bán là ${formatMoney(rule.pricing.backup_sell_price_per_1000)}/1.000. Khi khôi phục server gốc, giá trở về ${formatMoney(rule.pricing.original_sell_price_per_1000)}/1.000.`
+        : 'Bật cấu hình dự phòng cũ với giá bán không đổi?',
     )) return
 
     const requestId = requestRef.current
@@ -284,6 +327,35 @@ export default function SmartMappingButton({
                   : 'Đã lưu — chưa bật tự động'}
               </div>
 
+              {rule.pricing?.version === 2 && (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div>
+                    <p className="text-slate-500">Giá bán gốc</p>
+                    <p className="font-bold">
+                      {formatMoney(rule.pricing.original_sell_price_per_1000)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Giá dự phòng đã duyệt</p>
+                    <p className="font-bold">
+                      {formatMoney(rule.pricing.backup_sell_price_per_1000)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Lãi gộp gốc</p>
+                    <p className="font-bold">
+                      {formatMoney(rule.pricing.original_margin_per_1000)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Lãi gộp đã duyệt</p>
+                    <p className="font-bold">
+                      {formatMoney(rule.pricing.approved_margin_per_1000)}
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {Number(rule.primary_source_id) === Number(item.id) && (
                 <button
                   type="button"
@@ -400,11 +472,11 @@ export default function SmartMappingButton({
 
                       <div>
                         <div className="text-xs text-slate-500">
-                          Giá bán giữ nguyên
+                          Giá bán đề xuất
                         </div>
 
                         <div className="break-words text-sm font-black">
-                          {formatMoney(result.sell_per_1000)}
+                          {formatMoney(suggestedPrice(result))}
                         </div>
                       </div>
 
@@ -415,14 +487,73 @@ export default function SmartMappingButton({
 
                         <div
                           className={`break-words text-sm font-black ${
-                            Number(result.gross_profit_per_1000) > 0
+                            Number(selectedPrice(result)) - Number(result.cost_per_1000) > 0
                               ? 'text-emerald-700'
                               : 'text-red-600'
                           }`}
                         >
-                          {formatMoney(result.gross_profit_per_1000)}
+                          {formatMoney(Number(selectedPrice(result)) - Number(result.cost_per_1000))}
                         </div>
                       </div>
+                    </div>
+
+                    <div className="mt-3 space-y-2 rounded-lg border border-slate-200 p-3">
+                      <p className="text-xs text-slate-600">
+                        {result.mapped_service_id
+                          ? `Đang mapping: ${result.mapped_service_name || result.mapped_service_id}. Không chuyển quyền sở hữu mapping này.`
+                          : 'Server chưa được mapping.'}
+                      </p>
+
+                      <label className="block text-xs font-bold text-slate-700">
+                        Giá bán dự phòng / 1.000 (VND)
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.0001"
+                          max="99999999999"
+                          value={selectedPrice(result)}
+                          disabled={approving || Number(rule?.enabled) === 1}
+                          onChange={event => setPrices(previous => ({
+                            ...previous,
+                            [result.id]: event.target.value,
+                          }))}
+                          className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        />
+                      </label>
+
+                      <button
+                        type="button"
+                        disabled={approving || Number(rule?.enabled) === 1}
+                        onClick={() => setPrices(previous => ({
+                          ...previous,
+                          [result.id]: String(suggestedPrice(result)),
+                        }))}
+                        className="text-xs font-semibold text-slate-600 underline"
+                      >
+                        Dùng lại giá đề xuất
+                      </button>
+
+                      <p className="text-xs text-slate-600">
+                        Lãi gộp gốc: {formatMoney(
+                          result.old_gross_profit_per_1000 ??
+                          (Number(result.sell_per_1000) - Number(result.old_cost_per_1000))
+                        )}
+                      </p>
+
+                      <p className="text-xs text-slate-600">
+                        Chênh lệch lãi gộp: {formatMoney(
+                          Number(selectedPrice(result)) -
+                          Number(result.cost_per_1000) -
+                          Number(result.old_gross_profit_per_1000 ??
+                            (Number(result.sell_per_1000) - Number(result.old_cost_per_1000)))
+                        )}
+                      </p>
+
+                      {!validPrice(result) && (
+                        <p role="alert" className="text-xs text-red-700">
+                          Giá bán phải lớn hơn giá vốn và có tối đa 4 chữ số thập phân.
+                        </p>
+                      )}
                     </div>
 
                     <div className="mt-3 text-xs text-slate-600">
@@ -453,9 +584,9 @@ export default function SmartMappingButton({
                         </ul>
                       </div>
                     )}
-                    {result.approval_blockers?.length > 0 && (
+                    {result.price_approval_blockers?.length > 0 && (
                       <div className="mt-3 space-y-1 text-xs text-slate-500">
-                        {result.approval_blockers.map((blocker, index) => (
+                        {result.price_approval_blockers.map((blocker, index) => (
                           <div key={index}>{blocker}</div>
                         ))}
                       </div>
@@ -465,17 +596,18 @@ export default function SmartMappingButton({
                       type="button"
                       disabled={
                         approving ||
-                        !result.approval_token ||
-                        Number(rule?.backup_source_id) === Number(result.id)
+                        !result.price_approval_token ||
+                        !validPrice(result) ||
+                        Number(rule?.enabled) === 1
                       }
                       onClick={() => approve(result)}
                       className="mt-3 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                     >
-                      {Number(rule?.backup_source_id) === Number(result.id)
-                        ? 'Đã chọn dự phòng'
-                        : approving
-                          ? 'Đang lưu...'
-                          : 'Phê duyệt dự phòng'}
+                      {approving
+                        ? 'Đang lưu...'
+                        : Number(rule?.backup_source_id) === Number(result.id)
+                          ? 'Cập nhật giá đã duyệt'
+                          : 'Duyệt server và giá bán'}
                     </button>
                   </article>
                 ))}

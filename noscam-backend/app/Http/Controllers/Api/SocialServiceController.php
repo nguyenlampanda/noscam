@@ -91,6 +91,9 @@ class SocialServiceController extends Controller
                 'is_recommended',
             ]);
 
+        app(\App\Services\Social\SmartMappingRuntime::class)
+            ->applyCatalogPrices($services);
+
         return response()->json([
             'data' => $services,
         ]);
@@ -102,6 +105,9 @@ class SocialServiceController extends Controller
         if (!$service->is_active) {
             abort(404);
         }
+
+        app(\App\Services\Social\SmartMappingRuntime::class)
+            ->applyCatalogPrices([$service]);
 
         return response()->json([
             'data' => [

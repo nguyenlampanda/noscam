@@ -70,9 +70,23 @@ class SocialOrderService
         string $platform,
         string $category
     ): array {
-        $managedSource = app(
-            SmartMappingRuntime::class
-        )->select($service);
+        $quote = app(SmartMappingRuntime::class)->quote($service);
+
+        if ($quote !== null && !$quote['source']) {
+            throw new RuntimeException(
+                'Dịch vụ đang tạm ngưng do chưa có nguồn API an toàn.'
+            );
+        }
+
+        $managedSource = $quote['source'] ?? null;
+
+        $effectivePrice = (float) (
+            $quote['sell_price_per_1000']
+                ?? $service->sell_price_per_1000
+        );
+
+        $requiresConfirmation =
+            (bool) ($quote['requires_price_confirmation'] ?? false);
 
         $providerService =
             $managedSource ?? SocialProviderService::query()
@@ -248,12 +262,7 @@ class SocialOrderService
         $costPer1000 = ($providerService->costPriceVnd() * ($isVietnamFbLegacy ? 1000 : 1));
 
         $sellAmount = round(
-            (
-                (float) $service
-                    ->sell_price_per_1000
-            ) *
-            $quantity /
-            1000,
+            $effectivePrice * $quantity / 1000,
             4
         );
 
@@ -264,7 +273,13 @@ class SocialOrderService
             4
         );
 
-        return [$providerService, $sellAmount, $costAmount];
+        return [
+            $providerService,
+            $sellAmount,
+            $costAmount,
+            $effectivePrice,
+            $requiresConfirmation,
+        ];
     }
 
     public function create(
@@ -275,7 +290,8 @@ class SocialOrderService
         string $idempotencyKey,
         array $options = [],
         ?string $promotionCode = null,
-        ?float $expectedPaidAmount = null
+        ?float $expectedPaidAmount = null,
+        ?float $expectedSellPer1000 = null
     ): SocialOrder {
         $promotionCode = strtoupper(trim((string) $promotionCode));
         $promotionCode = $promotionCode !== '' ? $promotionCode : null;
@@ -444,8 +460,27 @@ class SocialOrderService
             );
         }
 
-        [$providerService, $sellAmount, $costAmount] =
-            $this->resolveOrderPricing($service, $quantity, $platform, $category);
+        [
+            $providerService,
+            $sellAmount,
+            $costAmount,
+            $effectivePrice,
+            $requiresConfirmation,
+        ] = $this->resolveOrderPricing(
+            $service, $quantity, $platform, $category
+        );
+
+        if (
+            ($requiresConfirmation && $expectedSellPer1000 === null) ||
+            (
+                $expectedSellPer1000 !== null &&
+                abs($expectedSellPer1000 - $effectivePrice) > 0.00005
+            )
+        ) {
+            throw new RuntimeException(
+                'Giá dịch vụ đã thay đổi. Vui lòng tải lại trang và xác nhận giá mới.'
+            );
+        }
 
         return DB::transaction(
             function () use (
@@ -458,6 +493,7 @@ class SocialOrderService
                 $options,
                 $promotionCode,
                 $expectedPaidAmount,
+                $expectedSellPer1000,
                 $sellAmount,
                 $costAmount
             ) {
@@ -499,7 +535,9 @@ class SocialOrderService
                         $service,
                         $providerService,
                         $quantity,
-                        (float) $costAmount
+                        (float) $costAmount,
+                        (float) $sellAmount,
+                        $expectedSellPer1000
                     );
 
                 // Capture the latest recorded wallet balance once.

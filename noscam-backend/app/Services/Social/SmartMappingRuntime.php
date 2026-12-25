@@ -157,9 +157,22 @@ class SmartMappingRuntime
         };
     }
 
-    public function select(
-        SocialService $service
-    ): ?SocialProviderService {
+
+    private function effectivePrice(
+        array $context,
+        array $decision
+    ): float {
+        $pricing = SmartMappingPricing::fromRule($context['rule']);
+
+        if ($decision['action'] === 'backup' && $pricing !== null) {
+            return (float) ($pricing['backup_sell_price_per_1000'] ?? 0);
+        }
+
+        return (float) $context['service']->sell_price_per_1000;
+    }
+
+    public function quote(SocialService $service): ?array
+    {
         $context = $this->context((int) $service->id);
 
         if (!$context || !(bool) $context['rule']->enabled) {
@@ -167,23 +180,78 @@ class SmartMappingRuntime
         }
 
         $decision = $this->plan($context);
-
         $source = $this->selected($context, $decision);
 
-        if (!$source) {
+        return [
+            'source' => $source,
+            'sell_price_per_1000' => $source
+                ? $this->effectivePrice($context, $decision)
+                : null,
+            'requires_price_confirmation' =>
+                SmartMappingPricing::fromRule($context['rule']) !== null,
+        ];
+    }
+
+    public function applyCatalogPrices(iterable $services): void
+    {
+        if (!Schema::hasTable('social_smart_mapping_rules')) {
+            return;
+        }
+
+        $items = [];
+
+        foreach ($services as $service) {
+            $items[(int) $service->id] = $service;
+        }
+
+        if ($items === []) {
+            return;
+        }
+
+        $ids = DB::table('social_smart_mapping_rules')
+            ->where('enabled', true)
+            ->whereIn('social_service_id', array_keys($items))
+            ->pluck('social_service_id');
+
+        foreach ($ids as $id) {
+            $service = $items[(int) $id];
+            $quote = $this->quote($service);
+
+            if ($quote !== null) {
+                // Response-only price. Never save this model.
+                $service->setAttribute(
+                    'sell_price_per_1000',
+                    $quote['sell_price_per_1000']
+                );
+            }
+        }
+    }
+
+    public function select(
+        SocialService $service
+    ): ?SocialProviderService {
+        $quote = $this->quote($service);
+
+        if ($quote === null) {
+            return null;
+        }
+
+        if (!$quote['source']) {
             throw new RuntimeException(
                 'Dịch vụ đang tạm ngưng do chưa có nguồn API an toàn.'
             );
         }
 
-        return $source;
+        return $quote['source'];
     }
 
     public function validateOrderSelection(
         SocialService $service,
         SocialProviderService $source,
         int $quantity,
-        float $expectedCost
+        float $expectedCost,
+        ?float $expectedSellAmount = null,
+        ?float $customerPrice = null
     ): void {
         $context = $this->context((int) $service->id, true);
 
@@ -219,6 +287,28 @@ class SmartMappingRuntime
         ) {
             throw new RuntimeException(
                 'Nguồn hoặc giá dịch vụ vừa thay đổi. Vui lòng thử lại.'
+            );
+        }
+
+        $price = $this->effectivePrice($context, $decision);
+
+        $requiresConfirmation =
+            SmartMappingPricing::fromRule($context['rule']) !== null;
+
+        if (
+            ($requiresConfirmation && $customerPrice === null) ||
+            (
+                $customerPrice !== null &&
+                abs($price - $customerPrice) > 0.00005
+            ) ||
+            (
+                $expectedSellAmount !== null &&
+                abs(round($price * $quantity / 1000, 4) - $expectedSellAmount)
+                    > 0.00005
+            )
+        ) {
+            throw new RuntimeException(
+                'Giá dịch vụ đã thay đổi. Vui lòng tải lại trang và xác nhận giá mới.'
             );
         }
 
@@ -280,8 +370,11 @@ class SmartMappingRuntime
             }
 
             if ((bool) $rule->enabled === $enabled) {
-                return $rule;
+                return app(SmartMappingApprovalService::class)
+                    ->rule((int) $service->id);
             }
+
+            $pricing = SmartMappingPricing::fromRule($rule);
 
             if ($enabled) {
                 if (
@@ -291,7 +384,10 @@ class SmartMappingRuntime
                     !$backup ||
                     !$primary->is_active ||
                     !$service->is_active ||
-                    $backup->social_service_id !== null ||
+                    (
+                        $pricing === null &&
+                        $backup->social_service_id !== null
+                    ) ||
                     (int) $primary->social_service_id
                         !== (int) $service->id ||
                     (int) $primary->social_provider_id
@@ -319,6 +415,20 @@ class SmartMappingRuntime
                 $b = $this->facts->source($backup);
                 $store = $this->facts->service($service);
 
+                if ($pricing !== null) {
+                    $store = SmartMappingPricing::backupService(
+                        $store,
+                        $b,
+                        $pricing
+                    );
+
+                    if ($store === null) {
+                        throw new DomainException(
+                            'Server dự phòng hoặc mức lãi đã thay đổi. Hãy duyệt lại.'
+                        );
+                    }
+                }
+
                 if (
                     $this->policy->fingerprint($a)
                         !== $rule->primary_fingerprint ||
@@ -337,8 +447,10 @@ class SmartMappingRuntime
 
                 // Link the approved backup without changing
                 // the primary mapping, retail price or server ID.
-                $backup->social_service_id = $service->id;
-                $backup->save();
+                if ($pricing === null) {
+                    $backup->social_service_id = $service->id;
+                    $backup->save();
+                }
 
                 $rule->enabled = true;
 
@@ -363,6 +475,7 @@ class SmartMappingRuntime
                 // Detach only the backup linked by this rule.
                 // Keep the source record for historical orders.
                 if (
+                    $pricing === null &&
                     $backup &&
                     (int) $backup->social_service_id === (int) $service->id &&
                     (int) $backup->social_provider_id ===
@@ -391,18 +504,8 @@ class SmartMappingRuntime
                 );
             }
 
-            return DB::table('social_smart_mapping_rules')
-                ->where('id', $rule->id)
-                ->first([
-                    'id',
-                    'social_service_id',
-                    'social_provider_id',
-                    'primary_source_id',
-                    'backup_source_id',
-                    'enabled',
-                    'last_selected_source_id',
-                    'last_decision',
-                ]);
+            return app(SmartMappingApprovalService::class)
+                ->rule((int) $service->id);
         }, 3);
     }
 
@@ -424,7 +527,11 @@ class SmartMappingRuntime
             'decision' => $action,
             'reason' => $reason,
             'sell_price_per_1000' =>
-                $context['service']?->sell_price_per_1000,
+                $selected &&
+                (int) $selected->id === (int) $rule->backup_source_id &&
+                SmartMappingPricing::fromRule($rule) !== null
+                    ? SmartMappingPricing::fromRule($rule)['backup_sell_price_per_1000']
+                    : $context['service']?->sell_price_per_1000,
             'cost_per_1000' => $selected
                 ? $this->facts->source($selected)['cost_per_1000']
                 : null,

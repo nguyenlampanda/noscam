@@ -166,6 +166,14 @@ class SocialOrderController extends Controller
                 'string',
                 'max:64',
             ],
+            'expected_sell_price_per_1000' => [
+                'sometimes',
+                'required',
+                'numeric',
+                'gt:0',
+                'max:99999999999',
+                'decimal:0,4',
+            ],
             'expected_paid_amount' => [
                 'required_with:promotion_code',
                 'nullable',
@@ -203,6 +211,9 @@ class SocialOrderController extends Controller
                 promotionCode: $data['promotion_code'] ?? null,
                 expectedPaidAmount: isset($data['expected_paid_amount'])
                     ? (float) $data['expected_paid_amount']
+                    : null,
+                expectedSellPer1000: isset($data['expected_sell_price_per_1000'])
+                    ? (float) $data['expected_sell_price_per_1000']
                     : null
             );
         } catch (\RuntimeException $e) {
@@ -231,6 +242,8 @@ class SocialOrderController extends Controller
                 'Đối tượng khuyến mãi chưa được hỗ trợ.',
                 'Giao dịch đã sử dụng mã khuyến mãi khác.',
                 'Giá thanh toán đã thay đổi. Vui lòng áp dụng lại mã khuyến mãi.',
+                'Giá dịch vụ đã thay đổi. Vui lòng tải lại trang và xác nhận giá mới.',
+                'Dịch vụ đang tạm ngưng do chưa có nguồn API an toàn.',
             ];
 
             if (in_array($message, $allowed, true)) {

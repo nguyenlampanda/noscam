@@ -22,7 +22,7 @@ export default function SmartMappingDashboard() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(false)
 
   const refresh = () => setRevision(value => value + 1)
 
@@ -188,6 +188,16 @@ export default function SmartMappingDashboard() {
                     <p className="mt-1 text-slate-500">
                       {item.suggestion_count} server tương tự · {item.eligible_count} đủ điều kiện duyệt
                     </p>
+                    {proposal.suggested_sell_per_1000 != null && (
+                      <p className="mt-1 font-semibold text-slate-700">
+                        Giá bán đề xuất: {money(proposal.suggested_sell_per_1000)} / 1.000
+                      </p>
+                    )}
+                    {proposal.mapped_service_name && (
+                      <p className="mt-1 break-words text-slate-500">
+                        Đang mapping: {proposal.mapped_service_name}
+                      </p>
+                    )}
                   </div>
                 )}
 

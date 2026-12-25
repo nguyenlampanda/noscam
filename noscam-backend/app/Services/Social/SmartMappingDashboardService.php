@@ -53,7 +53,7 @@ class SmartMappingDashboardService
             $suggestions = collect($review['data']);
 
             $eligible = $suggestions->filter(
-                fn ($row) => !empty($row['approval_token'])
+                fn ($row) => !empty($row['price_approval_token'])
             );
 
             $best = $eligible->first() ?? $suggestions->first();
@@ -65,8 +65,13 @@ class SmartMappingDashboardService
                     'provider_service_name',
                     'cost_per_1000',
                     'gross_profit_per_1000',
+                    'old_gross_profit_per_1000',
+                    'suggested_sell_per_1000',
+                    'mapped_service_id',
+                    'mapped_service_name',
+                    'is_shared_mapping',
                     'score',
-                    'approval_blockers',
+                    'price_approval_blockers',
                 ]))
                 : null;
 

@@ -146,6 +146,182 @@ class SmartMappingRuntimeIntegrationTest extends TestCase
 
         echo PHP_EOL."SAME_PROVIDER_PREVIEW=PASS".PHP_EOL;
 
+        // V2 approval is exercised only on the in-memory fixture.
+        $pricedReview = $approval->review($source())['data'][0];
+
+        self::assertIsString($pricedReview['price_approval_token']);
+
+        $chosenPrice = (float) $pricedReview['cost_per_1000'] + 40000;
+
+        $pricedDraft = $approval->approve(
+            $source(),
+            2,
+            $pricedReview['price_approval_token'],
+            1,
+            $chosenPrice
+        );
+
+        self::assertFalse((bool) $pricedDraft->enabled);
+
+        self::assertEquals(
+            $chosenPrice,
+            $pricedDraft->pricing['backup_sell_price_per_1000']
+        );
+
+        self::assertEquals(
+            40000,
+            $pricedDraft->pricing['approved_margin_per_1000']
+        );
+
+        self::assertNull(
+            DB::table('social_provider_services')
+                ->where('id', 2)
+                ->value('social_service_id')
+        );
+
+        $originalPrice = (float) $service()->sell_price_per_1000;
+
+        $originalAvailability = DB::table('social_provider_services')
+            ->where('id', 1)
+            ->value('provider_availability');
+
+        $runtime->setEnabled($source(), true, 1);
+
+        self::assertNull(
+            DB::table('social_provider_services')
+                ->where('id', 2)
+                ->value('social_service_id')
+        );
+
+        DB::table('social_provider_services')
+            ->where('id', 1)
+            ->update(['provider_availability' => 'unavailable']);
+
+        $quote = $runtime->quote($service());
+
+        self::assertSame(2, (int) $quote['source']->id);
+        self::assertEquals($chosenPrice, $quote['sell_price_per_1000']);
+
+        $publicModel = $service();
+        $runtime->applyCatalogPrices([$publicModel]);
+
+        self::assertEquals(
+            $chosenPrice,
+            $publicModel->sell_price_per_1000
+        );
+
+        self::assertEquals(
+            $originalPrice,
+            $service()->sell_price_per_1000
+        );
+
+        $pricingMethod = new \ReflectionMethod(
+            SocialOrderService::class,
+            'resolveOrderPricing'
+        );
+
+        $store = $service();
+
+        $qty = max(
+            (int) $store->min_quantity,
+            min(1000, (int) $store->max_quantity)
+        );
+
+        [$selectedSource, $sellAmount, $costAmount] =
+            $pricingMethod->invoke(
+                $orders,
+                $store,
+                $qty,
+                strtolower((string) $store->platform),
+                strtolower((string) $store->category)
+            );
+
+        self::assertSame(2, (int) $selectedSource->id);
+
+        self::assertEquals(
+            round($chosenPrice * $qty / 1000, 4),
+            $sellAmount
+        );
+
+        try {
+            $runtime->validateOrderSelection(
+                $store,
+                $selectedSource,
+                $qty,
+                (float) $costAmount,
+                (float) $sellAmount,
+                $chosenPrice + 1
+            );
+
+            self::fail('Stale customer price was accepted.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString(
+                'Giá dịch vụ đã thay đổi',
+                $e->getMessage()
+            );
+        }
+
+        try {
+            $runtime->validateOrderSelection(
+                $store,
+                $selectedSource,
+                $qty,
+                (float) $costAmount,
+                (float) $sellAmount
+            );
+
+            self::fail('Missing customer price was accepted.');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString(
+                'Giá dịch vụ đã thay đổi',
+                $e->getMessage()
+            );
+        }
+
+        $runtime->validateOrderSelection(
+            $store,
+            $selectedSource,
+            $qty,
+            (float) $costAmount,
+            (float) $sellAmount,
+            $chosenPrice
+        );
+
+        echo PHP_EOL."V2_BACKUP_EFFECTIVE_PRICE=PASS".PHP_EOL;
+        echo "V2_STALE_CUSTOMER_PRICE_BLOCKED=PASS".PHP_EOL;
+
+        DB::table('social_provider_services')
+            ->where('id', 1)
+            ->update(['provider_availability' => 'available']);
+
+        $restored = $runtime->quote($service());
+
+        self::assertSame(1, (int) $restored['source']->id);
+        self::assertEquals(
+            $originalPrice,
+            $restored['sell_price_per_1000']
+        );
+
+        $runtime->setEnabled($source(), false, 1);
+
+        DB::table('social_provider_services')
+            ->where('id', 1)
+            ->update(['provider_availability' => $originalAvailability]);
+
+        self::assertEquals(
+            $originalPrice,
+            $service()->sell_price_per_1000
+        );
+
+        echo "V2_ORIGINAL_PRICE_AUTO_RESTORE=PASS".PHP_EOL;
+
+        // Remove ONLY isolated test drafts before running legacy lifecycle.
+        DB::table('social_smart_mapping_events')->delete();
+        DB::table('social_smart_mapping_rules')->delete();
+
+        echo PHP_EOL."V2_PRICED_LIFECYCLE=PASS".PHP_EOL;
+
+
         /*
          * 2. Invalid approval must not create a rule.
          */

@@ -90,8 +90,20 @@ class SmartMappingRoutingPolicy
             );
         }
 
+        $backupStore = $service;
+        $pricing = SmartMappingPricing::fromRule($rule);
+
+        if ($pricing !== null && $backup !== null) {
+            $backupStore = SmartMappingPricing::backupService(
+                $service,
+                $backup,
+                $pricing
+            );
+        }
+
         if (
             $backup === null ||
+            $backupStore === null ||
             !$this->identityMatches(
                 $backup,
                 $rule,
@@ -102,7 +114,7 @@ class SmartMappingRoutingPolicy
             (string) ($primary['provider_service_id'] ?? '') ||
             !$this->eligible(
                 $backup,
-                $service,
+                $backupStore,
                 $rule['backup_fingerprint'] ?? null
             )
         ) {
@@ -126,6 +138,20 @@ class SmartMappingRoutingPolicy
         array $rule,
         string $sourceKey
     ): bool {
+        $expectedOwner = $rule['social_service_id'] ?? null;
+
+        if ($sourceKey === 'backup_source_id') {
+            $pricing = SmartMappingPricing::fromRule($rule);
+
+            if ($pricing !== null) {
+                if (!array_key_exists('backup_owner_service_id', $pricing)) {
+                    return false;
+                }
+
+                $expectedOwner = $pricing['backup_owner_service_id'];
+            }
+        }
+
         return
             !empty($row['id']) &&
             !empty($row['provider_service_id']) &&
@@ -134,7 +160,7 @@ class SmartMappingRoutingPolicy
             (string) ($row['social_provider_id'] ?? '')
                 === (string) ($rule['social_provider_id'] ?? '') &&
             (string) ($row['social_service_id'] ?? '')
-                === (string) ($rule['social_service_id'] ?? '');
+                === (string) $expectedOwner;
     }
 
     public function canServe(

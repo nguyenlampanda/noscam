@@ -39,14 +39,7 @@ class SmartMappingService
             ->where('id', '!=', $source->id)
             ->where('is_active', true)
             ->where('provider_availability', 'available')
-            ->where(function ($query) use ($source) {
-                $query
-                    ->whereNull('social_service_id')
-                    ->orWhere(
-                        'social_service_id',
-                        $source->social_service_id
-                    );
-            })
+            ->with('service:id,name')
             ->get();
 
         return $this->rank(
@@ -64,7 +57,8 @@ class SmartMappingService
             ],
             $driver,
             $factor,
-            $limit
+            $limit,
+            true
         );
     }
 
@@ -75,6 +69,7 @@ class SmartMappingService
 
         return array_merge($attributes, [
             'provider_data' => $row->provider_data ?? [],
+            'mapped_service_name' => $row->service?->name,
             'is_active' => (bool) $row->is_active,
 
             'catalog_fresh' =>
@@ -98,7 +93,8 @@ class SmartMappingService
         array $service,
         string $driver,
         float $factor = 1,
-        int $limit = 10
+        int $limit = 10,
+        bool $includeMapped = false
     ): array {
         $results = [];
 
@@ -145,11 +141,12 @@ class SmartMappingService
 
             $mapped = $candidate['social_service_id'] ?? null;
 
-            if (
+            $sharedMapping =
                 $mapped !== null &&
                 (string) $mapped !==
-                (string) $source['social_service_id']
-            ) {
+                    (string) $source['social_service_id'];
+
+            if ($sharedMapping && !$includeMapped) {
                 continue;
             }
 
@@ -157,6 +154,11 @@ class SmartMappingService
 
             $warnings = [];
             $reasons = ['Cùng provider'];
+
+            if ($sharedMapping) {
+                $warnings[] =
+                    'Server đang được dịch vụ khác sử dụng. Không được thay đổi mapping hiện tại.';
+            }
 
             if ($driver === 'vietnamfb') {
                 $oldGroup = $this->legacyGroup($source);
@@ -355,6 +357,18 @@ class SmartMappingService
                 'financially_eligible' => $sell > $cost,
                 'cost_per_1000' => round($cost, 4),
                 'old_cost_per_1000' => round($oldCost, 4),
+                'mapped_service_id' => $mapped,
+                'mapped_service_name' =>
+                    $candidate['mapped_service_name'] ?? null,
+                'is_shared_mapping' => $sharedMapping,
+                'old_gross_profit_per_1000' =>
+                    round($sell - $oldCost, 4),
+                'suggested_sell_per_1000' =>
+                    SmartMappingPricing::recommend(
+                        $sell,
+                        $oldCost,
+                        $cost
+                    ),
                 'sell_per_1000' => round($sell, 4),
                 'gross_profit_per_1000' =>
                     round($sell - $cost, 4),

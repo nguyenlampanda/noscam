@@ -50,10 +50,14 @@ class SmartMappingApprovalService
 
             $result['approval_token'] = null;
             $result['approval_blockers'] = [];
+            $result['price_approval_token'] = null;
+            $result['price_approval_blockers'] = [];
 
             if (!$candidate) {
                 $result['approval_blockers'][] =
                     'Server không còn tồn tại.';
+                $result['price_approval_blockers'] =
+                    $result['approval_blockers'];
                 continue;
             }
 
@@ -84,10 +88,6 @@ class SmartMappingApprovalService
                 $blockers[] = 'Đang có cấu hình tự động được bật.';
             }
 
-            if ($candidate->social_service_id !== null) {
-                $blockers[] = 'Server dự phòng đã được mapping.';
-            }
-
             if (
                 !$primaryHash ||
                 !$original['limits_verified'] ||
@@ -106,6 +106,62 @@ class SmartMappingApprovalService
                 )
             ) {
                 $blockers[] = 'Server gốc chưa đủ điều kiện an toàn.';
+            }
+
+            // V2: an existing mapping is not a conflict.
+            // The original owner is retained and bound to approval.
+            $priceBlockers = $blockers;
+
+            $recommend = SmartMappingPricing::recommend(
+                (float) $service['sell_price_per_1000'],
+                (float) $original['cost_per_1000'],
+                (float) $backup['cost_per_1000']
+            );
+
+            $pricedService = $service;
+
+            $pricedService['sell_price_per_1000'] =
+                $recommend ?? 0;
+
+            if (
+                !$backupHash ||
+                !$this->policy->canServe(
+                    $backup,
+                    $pricedService,
+                    $backupHash
+                )
+            ) {
+                $priceBlockers[] =
+                    'Chưa xác minh được giá vốn, giới hạn số lượng hoặc trạng thái server dự phòng.';
+            }
+
+            if ($recommend === null) {
+                $priceBlockers[] =
+                    'Không xác định được mức lãi gộp gốc dương.';
+            }
+
+            $result['price_approval_blockers'] =
+                array_values(array_unique($priceBlockers));
+
+            if ($priceBlockers === []) {
+                $result['price_approval_token'] = hash(
+                    'sha256',
+                    $this->token(
+                        $service,
+                        $original,
+                        $backup,
+                        $primaryHash,
+                        $backupHash
+                    ).'|v2|'.json_encode([
+                        'backup_owner' => $candidate->social_service_id,
+                        'recommended_sell' => $recommend,
+                    ])
+                );
+            }
+
+            // Preserve V1 compatibility for existing clients/tests.
+            if ($candidate->social_service_id !== null) {
+                $blockers[] = 'Server dự phòng đã được mapping.';
             }
 
             if (
@@ -163,7 +219,7 @@ class SmartMappingApprovalService
 
     public function rule(int $serviceId): ?object
     {
-        return DB::table('social_smart_mapping_rules')
+        $rule = DB::table('social_smart_mapping_rules')
             ->where('social_service_id', $serviceId)
             ->first([
                 'id',
@@ -175,14 +231,23 @@ class SmartMappingApprovalService
                 'last_selected_source_id',
                 'last_decision',
                 'approved_at',
+                'backup_snapshot',
             ]);
+
+        if ($rule) {
+            $rule->pricing = SmartMappingPricing::fromRule($rule);
+            unset($rule->backup_snapshot);
+        }
+
+        return $rule;
     }
 
     public function approve(
         SocialProviderService $source,
         int $backupId,
         string $token,
-        int $adminId
+        int $adminId,
+        ?float $backupSell = null
     ): object {
         $providerId = (int) $source->social_provider_id;
 
@@ -203,7 +268,8 @@ class SmartMappingApprovalService
                 $backupId,
                 $token,
                 $adminId,
-                $providerId
+                $providerId,
+                $backupSell
             ) {
                 $provider = SocialProvider::query()
                     ->lockForUpdate()
@@ -260,11 +326,15 @@ class SmartMappingApprovalService
                         (int) $row['id'] === $backupId
                 );
 
+                $tokenKey = $backupSell === null
+                    ? 'approval_token'
+                    : 'price_approval_token';
+
                 if (
                     !$selected ||
-                    empty($selected['approval_token']) ||
+                    empty($selected[$tokenKey]) ||
                     !hash_equals(
-                        $selected['approval_token'],
+                        $selected[$tokenKey],
                         $token
                     )
                 ) {
@@ -285,6 +355,21 @@ class SmartMappingApprovalService
                     );
                 }
 
+                $backupSnapshot = $this->facts->snapshot($b, $bHash);
+
+                if ($backupSell !== null) {
+                    $backupSnapshot['pricing'] =
+                        SmartMappingPricing::approved(
+                            (float) $service->sell_price_per_1000,
+                            (float) $a['cost_per_1000'],
+                            (float) $b['cost_per_1000'],
+                            $backupSell,
+                            $backup->social_service_id === null
+                                ? null
+                                : (int) $backup->social_service_id
+                        );
+                }
+
                 $values = [
                     'social_service_id' => $service->id,
                     'social_provider_id' => $providerId,
@@ -300,7 +385,7 @@ class SmartMappingApprovalService
                     ),
 
                     'backup_snapshot' => json_encode(
-                        $this->facts->snapshot($b, $bHash),
+                        $backupSnapshot,
                         JSON_UNESCAPED_UNICODE
                     ),
 
@@ -335,7 +420,7 @@ class SmartMappingApprovalService
                     'decision' => 'approved',
                     'reason' => 'admin_approved_draft',
                     'sell_price_per_1000' =>
-                        $service->sell_price_per_1000,
+                        $backupSell ?? $service->sell_price_per_1000,
                     'cost_per_1000' => $b['cost_per_1000'],
                     'admin_id' => $adminId,
                     'created_at' => now(),
