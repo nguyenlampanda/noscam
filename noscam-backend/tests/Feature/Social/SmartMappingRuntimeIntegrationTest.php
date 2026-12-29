@@ -66,6 +66,7 @@ class SmartMappingRuntimeIntegrationTest extends TestCase
 
         self::assertSame('sqlite', $db->getDriverName());
         self::assertSame(':memory:', $db->getDatabaseName());
+        \Illuminate\Support\Facades\Http::preventStrayRequests();
 
         config(['cache.default' => 'array']);
 
@@ -104,6 +105,15 @@ class SmartMappingRuntimeIntegrationTest extends TestCase
             DB::table('social_smart_mapping_rules')->count()
         );
 
+        self::assertSame([], $dashboardRow['proposal']['manual_limits_diagnostics']);
+        $savedPriceCheckedAt = DB::table('social_provider_services')->where('id', 2)->value('price_checked_at');
+        DB::table('social_provider_services')->where('id', 2)->update(['price_checked_at' => now()->subMinutes(16)]);
+        $staleRow = collect($dashboard->page(1)['data'])->firstWhere('id', 1);
+        self::assertSame(0, $staleRow['eligible_count']);
+        self::assertContains('Dự phòng: giá vốn chưa xác minh trong 15 phút.', $staleRow['proposal']['manual_limits_diagnostics']);
+        DB::table('social_provider_services')->where('id', 2)->update(['price_checked_at' => $savedPriceCheckedAt]);
+        self::assertSame('suggested', collect($dashboard->page(1)['data'])->firstWhere('id', 1)['status']);
+        echo PHP_EOL."SMART_MAPPING_DIAGNOSTICS=PASS".PHP_EOL;
         echo PHP_EOL."DASHBOARD_PREVIEW_WITHOUT_APPROVAL=PASS".PHP_EOL;
 
 
@@ -667,6 +677,107 @@ class SmartMappingRuntimeIntegrationTest extends TestCase
 
         echo "HISTORICAL_ORDERS_UNCHANGED=PASS".PHP_EOL;
         echo "FINAL_RETAIL_PRICE_UNCHANGED=PASS".PHP_EOL;
+
+
+        DB::table('social_smart_mapping_events')->delete();
+        DB::table('social_smart_mapping_rules')->delete();
+        DB::table('social_providers')->where('id', 10)->update([
+            'driver' => 'vietnamfb', 'last_synced_at' => now(), 'last_error' => null,
+        ]);
+        DB::table('social_services')->where('id', 100)->update([
+            'name' => 'Facebook Group Member', 'platform' => 'facebook', 'category' => 'member',
+            'min_quantity' => 100, 'max_quantity' => 10000, 'sell_price_per_1000' => 60000,
+        ]);
+        $metadata = json_encode(['type' => 'Default', 'min' => 1, 'max' => 1000000,
+            'min_verified' => false, 'max_verified' => false, 'provider_data' => []]);
+        foreach ([1 => 12, 2 => 3] as $id => $channel) {
+            DB::table('social_provider_services')->where('id', $id)->update([
+                'provider_service_id' => 'GROUP_MEMBER:'.$channel,
+                'provider_service_name' => 'Facebook Group Member - Channel '.$channel,
+                'cost_price_per_1000' => $id === 1 ? 20 : 30,
+                'provider_availability' => $id === 1 ? 'unavailable' : 'available',
+                'is_active' => true, 'min_quantity' => 1, 'max_quantity' => 1000000,
+                'provider_data' => $metadata, 'last_synced_at' => now(), 'price_checked_at' => now(),
+            ]);
+        }
+        $candidate = collect($approval->review($source())['data'])->first(fn($r) => (int)$r['id'] === 2);
+        self::assertNotNull($candidate);
+        self::assertNull($candidate['price_approval_token']);
+        self::assertIsString($candidate['manual_limits_token']);
+        self::assertNull($candidate['known_min_quantity']);
+        self::assertNull($candidate['known_max_quantity']);
+        self::assertEquals(70000, $candidate['suggested_sell_per_1000']);
+        foreach ([[0,1000],[200,100],[1,100000001]] as [$min,$max]) {
+            try {
+                $approval->approve($source(),2,$candidate['manual_limits_token'],1,70000,$min,$max);
+                self::fail('Invalid range accepted');
+            } catch (DomainException $e) {
+                self::assertSame(0, DB::table('social_smart_mapping_rules')->count());
+            }
+        }
+        $draft = $approval->approve($source(),2,$candidate['manual_limits_token'],1,70000,500,30000);
+        self::assertFalse((bool)$draft->enabled);
+        self::assertSame(['min_quantity'=>500,'max_quantity'=>30000],$draft->manual_limits['backup']);
+        self::assertNull($runtime->quote($service()));
+        DB::table('social_provider_services')->where('id',2)->update([
+            'provider_data'=>json_encode(['type'=>'Default','provider_data'=>['max'=>20000]]),
+        ]);
+        try {
+            $runtime->setEnabled($source(),true,1);
+            self::fail('Changed provider limits accepted');
+        } catch (DomainException $e) {
+            self::assertFalse((bool)$approval->rule(100)->enabled);
+        }
+        DB::table('social_provider_services')->where('id',2)->update(['provider_data'=>$metadata]);
+        $runtime->setEnabled($source(),true,1);
+        $q=$runtime->quote($service());
+        self::assertSame(2,(int)$q['source']->id);
+        self::assertSame(500,$q['min_quantity']);
+        self::assertSame(30000,$q['max_quantity']);
+        self::assertEquals(70000,$q['sell_price_per_1000']);
+        $catalog=$service();
+        $runtime->applyCatalogPrices([$catalog]);
+        self::assertEquals(500,$catalog->min_quantity);
+        self::assertEquals(30000,$catalog->max_quantity);
+        self::assertEquals(70000,$catalog->sell_price_per_1000);
+        self::assertEquals(10000,$service()->max_quantity);
+        self::assertEquals(60000,$service()->sell_price_per_1000);
+        $checkout=new \ReflectionMethod(SocialOrderService::class,'resolveOrderPricing');
+        foreach ([499,30001] as $qty) {
+            try {
+                $checkout->invoke($orders,$service(),$qty,'facebook','member');
+                self::fail('Invalid checkout quantity accepted');
+            } catch (RuntimeException $e) {
+                self::assertStringContainsString('Số lượng',$e->getMessage());
+            }
+        }
+        [$selected,$sellAmount,$costAmount]=$checkout->invoke($orders,$service(),15000,'facebook','member');
+        self::assertSame(2,(int)$selected->id);
+        self::assertEquals(1050000,$sellAmount);
+        self::assertEquals(450000,$costAmount);
+        $runtime->validateOrderSelection($service(),$selected,15000,(float)$costAmount,(float)$sellAmount,70000);
+        try {
+            $runtime->validateOrderSelection($service(),$selected,30001,900030,2100070,70000);
+            self::fail('Invalid transaction quantity accepted');
+        } catch (RuntimeException $e) {
+            self::assertStringContainsString('Số lượng',$e->getMessage());
+        }
+        DB::table('social_provider_services')->where('id',1)->update([
+            'provider_availability'=>'available','last_synced_at'=>now(),'price_checked_at'=>now(),
+        ]);
+        $q=$runtime->quote($service());
+        self::assertSame(1,(int)$q['source']->id);
+        self::assertSame(100,$q['min_quantity']);
+        self::assertSame(10000,$q['max_quantity']);
+        self::assertEquals(60000,$q['sell_price_per_1000']);
+        $runtime->setEnabled($source(),false,1);
+        self::assertEquals(1000000,DB::table('social_provider_services')->where('id',2)->value('max_quantity'));
+        self::assertSame($historyBefore,json_encode(DB::table('social_orders')->orderBy('id')->get()));
+        $known=['provider_driver'=>'standard_smm','limits_verified'=>true,'min_quantity'=>500,'max_quantity'=>20000];
+        self::assertNull(\App\Services\Social\SmartMappingLimits::apply($known,['min_quantity'=>100,'max_quantity'=>20000]));
+        self::assertNull(\App\Services\Social\SmartMappingLimits::apply($known,['min_quantity'=>500,'max_quantity'=>30000]));
+        self::assertNotNull(\App\Services\Social\SmartMappingLimits::apply($known,['min_quantity'=>500,'max_quantity'=>10000]));
+        echo "V21_MANUAL_LIMITS_LIFECYCLE=PASS".PHP_EOL;
 
         echo "COMPLETE_SMART_MAPPING_LIFECYCLE=PASS".PHP_EOL;
     }

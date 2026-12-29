@@ -102,6 +102,7 @@ class SmartMappingSourceFacts
             'provider_service_name' =>
                 (string) $row->provider_service_name,
 
+            'provider_driver' => $driver,
             'provider_status' => $provider?->status ?? 'inactive',
 
             'provider_auto_sync' =>

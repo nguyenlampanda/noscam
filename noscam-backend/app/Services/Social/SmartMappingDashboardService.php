@@ -28,6 +28,7 @@ class SmartMappingDashboardService
                         'smart_rules.backup_source_id',
                         'social_provider_services.id'
                     )
+                    ->whereColumn('smart_rules.social_service_id', 'social_provider_services.social_service_id')
                     ->where('smart_rules.enabled', true);
             })
             ->orderByRaw(
@@ -53,7 +54,7 @@ class SmartMappingDashboardService
             $suggestions = collect($review['data']);
 
             $eligible = $suggestions->filter(
-                fn ($row) => !empty($row['price_approval_token'])
+                fn ($row) => !empty($row['manual_limits_token'])
             );
 
             $best = $eligible->first() ?? $suggestions->first();
@@ -71,7 +72,8 @@ class SmartMappingDashboardService
                     'mapped_service_name',
                     'is_shared_mapping',
                     'score',
-                    'price_approval_blockers',
+                    'manual_limits_blockers',
+                    'manual_limits_diagnostics',
                 ]))
                 : null;
 

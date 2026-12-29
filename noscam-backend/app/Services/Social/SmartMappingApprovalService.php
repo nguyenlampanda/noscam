@@ -52,6 +52,11 @@ class SmartMappingApprovalService
             $result['approval_blockers'] = [];
             $result['price_approval_token'] = null;
             $result['price_approval_blockers'] = [];
+            $result['manual_limits_token'] = null;
+            $result['manual_limits_diagnostics'] = [];
+            $result['manual_limits_blockers'] = ['Server chưa đủ điều kiện.'];
+            $result['known_min_quantity'] = null;
+            $result['known_max_quantity'] = null;
 
             if (!$candidate) {
                 $result['approval_blockers'][] =
@@ -88,6 +93,7 @@ class SmartMappingApprovalService
                 $blockers[] = 'Đang có cấu hình tự động được bật.';
             }
 
+            $manualBlockers = $blockers;
             if (
                 !$primaryHash ||
                 !$original['limits_verified'] ||
@@ -153,6 +159,71 @@ class SmartMappingApprovalService
                         $primaryHash,
                         $backupHash
                     ).'|v2|'.json_encode([
+                        'backup_owner' => $candidate->social_service_id,
+                        'recommended_sell' => $recommend,
+                    ])
+                );
+            }
+
+
+            $known = SmartMappingLimits::known($backup);
+            $result['known_min_quantity'] = $known['min_quantity'];
+            $result['known_max_quantity'] = $known['max_quantity'];
+            $limits = SmartMappingLimits::config(
+                $service, $original, $backup,
+                $known['min_quantity'] ?? 1,
+                min($known['max_quantity'] ?? SmartMappingLimits::MAX, SmartMappingLimits::MAX)
+            );
+            if (!$primaryHash || !$backupHash || !$original['availability_verified'] || !$limits || $recommend === null) {
+                $manualBlockers[] = 'Chưa xác minh đủ thông số, trạng thái hoặc giá vốn.';
+            } else {
+                $aManual = SmartMappingLimits::apply($original, $limits['primary']);
+                $bManual = SmartMappingLimits::apply($backup, $limits['backup']);
+                if (($original['provider_availability'] === 'available'
+                    && !$this->policy->canServe($aManual, $service, $primaryHash))
+                    || !$this->policy->canServe($bManual, array_replace($pricedService, $limits['backup']), $backupHash)) {
+                    $manualBlockers[] = 'Server chưa đủ điều kiện an toàn về giá hoặc trạng thái.';
+                }
+            }
+            $result['manual_limits_blockers'] = array_values(array_unique($manualBlockers));
+            if ($manualBlockers !== []) {
+                $diagnostics = [];
+                foreach ([['Gốc', $original], ['Dự phòng', $backup]] as [$label, $facts]) {
+                    $mustServe = $label === 'Dự phòng' || $facts['provider_availability'] === 'available';
+                    if (!$facts['availability_verified']) {
+                        $diagnostics[] = $label.': trạng thái chưa xác minh hoặc đồng bộ quá 30 phút.';
+                    }
+                    if ($mustServe && !$facts['catalog_fresh']) {
+                        $diagnostics[] = $label.': dữ liệu server chưa đồng bộ trong 30 phút.';
+                    }
+                    if ($mustServe && !$facts['price_fresh']) {
+                        $diagnostics[] = $label.': giá vốn chưa xác minh trong 15 phút.';
+                    }
+                    if ($label === 'Dự phòng' && $facts['provider_availability'] !== 'available') {
+                        $diagnostics[] = 'Dự phòng: provider chưa xác nhận đang cung cấp.';
+                    }
+                    if (!$this->policy->fingerprint($facts)) {
+                        $diagnostics[] = $label.': thiếu thông tin định danh hoặc hợp đồng server.';
+                    }
+                    if ($facts['provider_driver'] !== 'vietnamfb' && !$facts['limits_verified']) {
+                        $diagnostics[] = $label.': Min/Max của provider chưa được xác minh.';
+                    }
+                    if (!$facts['is_active']) {
+                        $diagnostics[] = $label.': server đã bị tắt.';
+                    }
+                }
+                if (!$limits) {
+                    $diagnostics[] = 'Giới hạn Min/Max hiện tại không tương thích hoặc chưa đủ dữ liệu.';
+                }
+                if ($recommend === null) {
+                    $diagnostics[] = 'Chưa xác định được lãi gộp gốc dương.';
+                }
+                $result['manual_limits_diagnostics'] = array_values(array_unique($diagnostics));
+            }
+            if ($manualBlockers === []) {
+                $result['manual_limits_token'] = hash('sha256',
+                    $this->token($service, $original, $backup, $primaryHash, $backupHash)
+                    .'|v21|'.json_encode([
                         'backup_owner' => $candidate->social_service_id,
                         'recommended_sell' => $recommend,
                     ])
@@ -236,6 +307,7 @@ class SmartMappingApprovalService
 
         if ($rule) {
             $rule->pricing = SmartMappingPricing::fromRule($rule);
+            $rule->manual_limits = SmartMappingLimits::fromRule($rule);
             unset($rule->backup_snapshot);
         }
 
@@ -247,7 +319,9 @@ class SmartMappingApprovalService
         int $backupId,
         string $token,
         int $adminId,
-        ?float $backupSell = null
+        ?float $backupSell = null,
+        ?int $backupMin = null,
+        ?int $backupMax = null
     ): object {
         $providerId = (int) $source->social_provider_id;
 
@@ -269,7 +343,9 @@ class SmartMappingApprovalService
                 $token,
                 $adminId,
                 $providerId,
-                $backupSell
+                $backupSell,
+                $backupMin,
+                $backupMax
             ) {
                 $provider = SocialProvider::query()
                     ->lockForUpdate()
@@ -326,9 +402,12 @@ class SmartMappingApprovalService
                         (int) $row['id'] === $backupId
                 );
 
-                $tokenKey = $backupSell === null
-                    ? 'approval_token'
-                    : 'price_approval_token';
+                $manual = $backupMin !== null || $backupMax !== null;
+                if ($manual && ($backupSell === null || !SmartMappingLimits::range($backupMin, $backupMax))) {
+                    throw new DomainException('Min/Max hoặc giá bán không hợp lệ.');
+                }
+                $tokenKey = $manual ? 'manual_limits_token'
+                    : ($backupSell === null ? 'approval_token' : 'price_approval_token');
 
                 if (
                     !$selected ||
@@ -368,6 +447,20 @@ class SmartMappingApprovalService
                                 ? null
                                 : (int) $backup->social_service_id
                         );
+                }
+
+
+                if ($manual) {
+                    $store = $this->facts->service($service);
+                    $limits = SmartMappingLimits::config($store, $a, $b, $backupMin, $backupMax);
+                    if (!$limits || !$this->policy->canServe(
+                        SmartMappingLimits::apply($b, $limits['backup']),
+                        array_replace($store, $limits['backup'], ['sell_price_per_1000' => $backupSell]),
+                        $bHash
+                    )) {
+                        throw new DomainException('Min/Max vượt giới hạn đã biết hoặc server không an toàn.');
+                    }
+                    $backupSnapshot['manual_limits'] = $limits;
                 }
 
                 $values = [
@@ -418,7 +511,7 @@ class SmartMappingApprovalService
                     'from_source_id' => $primary->id,
                     'to_source_id' => $backup->id,
                     'decision' => 'approved',
-                    'reason' => 'admin_approved_draft',
+                    'reason' => $manual ? 'admin_approved_manual_limits' : 'admin_approved_draft',
                     'sell_price_per_1000' =>
                         $backupSell ?? $service->sell_price_per_1000,
                     'cost_per_1000' => $b['cost_per_1000'],

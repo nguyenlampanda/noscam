@@ -171,6 +171,16 @@ class SmartMappingRuntime
         return (float) $context['service']->sell_price_per_1000;
     }
 
+
+    private function effectiveLimits(array $context, array $decision): array
+    {
+        $manual = SmartMappingLimits::fromRule($context['rule']);
+        if ($decision['action'] === 'backup' && $manual !== null) {
+            return $manual['backup'] ?? [];
+        }
+        return SmartMappingLimits::bounds($this->facts->service($context['service']));
+    }
+
     public function quote(SocialService $service): ?array
     {
         $context = $this->context((int) $service->id);
@@ -187,6 +197,7 @@ class SmartMappingRuntime
             'sell_price_per_1000' => $source
                 ? $this->effectivePrice($context, $decision)
                 : null,
+            ...($source ? $this->effectiveLimits($context, $decision) : ['min_quantity' => null, 'max_quantity' => null]),
             'requires_price_confirmation' =>
                 SmartMappingPricing::fromRule($context['rule']) !== null,
         ];
@@ -223,6 +234,10 @@ class SmartMappingRuntime
                     'sell_price_per_1000',
                     $quote['sell_price_per_1000']
                 );
+                if ($quote['source']) {
+                    $service->setAttribute('min_quantity', $quote['min_quantity']);
+                    $service->setAttribute('max_quantity', $quote['max_quantity']);
+                }
             }
         }
     }
@@ -265,7 +280,9 @@ class SmartMappingRuntime
 
             if (
                 !$current ||
-                (int) $current->social_service_id !== (int) $service->id
+                (int) $current->social_service_id !== (int) $service->id ||
+                !$context['service'] ||
+                !SmartMappingLimits::contains($this->facts->service($context['service']), $quantity)
             ) {
                 throw new RuntimeException(
                     'Mapping vừa thay đổi. Vui lòng đặt lại đơn.'
@@ -288,6 +305,11 @@ class SmartMappingRuntime
             throw new RuntimeException(
                 'Nguồn hoặc giá dịch vụ vừa thay đổi. Vui lòng thử lại.'
             );
+        }
+
+
+        if (!SmartMappingLimits::contains($this->effectiveLimits($context, $decision), $quantity)) {
+            throw new RuntimeException('Số lượng không nằm trong giới hạn dịch vụ.');
         }
 
         $price = $this->effectivePrice($context, $decision);
@@ -429,11 +451,25 @@ class SmartMappingRuntime
                     }
                 }
 
+
+                $manual = SmartMappingLimits::fromRule($rule);
+                if ($manual !== null) {
+                    if (!SmartMappingLimits::validConfig($manual)) {
+                        throw new DomainException('Snapshot Min/Max không hợp lệ.');
+                    }
+                    $a = SmartMappingLimits::apply($a, $manual['primary']);
+                    $b = SmartMappingLimits::apply($b, $manual['backup']);
+                    if (!$a || !$b) {
+                        throw new DomainException('Min/Max đã thay đổi. Hãy duyệt lại.');
+                    }
+                    $store = array_replace($store, $manual['backup']);
+                }
+
                 if (
                     $this->policy->fingerprint($a)
                         !== $rule->primary_fingerprint ||
                     !$a['availability_verified'] ||
-                    !$a['limits_verified'] ||
+                    (!$a['limits_verified'] && empty($a['_approved_limits'])) ||
                     !$this->policy->canServe(
                         $b,
                         $store,

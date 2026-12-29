@@ -56,6 +56,20 @@ class SmartMappingRoutingPolicy
             );
         }
 
+
+        $manual = SmartMappingLimits::fromRule($rule);
+        if ($manual !== null) {
+            if (!SmartMappingLimits::validConfig($manual)) {
+                return $this->decision('blocked', 'invalid_manual_limits');
+            }
+            $adjusted = SmartMappingLimits::apply($primary, $manual['primary']);
+            if ($adjusted !== null) {
+                $primary = $adjusted;
+            } else {
+                $primary['limits_verified'] = false;
+            }
+        }
+
         $primaryEligible = $this->eligible(
             $primary,
             $service,
@@ -99,6 +113,12 @@ class SmartMappingRoutingPolicy
                 $backup,
                 $pricing
             );
+        }
+
+
+        if ($manual !== null && $backup !== null && $backupStore !== null) {
+            $backup = SmartMappingLimits::apply($backup, $manual['backup']);
+            $backupStore = array_replace($backupStore, $manual['backup']);
         }
 
         if (
@@ -187,7 +207,7 @@ class SmartMappingRoutingPolicy
             !$this->enabled($row['availability_verified'] ?? false) ||
             !$this->enabled($row['catalog_fresh'] ?? false) ||
             !$this->enabled($row['price_fresh'] ?? false) ||
-            !$this->enabled($row['limits_verified'] ?? false)
+            (!$this->enabled($row['limits_verified'] ?? false) && empty($row['_approved_limits']))
         ) {
             return false;
         }
@@ -214,8 +234,9 @@ class SmartMappingRoutingPolicy
             return false;
         }
 
-        $min = (int) ($row['min_quantity'] ?? 0);
-        $max = (int) ($row['max_quantity'] ?? 0);
+        $limits = $row['_approved_limits'] ?? $row;
+        $min = (int) ($limits['min_quantity'] ?? 0);
+        $max = (int) ($limits['max_quantity'] ?? 0);
 
         $serviceMin = (int) ($service['min_quantity'] ?? 0);
         $serviceMax = (int) ($service['max_quantity'] ?? 0);

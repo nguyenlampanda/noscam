@@ -373,6 +373,8 @@ class AdminSocialServiceController extends Controller
     ): \Illuminate\Http\JsonResponse {
         $data = $request->validate([
             'backup_source_id' => ['required', 'integer', 'min:1'],
+            'backup_min_quantity' => ['required_with:backup_max_quantity', 'integer', 'min:1', 'max:100000000'],
+            'backup_max_quantity' => ['required_with:backup_min_quantity', 'integer', 'min:1', 'max:100000000', 'gte:backup_min_quantity'],
             'approval_token' => ['required', 'string', 'size:64'],
             'backup_sell_price_per_1000' => [
                 'sometimes', 'required', 'numeric',
@@ -388,7 +390,9 @@ class AdminSocialServiceController extends Controller
                 (int) $request->user()->id,
                 isset($data['backup_sell_price_per_1000'])
                     ? (float) $data['backup_sell_price_per_1000']
-                    : null
+                    : null,
+                isset($data['backup_min_quantity']) ? (int)$data['backup_min_quantity'] : null,
+                isset($data['backup_max_quantity']) ? (int)$data['backup_max_quantity'] : null
             );
 
             return response()->json([

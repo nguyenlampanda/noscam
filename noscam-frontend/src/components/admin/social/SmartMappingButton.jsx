@@ -6,6 +6,7 @@ import React, {
 } from 'react'
 
 import { adminService } from '../../../services/adminService'
+import './SmartMappingCompact.css'
 
 const formatMoney = (value) =>
   `${Number(value || 0).toLocaleString('vi-VN')}đ`
@@ -33,6 +34,32 @@ export default function SmartMappingButton({
   const [approving, setApproving] = useState(false)
   const [approvalMessage, setApprovalMessage] = useState('')
   const [prices, setPrices] = useState({})
+  const [ranges, setRanges] = useState({})
+
+  function selectedRange(result) {
+    const saved = Number(rule?.backup_source_id) === Number(result.id)
+      ? rule?.manual_limits?.backup : null
+    return {
+      min: ranges[result.id]?.min ?? String(saved?.min_quantity ?? result.known_min_quantity ?? ''),
+      max: ranges[result.id]?.max ?? String(saved?.max_quantity ?? result.known_max_quantity ?? ''),
+    }
+  }
+
+  function changeRange(result, key, value) {
+    setRanges(previous => ({
+      ...previous, [result.id]: {...selectedRange(result), ...previous[result.id], [key]: value},
+    }))
+  }
+
+  function validRange(result) {
+    const {min, max} = selectedRange(result)
+    const a = Number(min), b = Number(max)
+    return /^\d+$/.test(min) && /^\d+$/.test(max) &&
+      Number.isSafeInteger(a) && Number.isSafeInteger(b) &&
+      a >= 1 && b >= a && b <= 100000000 &&
+      (result.known_min_quantity == null || a >= Number(result.known_min_quantity)) &&
+      (result.known_max_quantity == null || b <= Number(result.known_max_quantity))
+  }
 
   function suggestedPrice(result) {
     const value = result.suggested_sell_per_1000
@@ -48,7 +75,8 @@ export default function SmartMappingButton({
   }
 
   function selectedPrice(result) {
-    return prices[result.id] ?? String(suggestedPrice(result))
+    const saved = Number(rule?.backup_source_id) === Number(result.id) ? rule?.pricing?.backup_sell_price_per_1000 : null
+    return prices[result.id] ?? String(saved ?? suggestedPrice(result))
   }
 
   function validPrice(result) {
@@ -85,6 +113,7 @@ export default function SmartMappingButton({
     setError('')
     setResults([])
     setPrices({})
+    setRanges({})
     setRule(null)
     setApprovalMessage('')
     setApproving(false)
@@ -122,16 +151,17 @@ export default function SmartMappingButton({
 
   async function approve(result) {
     if (
-      !result.price_approval_token ||
-      !validPrice(result) ||
+      !result.manual_limits_token ||
+      !validPrice(result) || !validRange(result) ||
       approving ||
       Number(rule?.enabled) === 1
     ) return
 
+    const range = selectedRange(result)
     const price = Number(selectedPrice(result))
 
     if (!window.confirm(
-      `Duyệt ${result.provider_service_name} với giá bán ${formatMoney(price)}/1.000? Chưa bật tự động.`
+      `Duyệt ${result.provider_service_name} với giá bán ${formatMoney(price)}/1.000? Min/Max: ${range.min}–${range.max}. Chưa bật tự động.`
     )) return
 
     const requestId = requestRef.current
@@ -144,7 +174,9 @@ export default function SmartMappingButton({
         item.id,
         {
           backup_source_id: result.id,
-          approval_token: result.price_approval_token,
+          approval_token: result.manual_limits_token,
+          backup_min_quantity: Number(range.min),
+          backup_max_quantity: Number(range.max),
           backup_sell_price_per_1000: price,
         },
       )
@@ -154,7 +186,7 @@ export default function SmartMappingButton({
       if (requestId === requestRef.current) {
         setRule(response?.data?.data ?? response?.data ?? response)
         setApprovalMessage(
-          'Đã lưu server và giá bán dự phòng. Chưa bật tự động.',
+          'Đã lưu server, giá bán và Min/Max. Chưa bật tự động.',
         )
       }
     } catch (err) {
@@ -224,7 +256,7 @@ export default function SmartMappingButton({
       <button
         type="button"
         onClick={open}
-        className="mt-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+        className="sm-ui-open"
       >
         {buttonLabel}
       </button>
@@ -236,9 +268,9 @@ export default function SmartMappingButton({
           requestRef.current += 1
           setLoading(false)
         }}
-        className="fixed inset-0 m-auto max-h-[88dvh] w-[94vw] max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-0 text-left text-slate-900 shadow-xl backdrop:bg-slate-950/50"
+        className="sm-ui-dialog"
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-200 bg-white p-4">
+        <div className="sm-ui-dialog-header">
           <div className="min-w-0">
             <h2
               id={headingId}
@@ -261,8 +293,8 @@ export default function SmartMappingButton({
           </button>
         </div>
 
-        <div className="space-y-4 p-4">
-          <section className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+        <div className="sm-ui-body">
+          <section className="sm-ui-origin">
             <div className="text-xs font-semibold text-slate-500">
               Server đang mapping
             </div>
@@ -299,7 +331,7 @@ export default function SmartMappingButton({
           </section>
 
           {item.service?.name && (
-            <section className="rounded-xl border border-slate-200 p-3">
+            <section className="sm-ui-sales-copy">
               <h3 className="text-xs font-bold text-slate-700">
                 Nội dung bán hàng hiện tại
               </h3>
@@ -311,10 +343,7 @@ export default function SmartMappingButton({
                   {item.service.description}
                 </p>
               )}
-              <p className="mt-2 text-xs text-slate-500">
-                Giữ nguyên nội dung đang bán.
-                Có thể đối chiếu với tên server đề xuất bên dưới.
-              </p>
+
             </section>
           )}
 
@@ -354,6 +383,13 @@ export default function SmartMappingButton({
                     </p>
                   </div>
                 </div>
+              )}
+
+
+              {rule.manual_limits?.backup && (
+                <p className="mt-3 rounded-lg bg-slate-100 p-3 text-sm font-bold">
+                  Min/Max đã duyệt: {formatNumber(rule.manual_limits.backup.min_quantity)} – {formatNumber(rule.manual_limits.backup.max_quantity)}
+                </p>
               )}
 
               {Number(rule.primary_source_id) === Number(item.id) && (
@@ -427,25 +463,31 @@ export default function SmartMappingButton({
                 </h3>
 
                 <span className="text-xs text-slate-500">
-                  Cần xác minh
+                  {results.filter(r => r.manual_limits_token).length} có thể duyệt
                 </span>
               </div>
 
-              <div className="space-y-3">
+              <div className="sm-ui-candidates">
                 {results.map((result) => (
                   <article
                     key={result.id}
-                    className="min-w-0 rounded-xl border border-slate-200 p-3"
+                    className="sm-ui-candidate"
+                    data-tone={Number(rule?.backup_source_id) === Number(result.id) ? 'saved' : result.manual_limits_token ? 'eligible' : 'blocked'}
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <div className="sm-ui-candidate-header">
                       <div className="min-w-0">
-                        <div className="break-words text-sm font-bold">
+                        <div className="break-words text-base font-black text-slate-950">
                           {result.provider_service_name}
                         </div>
 
                         <div className="mt-1 text-xs text-slate-500">
                           ID: {result.provider_service_id}
                         </div>
+                        <span className="sm-ui-candidate-status">
+                          {Number(rule?.backup_source_id) === Number(result.id)
+                            ? 'Đã lưu dự phòng'
+                            : result.manual_limits_token ? 'Có thể duyệt' : 'Cần xác minh'}
+                        </span>
                       </div>
 
                       <div className="shrink-0 text-right">
@@ -459,7 +501,7 @@ export default function SmartMappingButton({
                       </div>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-1 gap-3 border-y border-slate-100 py-3 sm:grid-cols-3">
+                    <div className="sm-ui-metrics">
                       <div>
                         <div className="text-xs text-slate-500">
                           Giá vốn mới / 1.000
@@ -497,7 +539,7 @@ export default function SmartMappingButton({
                       </div>
                     </div>
 
-                    <div className="mt-3 space-y-2 rounded-lg border border-slate-200 p-3">
+                    <div className="sm-ui-price-editor">
                       <p className="text-xs text-slate-600">
                         {result.mapped_service_id
                           ? `Đang mapping: ${result.mapped_service_name || result.mapped_service_id}. Không chuyển quyền sở hữu mapping này.`
@@ -556,15 +598,31 @@ export default function SmartMappingButton({
                       )}
                     </div>
 
-                    <div className="mt-3 text-xs text-slate-600">
-                      Min / Max:{' '}
-                      {formatNumber(result.min_quantity)}
-                      {' / '}
-                      {formatNumber(result.max_quantity)}
+                    <div className="sm-ui-limits">
+                      <p className="text-sm font-bold">Giới hạn số lượng dự phòng</p>
+                      <div className="mt-2 grid grid-cols-2 gap-3">
+                        {['min', 'max'].map(key => (
+                          <label key={key} className="min-w-0 text-xs font-bold text-slate-700">
+                            {key === 'min' ? 'Min' : 'Max'}
+                            <input type="number" inputMode="numeric" min="1" max="100000000" step="1"
+                              value={selectedRange(result)[key]}
+                              placeholder={key === 'min' ? 'Nhập Min' : 'Nhập Max'}
+                              disabled={approving || Number(rule?.enabled) === 1}
+                              onChange={event => changeRange(result, key, event.target.value)}
+                              className="mt-1 block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm font-semibold"
+                            />
+                          </label>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-xs text-slate-600">
+                        Provider: {result.known_min_quantity ?? 'Chưa rõ'} – {result.known_max_quantity ?? 'Chưa rõ'}
+                      </p>
+                      {!validRange(result) && <p role="alert" className="mt-1 text-xs text-red-700">Nhập Min/Max hợp lệ, không vượt giới hạn đã biết.</p>}
+                      {validRange(result) && <p className="mt-1 text-xs text-emerald-700">Áp dụng khi sử dụng server dự phòng.</p>}
                     </div>
 
                     {result.reasons?.length > 0 && (
-                      <ul className="mt-3 list-disc space-y-1 pl-4 text-xs text-slate-600">
+                      <ul className="sm-ui-reasons list-disc space-y-1 pl-4 text-xs text-slate-600">
                         {result.reasons.map((reason, index) => (
                           <li key={index}>{reason}</li>
                         ))}
@@ -572,7 +630,7 @@ export default function SmartMappingButton({
                     )}
 
                     {result.warnings?.length > 0 && (
-                      <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2.5">
+                      <div className="sm-ui-warnings rounded-lg border border-amber-200 bg-amber-50 p-2.5">
                         <div className="text-xs font-bold text-amber-800">
                           Cần kiểm tra
                         </div>
@@ -584,10 +642,11 @@ export default function SmartMappingButton({
                         </ul>
                       </div>
                     )}
-                    {result.price_approval_blockers?.length > 0 && (
-                      <div className="mt-3 space-y-1 text-xs text-slate-500">
-                        {result.price_approval_blockers.map((blocker, index) => (
-                          <div key={index}>{blocker}</div>
+                    {result.manual_limits_blockers?.length > 0 && (
+                      <div className="sm-ui-diagnostic mt-3 space-y-1 text-xs">
+                        <strong className="sm-ui-diagnostic-title">Lý do chưa thể duyệt</strong>
+                        {[...new Set([...(result.manual_limits_diagnostics || []), ...result.manual_limits_blockers])].map(blocker => (
+                          <div key={blocker}>{blocker}</div>
                         ))}
                       </div>
                     )}
@@ -596,18 +655,18 @@ export default function SmartMappingButton({
                       type="button"
                       disabled={
                         approving ||
-                        !result.price_approval_token ||
-                        !validPrice(result) ||
+                        !result.manual_limits_token ||
+                        !validPrice(result) || !validRange(result) ||
                         Number(rule?.enabled) === 1
                       }
                       onClick={() => approve(result)}
-                      className="mt-3 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white hover:bg-slate-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
+                      className="sm-ui-approve"
                     >
                       {approving
                         ? 'Đang lưu...'
                         : Number(rule?.backup_source_id) === Number(result.id)
-                          ? 'Cập nhật giá đã duyệt'
-                          : 'Duyệt server và giá bán'}
+                          ? 'Cập nhật giá và Min/Max'
+                          : 'Duyệt server, giá và Min/Max'}
                     </button>
                   </article>
                 ))}

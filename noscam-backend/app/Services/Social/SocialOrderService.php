@@ -31,8 +31,8 @@ class SocialOrderService
         }
 
         if (
-            $quantity < (int) $service->min_quantity ||
-            $quantity > (int) $service->max_quantity
+            $quantity < 1 ||
+            $quantity > SmartMappingLimits::MAX
         ) {
             throw new RuntimeException('Số lượng không nằm trong giới hạn dịch vụ.');
         }
@@ -76,6 +76,14 @@ class SocialOrderService
             throw new RuntimeException(
                 'Dịch vụ đang tạm ngưng do chưa có nguồn API an toàn.'
             );
+        }
+
+
+        $limits = $quote === null
+            ? ['min_quantity' => $service->min_quantity, 'max_quantity' => $service->max_quantity]
+            : $quote;
+        if (!SmartMappingLimits::contains($limits, $quantity)) {
+            throw new RuntimeException('Số lượng không nằm trong giới hạn dịch vụ.');
         }
 
         $managedSource = $quote['source'] ?? null;
@@ -303,8 +311,8 @@ class SocialOrderService
         }
 
         if (
-            $quantity < (int) $service->min_quantity ||
-            $quantity > (int) $service->max_quantity
+            $quantity < 1 ||
+            $quantity > SmartMappingLimits::MAX
         ) {
             throw new RuntimeException(
                 'Số lượng không nằm trong giới hạn dịch vụ.'
