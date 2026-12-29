@@ -452,20 +452,10 @@ function Header() {
                         }
                         className="block rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-slate-50"
                       >
-                        Đơn của tôi
+                        Lịch sử đơn hàng
                       </Link>
 
-                      <Link
-                        to="/my-digital-orders"
-                        onClick={() =>
-                          setAccountOpen(
-                            false,
-                          )
-                        }
-                        className="block rounded-xl px-3 py-2.5 text-sm font-bold hover:bg-slate-50"
-                      >
-                        Đơn dịch vụ số
-                      </Link>
+
 
                       <Link
                         to="/profile"
@@ -584,8 +574,7 @@ function Header() {
               {[
                 ['Ví của tôi', '/wallet'],
                 ['Thống kê chi tiêu', '/spending'],
-                ['Đơn của tôi', '/my-orders'],
-                ['Đơn dịch vụ số', '/my-digital-orders'],
+                ['Lịch sử đơn hàng', '/my-orders'],
                 ['Thông tin tài khoản', '/profile'],
               ].map(([label, route]) => (
                 <Link

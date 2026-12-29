@@ -1,7 +1,8 @@
+// nsc-social-compact-v1
+import './SocialServicesCompact.css'
 import { FeatureUnavailable, useFeatureAvailability } from '../components/PublicWebsiteFeatures'
 import { PublicSettingText } from '../components/PublicWebsiteSettings'
 import { lazy as lazyDigital, Suspense as DigitalSuspense } from 'react'
-import CustomerHomepage from '../components/customer-homepage/CustomerHomepage'
 import useCustomerSession from '../components/customer-homepage/useCustomerSession'
 import {
   saveOrderDraft,
@@ -289,6 +290,47 @@ function supportsChannelReaction(service) {
   return isFacebookLikeService(service)
 }
 
+
+function NoScamNewYearGreeting() {
+  const [paused, setPaused] = useState(false);
+
+  const greeting =
+    "NoScam.vn kính chúc Quý khách năm mới 2027 an khang, thịnh vượng, vạn sự như ý! Cảm ơn Quý khách đã luôn tin tưởng và đồng hành cùng NoScam.vn.";
+
+  return (
+    <section
+      className="nsc-newyear-banner nsc-newyear-clean"
+      aria-label="Chúc mừng năm mới 2027"
+    >
+      <div className="nsc-newyear-clean-label">
+        <span className="nsc-newyear-clean-desktop">
+          ✦ CHÚC MỪNG NĂM MỚI 2027
+        </span>
+        <span className="nsc-newyear-clean-mobile">
+          ✦ 2027
+        </span>
+      </div>
+
+      <button
+        type="button"
+        className="nsc-newyear-clean-window"
+        onClick={() => setPaused(value => !value)}
+        aria-pressed={paused}
+        aria-label={`${greeting} — ${paused ? "Tiếp tục chuyển động" : "Tạm dừng chuyển động"}`}
+      >
+        <span
+          className="nsc-newyear-clean-track"
+          style={{ animationPlayState: paused ? "paused" : "running" }}
+          aria-hidden="true"
+        >
+          <span>{greeting}</span>
+          <span>{greeting}</span>
+        </span>
+      </button>
+    </section>
+  );
+}
+
 export default function SocialServicesPage() {
   const token = useCustomerSession()
 
@@ -542,6 +584,19 @@ function SocialServicesContent({ customerSessionToken }) {
 
   const availableCategories =
     useMemo(() => {
+      const preferred = [
+        'follow', 'followers', 'sub', 'subscribe',
+        'like', 'comment', 'share', 'view',
+        'reaction', 'member', 'save', 'repost'
+      ]
+
+      const rank = (value) => {
+        if (value === 'other') return 999
+        const index = preferred.indexOf(value)
+        return index < 0 ? 100 : index
+      }
+
+
       return [
         ...new Set(
           platformServices
@@ -554,7 +609,7 @@ function SocialServicesContent({ customerSessionToken }) {
             )
             .filter(Boolean),
         ),
-      ]
+      ].sort((a, b) => rank(a) - rank(b))
     }, [platformServices])
 
   const categoryServices =
@@ -1788,181 +1843,50 @@ function SocialServicesContent({ customerSessionToken }) {
         <div className="mx-auto max-w-6xl">
 
 
-          {customerSessionToken && (
-            <CustomerHomepage
-              key={customerSessionToken}
-              token={customerSessionToken}
-              services={services}
-              selected={selected}
-              target={target}
-              platform={platform}
-              locked={submitting || confirmOpen || depositQrOpen}
-              onSelectService={(id) => {
-                if (
-                  submitting ||
-                  orderSubmittingRef.current ||
-                  confirmOpen ||
-                  depositQrOpen
-                ) return
 
-                const service = services.find(
-                  item => String(item.id) === String(id)
-                )
 
-                if (!service) return
+  <h1 className="sr-only">Tăng tương tác mạng xã hội</h1>
 
-                if (String(selected?.id) === String(service.id)) {
-                  document.getElementById('tao-don')
-                    ?.scrollIntoView({ block: 'start' })
-                  return
-                }
+<NoScamNewYearGreeting />
+<section
+  className="nsc-order-notice"
+  aria-label="Lưu ý trước khi đặt dịch vụ"
+>
+  <div className="nsc-notice-content">
+    <h2>
+      Lưu ý trước khi đặt dịch vụ
+    </h2>
 
-                if (
-                  (target.trim() || comments.trim() || String(quantity || '').trim()) &&
-                  !window.confirm('Chọn dịch vụ khác sẽ xóa nội dung đơn đang nhập. Tiếp tục?')
-                ) return
+    <ul>
+      <li>
+        <strong>Follow:</strong> Tài khoản phải để công khai.
+      </li>
 
-                appliedUrlFiltersRef.current =
-                  readServiceFilters(location.search)
+      <li>
+        <strong>Like, Comment, Share, View:</strong> Công khai tài khoản, bài viết/video và lượt thích.
+      </li>
 
-                setPlatform(service.platform)
-                setCategory(service.category)
-                setSelectedId(String(service.id))
-                setServiceOpen(false)
-                setCategoryOpen(false)
-                setTarget('')
-                setQuantity('')
-                setComments('')
-                setReaction('LIKE')
-                setError('')
-                setInvalidFields([])
+      <li>
+        Giữ công khai đến khi đơn hoàn tất. Kiểm tra đúng link/ID trước khi đặt.
+      </li>
+    </ul>
+  </div>
 
-                document.getElementById('tao-don')
-                  ?.scrollIntoView({ block: 'start' })
-              }}
-              onUseLink={(value) => {
-                if (
-                  submitting ||
-                  orderSubmittingRef.current ||
-                  confirmOpen ||
-                  depositQrOpen ||
-                  !selected
-                ) return
+  <div className="nsc-notice-support">
+    <span>Cần hỗ trợ?</span>
 
-                if (
-                  target.trim() &&
-                  target !== value &&
-                  !window.confirm('Thay link đang nhập bằng link đã lưu?')
-                ) return
+    <a
+      href="https://zalo.me/0909172556"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Liên hệ Zalo 0909172556"
+    >
+      Zalo · 0909 172 556
+    </a>
+  </div>
+</section>
 
-                setTarget(String(value))
-                setInvalidFields([])
 
-                document.querySelector('[data-order-field="target"]')
-                  ?.scrollIntoView({ block: 'center' })
-              }}
-            />
-          )}
-
-  {/* NOSCAM SOCIAL COMPACT HEADER V1 */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-lg font-black tracking-tight text-slate-900 sm:text-xl">
-                Tăng tương tác mạng xã hội
-              </h1>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isLoggedIn) {
-                    navigate('/login')
-                    return
-                  }
-                  setGuideOpen(true)
-                }}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-blue-600 sm:text-sm"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  className="h-4 w-4"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4M12 17h.01" />
-                </svg>
-                Hướng dẫn
-              </button>
-            </div>
-
-            <div className="mt-2 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 sm:px-4">
-                <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      className="h-5 w-5"
-                      aria-hidden="true"
-                    >
-                      <rect x="3" y="5" width="18" height="15" rx="3" />
-                      <path d="M3 9h18M16 14h2" />
-                    </svg>
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="text-[11px] font-medium text-slate-500">
-                      {isLoggedIn ? 'Số dư ví' : 'Tài khoản'}
-                    </div>
-                    <div className="break-all text-base font-black tabular-nums text-blue-700 sm:text-lg">
-                      {isLoggedIn
-                        ? balance === null ? '...' : money(balance)
-                        : 'Chưa đăng nhập'}
-                    </div>
-                  </div>
-                </div>
-
-                <Link
-                  to={isLoggedIn ? '/wallet' : '/login'}
-                  className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-lg bg-blue-600 px-3 text-xs font-bold text-white transition hover:bg-blue-700 sm:text-sm"
-                >
-                  {isLoggedIn ? '+ Nạp tiền' : 'Đăng nhập'}
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 lg:flex">
-                <a
-                  href="#tao-don"
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-3 text-xs font-bold text-white transition hover:bg-blue-700 sm:px-5 sm:text-sm"
-                >
-                  <span aria-hidden="true">＋</span>
-                  Tạo đơn hàng
-                </a>
-
-                <Link
-                  to="/my-orders"
-                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600 sm:px-5 sm:text-sm"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    className="h-4 w-4"
-                    aria-hidden="true"
-                  >
-                    <rect x="5" y="3" width="14" height="18" rx="2" />
-                    <path d="M9 8h6M9 12h6M9 16h4" />
-                  </svg>
-                  Xem đơn hàng
-                </Link>
-              </div>
-            </div>
-          </section>
 
 
 
@@ -1979,7 +1903,7 @@ function SocialServicesContent({ customerSessionToken }) {
               }
               prepareOrder(event)
             }}
-            className="relative isolate mt-3 min-h-[540px] max-[374px]:min-h-[640px] scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:min-h-[520px] sm:p-5"
+            className="nsc-compact-order relative isolate mt-3 min-h-[540px] max-[374px]:min-h-[640px] scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:min-h-[520px] sm:p-5"
           >
             {(loading || error) && (
               <div className="mb-3 min-h-[58px]">
@@ -2018,30 +1942,28 @@ function SocialServicesContent({ customerSessionToken }) {
             ) : (
               <div className="space-y-6">
                 <div>
-                  <label className="mb-3 block text-sm font-black text-slate-700">
+
+<div className="nsc-platform-heading">
+  <label className="mb-3 block text-sm font-black text-slate-700">
                     1. Chọn nền tảng
                   </label>
+</div>
 
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-3">
+
+                  <div className="nsc-platform-grid grid grid-cols-3 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:gap-3">
                     {availablePlatforms.map(
                       (item) => {
                         const active =
                           platform ===
                           item.value
 
-                        const count =
-                          (item.value === 'sms' || item.value === 'news'
-                            ? customServices
-                            : services).filter(
-                            (service) =>
-                              service.platform ===
-                              item.value,
-                          ).length
-
-                        return (
+return (
                           <motion.button
                             type="button"
                             key={item.value}
+                            aria-pressed={active}
+                            aria-label={item.label}
+                            title={item.label}
                             {...rise(0.13 + platformOptions.findIndex((p) => p.value === item.value) * 0.055)}
                             {...(reduceMotion ? {} : {
                               whileHover: { y: -4, scale: 1.015, boxShadow: '0 12px 28px rgba(15,23,42,0.10)' },
@@ -2061,7 +1983,7 @@ function SocialServicesContent({ customerSessionToken }) {
                                 }
                               }, 180)
                             }}
-                            className={`relative flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border p-2 text-center transition sm:flex-row sm:justify-start sm:gap-3 sm:rounded-2xl sm:p-4 sm:text-left ${
+                            className={`nsc-platform-card relative flex min-w-0 flex-col items-center justify-center gap-2 rounded-xl border p-2 text-center transition sm:flex-row sm:justify-start sm:gap-3 sm:rounded-2xl sm:p-4 sm:text-left ${
                               active
                                 ? item.value === 'digital'
                                   ? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500/10'
@@ -2108,24 +2030,6 @@ function SocialServicesContent({ customerSessionToken }) {
                               </motion.span>
                             </span>
 
-                            <div className="min-w-0">
-                              <div
-                                className={`font-black ${
-                                  active
-                                    ? 'text-blue-600'
-                                    : 'text-slate-950'
-                                }`}
-                              >
-                                {item.label}
-                              </div>
-
-                              <div className="mt-0.5 text-xs font-semibold text-slate-400">
-                                {item.value === 'digital'
-                                  ? 'Hỗ trợ tài khoản'
-                                  : `${count} dịch vụ`}
-                              </div>
-                            </div>
-
                             {active && (
                               <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-[10px] font-black text-white">
                                 ✓
@@ -2167,7 +2071,7 @@ function SocialServicesContent({ customerSessionToken }) {
                         )
                       }
                     }}
-                    className={`flex w-full items-center justify-between rounded-2xl border bg-white p-4 text-left transition ${
+                    className={`nsc-category-trigger flex w-full items-center justify-between rounded-2xl border bg-white p-4 text-left transition ${
                       categoryOpen
                         ? 'border-blue-500 ring-4 ring-blue-50'
                         : 'border-slate-200 hover:border-blue-300'
@@ -2281,6 +2185,7 @@ function SocialServicesContent({ customerSessionToken }) {
                                   <motion.button
                                     type="button"
                                     key={value}
+                                    aria-pressed={active}
                                     {...(reduceMotion ? {} : {
                                       initial: { opacity: 0, x: -8 },
                                       animate: { opacity: 1, x: 0 },
@@ -2293,7 +2198,7 @@ function SocialServicesContent({ customerSessionToken }) {
                                         value,
                                       )
                                     }
-                                    className={`group mb-2 flex w-full items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
+                                    className={`nsc-category-option group mb-2 flex w-full items-center gap-3 rounded-2xl border px-4 py-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${
                                       active
                                          ? `${colors.active} border-blue-200 shadow-sm`
                                          : 'border-slate-100 bg-white hover:border-slate-200 hover:bg-slate-50'
@@ -2413,7 +2318,7 @@ function SocialServicesContent({ customerSessionToken }) {
                       Chưa có dịch vụ khả dụng.
                     </div>
                   ) : (
-                    <div className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50/50 p-3">
+                    <div className="nsc-service-list space-y-2 rounded-2xl border border-slate-200 bg-slate-50/50 p-3">
                       <p className="px-1 pb-1 text-xs font-medium text-slate-500">
                         Chọn một dịch vụ để tiếp tục đặt hàng.
                       </p>
@@ -2450,6 +2355,7 @@ function SocialServicesContent({ customerSessionToken }) {
                                   <motion.button
                                     type="button"
                                     key={item.id}
+                                    aria-pressed={active}
                                     {...(reduceMotion ? {} : {
                                       initial: { opacity: 0, y: 6 },
                                       animate: { opacity: 1, y: 0 },
@@ -2464,7 +2370,7 @@ function SocialServicesContent({ customerSessionToken }) {
                                         ),
                                       )
                                     }
-                                    className={`group flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border border-slate-200 bg-white p-3 text-left transition-all duration-200 hover:border-blue-100 hover:bg-blue-50/50 ${
+                                    className={`nsc-service-option group flex w-full min-w-0 flex-wrap items-start gap-x-3 gap-y-2 rounded-xl border border-slate-200 bg-white p-3 text-left transition-all duration-200 hover:border-blue-100 hover:bg-blue-50/50 ${
                                       active
                                         ? colors.active
                                         : 'hover:bg-slate-50'
