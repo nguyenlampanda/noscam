@@ -243,7 +243,26 @@ function isWaitingBalance(order) {
   )
 }
 
+function isAdminRetryQueued(order) {
+  return order?.status === 'pending'
+    && !order.provider_order_id
+    && String(order.provider_error || '').startsWith('[admin_retry_requested]')
+}
+
+function canRetrySocialApi(order) {
+  return order?.status === 'pending'
+    && !order.provider_order_id
+    && !order.submitted_at
+    && !order.admin_no_refund
+    && Number(order.refunded_amount || 0) === 0
+    && Number(order.attempts || 0) >= 1
+    && Boolean(String(order.provider_error || '').trim())
+    && !isAdminRetryQueued(order)
+}
+
 function displayOrderStatus(order, fallback) {
+  if (isAdminRetryQueued(order)) return 'pending'
+
   if (isWaitingBalance(order)) return 'waiting_balance'
 
   if (
@@ -325,6 +344,14 @@ function ApiBadge({ item }) {
     return (
       <span className="inline-flex whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-black text-emerald-600">
         Đã gửi API
+      </span>
+    )
+  }
+
+  if (isAdminRetryQueued(item)) {
+    return (
+      <span className="inline-flex whitespace-nowrap rounded-full bg-blue-100 px-2.5 py-1 text-[11px] font-black text-blue-700">
+        Chờ gửi lại API
       </span>
     )
   }
@@ -591,6 +618,10 @@ export default function AdminSocialOrdersPage() {
     }
   }
 
+  const [retryOrder, setRetryOrder] = useState(null)
+  const [retryTarget, setRetryTarget] = useState('')
+  const [retryError, setRetryError] = useState('')
+
   const [noRefundOrder, setNoRefundOrder] = useState(null)
   const [noRefundReason, setNoRefundReason] = useState('')
   const [noRefundConfirm, setNoRefundConfirm] = useState(false)
@@ -721,6 +752,42 @@ export default function AdminSocialOrdersPage() {
 
     return () => window.clearInterval(timer)
   }, [load, loadAuditCount])
+
+  function openRetryApi(item) {
+    setRetryOrder(item)
+    setRetryTarget(String(item.target || ''))
+    setRetryError('')
+  }
+
+  async function confirmRetryApi(event) {
+    event.preventDefault()
+
+    if (!retryOrder?.id || busyId !== null || !retryTarget.trim()) return
+
+    setBusyId(retryOrder.id)
+    setRetryError('')
+
+    try {
+      await adminService.retrySocialOrderApi(retryOrder.id, {
+        target: retryTarget.trim(),
+        expected_attempts: Number(retryOrder.attempts),
+        expected_error: String(retryOrder.provider_error || ''),
+      })
+
+      setRetryOrder(null)
+      await load()
+      await loadAuditCount()
+    } catch (err) {
+      setRetryError(
+        err?.response?.data?.message ||
+        err?.data?.message ||
+        err?.message ||
+        'Không thể gửi lại API.'
+      )
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   async function confirmNoRefund() {
     // NOSCAM_NO_REFUND_AUTO_REASON_V1
@@ -1253,15 +1320,36 @@ export default function AdminSocialOrdersPage() {
                         )}
                         {item.provider_error && (
                           <div className="mt-1 break-words text-xs font-semibold text-red-600">
-                            {isWaitingBalance(item)
-                              ? 'API thiếu số dư. Hệ thống đang chờ nạp và sẽ tự gửi lại.'
-                              : item.provider_error}
+                            {isAdminRetryQueued(item)
+                              ? 'Đã xếp hàng gửi lại API.'
+                              : isWaitingBalance(item)
+                                ? 'API thiếu số dư. Hệ thống đang chờ nạp và sẽ tự gửi lại.'
+                                : item.provider_error}
                           </div>
                         )}
                       </div>
 
                       
 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+  {canRetrySocialApi(item) && (
+    <button
+      type="button"
+      disabled={busyId !== null}
+      onClick={() => openRetryApi(item)}
+      className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-black text-white hover:bg-blue-700 disabled:opacity-50 sm:flex-none"
+    >
+      Gửi lại API
+    </button>
+  )}
+  {isAdminRetryQueued(item) && (
+    <button
+      type="button"
+      disabled
+      className="flex-1 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-bold text-blue-700 sm:flex-none"
+    >
+      Đang chờ gửi API...
+    </button>
+  )}
   {item.status === 'pending' &&
     !item.provider_order_id &&
     !item.submitted_at &&
@@ -1427,6 +1515,93 @@ export default function AdminSocialOrdersPage() {
         </div>,
         document.body,
       )}
+
+      {retryOrder &&
+        createPortal(
+          <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-slate-950/60 p-4">
+            <form
+              onSubmit={confirmRetryApi}
+              className="w-full max-w-lg rounded-3xl bg-white p-5 shadow-2xl sm:p-6"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="retry-api-title"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="retry-api-title" className="text-xl font-black text-slate-950">
+                  Gửi lại API
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Đóng"
+                  disabled={busyId !== null}
+                  onClick={() => setRetryOrder(null)}
+                  className="rounded-xl bg-slate-100 px-3 py-2 font-bold text-slate-600 disabled:opacity-50"
+                >
+                  ×
+                </button>
+              </div>
+
+              <p className="mt-2 text-sm font-semibold text-slate-500">
+                {retryOrder.code} · {retryOrder.provider?.name || 'Nhà cung cấp'}
+              </p>
+
+              <label htmlFor="retry-api-target" className="mt-5 block text-sm font-bold text-slate-700">
+                Liên kết đặt hàng
+              </label>
+              <input
+                id="retry-api-target"
+                type="text"
+                required
+                maxLength={2048}
+                autoFocus
+                disabled={busyId !== null}
+                value={retryTarget}
+                onChange={(event) => setRetryTarget(event.target.value)}
+                className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm text-slate-900 outline-none focus:border-blue-500"
+              />
+
+              <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3">
+                <div>
+                  <p className="text-xs text-slate-500">Số lượng</p>
+                  <p className="font-black text-slate-900">{number(retryOrder.quantity)}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-slate-500">Giá bán</p>
+                  <p className="font-black text-slate-900">{money(retryOrder.sell_amount)}</p>
+                </div>
+              </div>
+
+              <p className="mt-4 text-xs font-medium leading-5 text-amber-700">
+                Nếu nhà cung cấp đã nhận đơn cũ, gửi lại có thể phát sinh đơn trùng.
+              </p>
+
+              {retryError && (
+                <p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
+                  {retryError}
+                </p>
+              )}
+
+              <div className="mt-5 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() => setRetryOrder(null)}
+                  className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-700 disabled:opacity-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyId !== null || !retryTarget.trim()}
+                  className="rounded-xl bg-blue-600 px-4 py-3 text-sm font-black text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {busyId === retryOrder.id ? 'Đang xử lý...' : 'Lưu link & gửi lại'}
+                </button>
+              </div>
+            </form>
+          </div>,
+          document.body,
+        )}
 
       {cancelOrder &&
         createPortal(

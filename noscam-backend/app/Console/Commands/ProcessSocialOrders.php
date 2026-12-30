@@ -59,6 +59,16 @@ class ProcessSocialOrders extends Command
                                         '[confirmed_insufficient_balance]',
                                     ]
                                 );
+                        })
+                        ->orWhere(function ($manual) {
+                            $marker = SocialOrderProviderService::ADMIN_RETRY_MARKER;
+
+                            $manual->where('attempts', '>=', 1)
+                                ->whereNull('submitted_at')
+                                ->whereRaw(
+                                    'SUBSTR(provider_error, 1, ?) = ?',
+                                    [strlen($marker), $marker]
+                                );
                         });
                 })
                 ->whereHas(

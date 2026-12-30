@@ -14,6 +14,8 @@ use Throwable;
 // NOSCAM_SOCIAL_SAFE_V1
 class SocialOrderProviderService
 {
+    public const ADMIN_RETRY_MARKER = '[admin_retry_requested]';
+
     public function __construct(
         private SocialProviderManager $providers,
         private SocialOrderService $orders
@@ -93,9 +95,19 @@ class SocialOrderProviderService
                 '[confirmed_insufficient_balance]'
             );
 
+            $adminRetryRequested = str_starts_with(
+                (string) $order->provider_error,
+                self::ADMIN_RETRY_MARKER
+            );
+
+            if ($adminRetryRequested && $order->submitted_at) {
+                throw new RuntimeException('Đơn đã được gửi API.');
+            }
+
             if (
                 (int) $order->attempts >= 1
                 && !$confirmedBalanceRejection
+                && !$adminRetryRequested
             ) {
                 throw new RuntimeException(
                     'Đơn đã vượt quá số lần thử gửi API.'

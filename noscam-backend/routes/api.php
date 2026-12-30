@@ -963,6 +963,11 @@ Route::prefix('admin')
         );
 
         Route::post(
+            '/social/orders/{order}/retry-api',
+            [AdminSocialOrderController::class, 'retryApi']
+        );
+
+        Route::post(
             '/social/orders/{order}/cancel',
             [AdminSocialOrderController::class, 'cancel']
         );

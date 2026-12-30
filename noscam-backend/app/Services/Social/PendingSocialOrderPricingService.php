@@ -30,6 +30,10 @@ class PendingSocialOrderPricingService
                 || (
                     (int) $locked->attempts > 0
                     && !$confirmedBalanceRejection
+                    && !str_starts_with(
+                        (string) $locked->provider_error,
+                        SocialOrderProviderService::ADMIN_RETRY_MARKER
+                    )
                 )
             ) {
                 return $locked;

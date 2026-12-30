@@ -1035,6 +1035,14 @@ export const adminService = {
     )
   },
 
+  async retrySocialOrderApi(id, data) {
+    return adminRequest(() => apiClient.post(
+      `/admin/social/orders/${id}/retry-api`,
+      data,
+      authOptions(),
+    ))
+  },
+
   async cancelSocialOrderManually(id, reason) {
     return adminRequest(() => apiClient.post(
       `/admin/social/orders/${id}/cancel-manual`,

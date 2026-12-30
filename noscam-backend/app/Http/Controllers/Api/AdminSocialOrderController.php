@@ -184,6 +184,132 @@ class AdminSocialOrderController extends Controller
         ]);
     }
 
+    public function retryApi(
+        Request $request,
+        SocialOrder $order
+    ): JsonResponse {
+        if ($request->user()?->role !== 'admin') {
+            return response()->json([
+                'message' => 'Chỉ admin được phép gửi lại API.',
+            ], 403);
+        }
+
+        $data = $request->validate([
+            'target' => 'required|string|max:2048',
+            'expected_attempts' => 'required|integer|min:1',
+            'expected_error' => 'required|string|max:2000',
+        ]);
+
+        $target = trim($data['target']);
+        $marker = SocialOrderProviderService::ADMIN_RETRY_MARKER;
+        $lock = Cache::lock('social-order-operation-'.$order->id, 120);
+
+        if (!$lock->get()) {
+            return response()->json([
+                'message' => 'Đơn đang được xử lý.',
+            ], 409);
+        }
+
+        try {
+            $result = DB::transaction(function () use (
+                $request, $order, $data, $target, $marker
+            ) {
+                $locked = SocialOrder::query()
+                    ->with(['provider', 'providerService'])
+                    ->lockForUpdate()
+                    ->findOrFail($order->id);
+
+                $error = (string) $locked->provider_error;
+
+                if (
+                    $locked->status !== 'pending'
+                    || $locked->provider_order_id
+                    || $locked->submitted_at
+                    || $locked->admin_no_refund
+                    || (float) $locked->refunded_amount !== 0.0
+                    || !empty($locked->provider_response)
+                    || (int) $locked->attempts < 1
+                    || trim($error) === ''
+                    || str_starts_with($error, $marker)
+                    || (int) $locked->attempts !== (int) $data['expected_attempts']
+                    || $error !== $data['expected_error']
+                    || !$locked->providerService
+                    || $locked->provider?->status !== 'active'
+                    || !in_array($locked->provider?->driver, [
+                        'subs24h',
+                        'hacklike17',
+                        'vietnamfb',
+                        'vietnamfb_v2',
+                        'bufflikenhanh_v2',
+                    ], true)
+                ) {
+                    throw new \RuntimeException(
+                        'Đơn không còn đủ điều kiện gửi lại. Vui lòng tải lại trang.'
+                    );
+                }
+
+                if ($target === '') {
+                    throw new \RuntimeException('Liên kết không được để trống.');
+                }
+
+                if ($target !== (string) $locked->target) {
+                    $parts = parse_url($target);
+
+                    if (
+                        !filter_var($target, FILTER_VALIDATE_URL)
+                        || !is_array($parts)
+                        || !in_array(
+                            strtolower($parts['scheme'] ?? ''),
+                            ['http', 'https'],
+                            true
+                        )
+                        || isset($parts['user'])
+                        || isset($parts['pass'])
+                    ) {
+                        throw new \RuntimeException('Liên kết mới không hợp lệ.');
+                    }
+
+                    if (array_key_exists('link', (array) $locked->order_options)) {
+                        throw new \RuntimeException(
+                            'Đơn có cấu hình liên kết đặc biệt, cần kiểm tra thủ công.'
+                        );
+                    }
+                }
+
+                \Illuminate\Support\Facades\Log::notice(
+                    'social_order_admin_retry_requested',
+                    [
+                        'social_order_id' => $locked->id,
+                        'code' => $locked->code,
+                        'admin_id' => $request->user()->id,
+                        'previous_attempts' => $locked->attempts,
+                        'old_target' => $locked->target,
+                        'new_target' => $target,
+                        'previous_error' => $error,
+                    ]
+                );
+
+                $locked->target = $target;
+                $locked->provider_error = $marker;
+                $locked->save();
+
+                return $locked->fresh();
+            }, 3);
+
+            return response()->json([
+                'message' => 'Đã lưu liên kết và xếp hàng gửi lại API.',
+                'data' => $result,
+            ], 202);
+
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 409);
+        } finally {
+            $lock->release();
+        }
+    }
+
     public function cancel(
         Request $request,
         SocialOrder $order,
