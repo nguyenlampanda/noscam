@@ -1,3 +1,4 @@
+import GrowthCarePreference from '../components/customer-care/GrowthCarePreference'
 import { vietnamDateTime } from '../utils/vietnamDateTime'
 import {
   useEffect,
@@ -219,6 +220,7 @@ export default function ProfilePage() {
           </div>
         )}
 
+        <GrowthCarePreference />
         <div className="mt-7 grid gap-6 lg:grid-cols-2">
           <motion.form
             initial={{

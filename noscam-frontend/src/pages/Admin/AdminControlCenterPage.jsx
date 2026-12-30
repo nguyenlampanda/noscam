@@ -1,3 +1,4 @@
+import GrowthActionPanel from './GrowthActionPanel'
 import GrowthIntelligencePanel from './GrowthIntelligencePanel'
 import GoogleTrafficOverview from './GoogleTrafficOverview'
 import CustomerTrafficOverview from './CustomerTrafficOverview'
@@ -585,7 +586,10 @@ export default function AdminControlCenterPage() {
         )}
 
         {tab === 'growth' && (
-          <GrowthIntelligencePanel />
+          <>
+            <GrowthActionPanel onTabChange={setTab} />
+            <GrowthIntelligencePanel />
+          </>
         )}
 
         {tab === 'seo' && <SearchConsolePanel />}

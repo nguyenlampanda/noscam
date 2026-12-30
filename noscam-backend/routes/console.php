@@ -241,3 +241,17 @@ Schedule::command('intelligence:publish-official')
     ->hourly()
     ->withoutOverlapping(10)
     ->runInBackground();
+
+// NOSCAM_GROWTH_CARE_V1
+Artisan::command('growth:care-remind {--send} {--limit=50}', function () {
+    $result = app(\App\Services\CustomerCare\GrowthReminderService::class)
+        ->run(!$this->option('send'), (int) $this->option('limit'));
+
+    $this->line(json_encode($result));
+});
+
+Schedule::command('growth:care-remind --send --limit=50')
+    ->dailyAt('10:00')
+    ->timezone('Asia/Ho_Chi_Minh')
+    ->withoutOverlapping(30)
+    ->runInBackground();

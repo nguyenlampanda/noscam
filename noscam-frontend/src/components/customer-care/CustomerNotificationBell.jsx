@@ -302,6 +302,8 @@ function NotificationPanel({
         navigate(`/my-orders?order=${encodeURIComponent(item.subject_id)}`)
       } else if (item.subject_type === 'wallet_transaction') {
         navigate('/wallet')
+      } else if (item.subject_type === 'customer_account') {
+        navigate('/social-services')
       } else if (item.subject_type === 'chat_message') {
         window.dispatchEvent(
           new CustomEvent('noscam-open-customer-chat'),

@@ -12,6 +12,13 @@ use RuntimeException;
 class IntelligenceService
 {
     public const SOURCES = [
+        'hatinh' => [
+            'name' => 'Trang thông tin điện tử Công an tỉnh Hà Tĩnh',
+            'url' => 'https://congan.hatinh.gov.vn/an-ninh-trat-tu/canh-bao-lua-dao',
+            'host' => 'congan.hatinh.gov.vn',
+            'hosts' => ['congan.hatinh.gov.vn'],
+            'pattern' => '~^/bai-viet/[a-z0-9-]+-[0-9]+$~D',
+        ],
         'nghean' => [
             'name' => 'Trang Thông tin điện tử Công an tỉnh Nghệ An',
             'url' => 'https://congan.nghean.gov.vn/thong-tin-chuyen-de/canh-bao-toi-pham/',
@@ -210,6 +217,30 @@ class IntelligenceService
         ];
     }
 
+
+    public static function sameHeadline(string $a, string $b): bool
+    {
+        $normalize = static fn ($value) => mb_strtolower(
+            trim(preg_replace('/\s+/u', ' ', $value) ?? '')
+        );
+
+        return $normalize($a) !== ''
+            && $normalize($a) === $normalize($b);
+    }
+
+    private function hasDuplicateHeadline(
+        string $url,
+        string $title
+    ): bool {
+        return DB::table('intelligence_notices')
+            ->where('status', 'approved')
+            ->whereNotNull('published_at')
+            ->where('source_url', '!=', $url)
+            ->where('source_title', $title)
+            ->pluck('source_title')
+            ->contains(fn ($old) => self::sameHeadline($old, $title));
+    }
+
     private function storeNotice(array $item): int
     {
         return DB::transaction(function () use ($item) {
@@ -223,6 +254,14 @@ class IntelligenceService
                 $item['source_title'],
                 (bool) ($source->enabled ?? false)
             );
+
+            if ($title !== null && $this->hasDuplicateHeadline(
+                $item['source_url'],
+                $item['source_title']
+            )) {
+                $title = null;
+            }
+
 
             $fields = $title !== null
                 ? $this->officialFields($title)
@@ -268,6 +307,14 @@ class IntelligenceService
                             $current->source_title,
                             (bool) ($source->enabled ?? false)
                         );
+
+                        if ($title !== null && $this->hasDuplicateHeadline(
+                            $current->source_url,
+                            $current->source_title
+                        )) {
+                            $title = null;
+                        }
+
 
                         if ($title === null
                             || $current->reviewed_by !== null

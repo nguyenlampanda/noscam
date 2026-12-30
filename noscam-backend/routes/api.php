@@ -1494,6 +1494,17 @@ Route::middleware([
     'auth:sanctum',
     'throttle:customer-api',
 ])->group(function () {
+
+    Route::get('/customer-care/growth-preference', [
+        \App\Http\Controllers\Api\GrowthCarePreferenceController::class,
+        'show',
+    ]);
+
+    Route::put('/customer-care/growth-preference', [
+        \App\Http\Controllers\Api\GrowthCarePreferenceController::class,
+        'update',
+    ]);
+
     Route::get('/customer-care/notifications', [
         \App\Http\Controllers\Api\CustomerCareController::class,
         'index',

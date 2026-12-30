@@ -13,6 +13,7 @@ import { createUnifiedAlertsFeed } from '../../utils/unifiedAlertsFeed.mjs'
 
 const sources = {
   mps: 'Bộ Công an',
+  hatinh: 'Trang thông tin điện tử Công an tỉnh Hà Tĩnh',
   nghean: 'Trang Thông tin điện tử Công an tỉnh Nghệ An',
   hcm_press: 'Chuyên trang Công an TP.HCM',
   cantho: 'Công an TP. Cần Thơ',
@@ -178,6 +179,7 @@ function officialUrl(item) {
       mps: ['www.bocongan.gov.vn', 'bocongan.gov.vn'],
       cantho: ['congan.cantho.gov.vn'],
       cantho_warning: ['congan.cantho.gov.vn'],
+      hatinh: ['congan.hatinh.gov.vn'],
       nghean: ['congan.nghean.gov.vn'],
       hcm_press: ['congan.com.vn', 'www.congan.com.vn'],
     })[item.source_key] || []

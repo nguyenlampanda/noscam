@@ -20,12 +20,14 @@ class CustomerCareEventService
         'wallet_topup_completed',
         'wallet_refund_completed',
         'support_reply_received',
+        'growth_return_reminder',
     ];
 
     private const SUBJECTS = [
         'social_order',
         'wallet_transaction',
         'chat_message',
+        'customer_account',
     ];
 
     public function record(
