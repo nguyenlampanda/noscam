@@ -5,6 +5,8 @@ import adminService, { getAdminToken } from '../../services/adminService'
 
 const names = {
   mps: 'Bộ Công an',
+  nghean: 'Trang Thông tin điện tử Công an tỉnh Nghệ An',
+  hcm_press: 'Chuyên trang Công an TP.HCM',
   cantho: 'Công an TP. Cần Thơ',
   cantho_warning: 'Công an Cần Thơ',
 }

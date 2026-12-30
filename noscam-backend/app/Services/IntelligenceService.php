@@ -12,6 +12,20 @@ use RuntimeException;
 class IntelligenceService
 {
     public const SOURCES = [
+        'nghean' => [
+            'name' => 'Trang Thông tin điện tử Công an tỉnh Nghệ An',
+            'url' => 'https://congan.nghean.gov.vn/thong-tin-chuyen-de/canh-bao-toi-pham/',
+            'host' => 'congan.nghean.gov.vn',
+            'hosts' => ['congan.nghean.gov.vn'],
+            'pattern' => '~^/thong-tin-chuyen-de/canh-bao-toi-pham/[0-9]{6}/[a-zA-Z0-9-]+-[a-fA-F0-9]{7,12}/$~D',
+        ],
+        'hcm_press' => [
+            'name' => 'Chuyên trang Công an TP.HCM',
+            'url' => 'https://congan.com.vn/vu-an/canh-giac/',
+            'host' => 'congan.com.vn',
+            'hosts' => ['congan.com.vn', 'www.congan.com.vn'],
+            'pattern' => '~^/vu-an/(?:canh-giac|phong-chong-toi-pham-tren-khong-gian-mang)/[a-z0-9-]+_[0-9]+\.html$~D',
+        ],
         'mps' => [
             'name' => 'Bộ Công an',
             'url' => 'https://www.bocongan.gov.vn/chuyen-muc/tin-an-ninh-trat-tu-1753170263',

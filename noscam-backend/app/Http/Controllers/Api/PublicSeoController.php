@@ -626,6 +626,17 @@ class PublicSeoController extends Controller
             $xml->endElement();
         }
 
+
+        foreach (
+            app(IntelligenceDetailController::class)->publishedPaths(
+                app(\App\Services\IntelligenceService::class)
+            ) as $path
+        ) {
+            $xml->startElement('url');
+            $xml->writeElement('loc', $site.$path);
+            $xml->endElement();
+        }
+
         $xml->endElement();
         $xml->endDocument();
 

@@ -31,6 +31,14 @@ export default function SeoManager() {
   const { pathname } = useLocation()
 
   useEffect(() => {
+    const serverAlert = document.head.querySelector(
+      'meta[name="noscam-alert-rendered"]'
+    )
+
+    if (serverAlert?.content === pathname) return
+
+    serverAlert?.remove()
+
     const seo = resolveSeo(pathname)
 
     document.title = seo.title

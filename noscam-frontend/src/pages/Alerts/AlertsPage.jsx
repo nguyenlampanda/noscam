@@ -1,3 +1,4 @@
+import { Link as NoticeDetailLink } from 'react-router-dom'
 import './AlertsCompact.css'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -12,6 +13,8 @@ import { createUnifiedAlertsFeed } from '../../utils/unifiedAlertsFeed.mjs'
 
 const sources = {
   mps: 'Bộ Công an',
+  nghean: 'Trang Thông tin điện tử Công an tỉnh Nghệ An',
+  hcm_press: 'Chuyên trang Công an TP.HCM',
   cantho: 'Công an TP. Cần Thơ',
   cantho_warning: 'Công an Cần Thơ',
 }
@@ -171,9 +174,13 @@ function formatDate(value) {
 function officialUrl(item) {
   try {
     const url = new URL(item.source_url)
-    const hosts = item.source_key === 'mps'
-      ? ['www.bocongan.gov.vn', 'bocongan.gov.vn']
-      : ['congan.cantho.gov.vn']
+    const hosts = ({
+      mps: ['www.bocongan.gov.vn', 'bocongan.gov.vn'],
+      cantho: ['congan.cantho.gov.vn'],
+      cantho_warning: ['congan.cantho.gov.vn'],
+      nghean: ['congan.nghean.gov.vn'],
+      hcm_press: ['congan.com.vn', 'www.congan.com.vn'],
+    })[item.source_key] || []
 
     return sources[item.source_key] &&
       url.protocol === 'https:' &&
@@ -224,9 +231,9 @@ function OfficialRow({ item }) {
           </time>
 
           {url && (
-            <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 hover:underline">
+            <><NoticeDetailLink to={`/alerts/official/${item.id}`} className="font-semibold text-blue-700 hover:underline">Xem chi tiết →</NoticeDetailLink> <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 hover:underline">
               Đọc nguồn gốc ↗
-            </a>
+            </a></>
           )}
         </div>
       </div>

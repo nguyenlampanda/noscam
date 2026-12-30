@@ -30,6 +30,18 @@ Route::get(
 
 
 // NOSCAM_PUBLIC_WEB_SEO_V1
+// NOSCAM_INTELLIGENCE_V5
+
+Route::get('/alerts/official/{id}', [
+    \App\Http\Controllers\Api\IntelligenceDetailController::class,
+    'webShow',
+])->whereNumber('id');
+
+Route::get('/sitemap-alerts.xml', [
+    \App\Http\Controllers\Api\IntelligenceDetailController::class,
+    'sitemap',
+]);
+
 Route::get(
     '/sitemap.xml',
     [\App\Http\Controllers\Api\PublicSeoController::class, 'sitemap']

@@ -1,3 +1,4 @@
+import OfficialAlertDetailPage from '../pages/Alerts/OfficialAlertDetailPage'
 import {
   lazy,
   Suspense,
@@ -316,6 +317,12 @@ function AppRoutes() {
             path="/alerts"
             element={<AlertsPage />}
           />
+
+          <Route
+            path="/alerts/official/:id"
+            element={<OfficialAlertDetailPage />}
+          />
+
 
           <Route
             path="/mediators"

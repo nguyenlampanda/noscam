@@ -1633,6 +1633,13 @@ Route::get('/intelligence/notices', [
     \App\Http\Controllers\Api\IntelligenceController::class, 'publicIndex',
 ])->middleware('throttle:public-search');
 
+// NOSCAM_INTELLIGENCE_V5
+Route::get('/intelligence/notices/{id}', [
+    \App\Http\Controllers\Api\IntelligenceDetailController::class,
+    'show',
+])->whereNumber('id')->middleware('throttle:60,1');
+
+
 Route::prefix('admin/intelligence')
     ->middleware(['auth:sanctum', 'moderator', 'throttle:admin-api'])
     ->group(function () {
