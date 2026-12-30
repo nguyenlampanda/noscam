@@ -101,6 +101,48 @@ class HackLike17TikTokUrlTest extends TestCase
         );
     }
 
+    public function test_short_tiktok_photo_url_resolves_before_submission(): void
+    {
+        Http::preventStrayRequests();
+
+        Http::fake([
+            'vt.tiktok.com/*' => Http::response(
+                '',
+                301,
+                [
+                    'Location' =>
+                        'https://www.tiktok.com/@phuyenanh/photo/7724711229033368850?_r=1&_t=test',
+                ]
+            ),
+            'hacklike17.com/*' => Http::response([
+                'order' => 998877,
+            ]),
+        ]);
+
+        $provider = new HackLike17Provider(
+            'https://hacklike17.com/api/v2',
+            'test-key'
+        );
+
+        $result = $provider->createOrder(
+            '58',
+            'https://vt.tiktok.com/ZSthT3LTm/',
+            10000
+        );
+
+        $this->assertSame(998877, $result['order']);
+
+        Http::assertSentCount(2);
+
+        Http::assertSent(fn ($request) =>
+            str_contains($request->url(), 'hacklike17.com')
+            && $request['action'] === 'add'
+            && $request['quantity'] == 10000
+            && $request['link'] ===
+                'https://www.tiktok.com/@phuyenanh/photo/7724711229033368850'
+        );
+    }
+
     public function test_multiple_tiktok_redirects_are_resolved(): void
     {
         Http::fake([

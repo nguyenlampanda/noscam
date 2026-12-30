@@ -59,7 +59,7 @@ class HackLike17Provider extends StandardSmmProvider
                 'm.tiktok.com',
                 'tiktok.com',
             ], true) && preg_match(
-                '~^/@[^/]+/video/[0-9]+/?$~',
+                '~^/@[^/]+/(?:video|photo)/[0-9]+/?$~',
                 $path
             )) {
                 return 'https://www.tiktok.com'.rtrim($path, '/');
