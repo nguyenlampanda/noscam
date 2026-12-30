@@ -9,6 +9,8 @@ import {
 } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
+import './WalletCompact.css'
+// NOSCAM_COMPACT_WALLET_V1
 import customerService, { getCustomerToken } from '../services/customerService'
 import useCustomerSession from '../components/customer-homepage/useCustomerSession'
 
@@ -360,6 +362,25 @@ function WalletPageContent({ customerSessionToken }) {
     return `https://img.vietqr.io/image/${bank.bankId}-${bank.accountNumber}-compact2.png?${params.toString()}`
   }, [numericAmount, transferContent, selectedBank])
 
+  // NOSCAM_WALLET_STATS_V3
+  const comparisonValues = [
+    wallet?.total_deposited,
+    wallet?.total_spent,
+    wallet?.total_refunded,
+  ]
+
+  const comparisonAvailable = comparisonValues.every(value =>
+    value !== null &&
+    value !== undefined &&
+    String(value).trim() !== '' &&
+    Number.isFinite(Number(value)) &&
+    Number(value) >= 0
+  )
+
+  const comparisonMax = comparisonAvailable
+    ? Math.max(1, ...comparisonValues.map(Number))
+    : 1
+
   if (loading) {
     return (
       <main className="min-h-[70vh] bg-white px-3 py-4 sm:px-5">
@@ -379,14 +400,14 @@ function WalletPageContent({ customerSessionToken }) {
   }
 
   return (
-    <main className="min-h-screen bg-white px-3 pb-20 pt-3 sm:px-5 sm:py-4">
+    <main className="ns-wallet min-h-screen bg-white px-3 pb-20 pt-3 sm:px-5 sm:py-4">
       <div className="mx-auto max-w-6xl">
-        <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
+        <section className="ns-wallet-overview rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
           <h1 className="text-lg font-black tracking-tight text-slate-900 sm:text-xl">
             Ví của tôi
           </h1>
 
-          <div className="mt-3 flex min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 sm:px-4">
+          <div className="ns-wallet-balance mt-3 flex min-w-0 items-center gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 sm:px-4">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
               <svg
                 viewBox="0 0 24 24"
@@ -412,7 +433,7 @@ function WalletPageContent({ customerSessionToken }) {
           </div>
         </section>
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="ns-wallet-tabs mt-3 grid grid-cols-2 gap-2">
           {[
             ['topup', 'Nạp ví'],
             ['stats', 'Thống kê'],
@@ -422,7 +443,7 @@ function WalletPageContent({ customerSessionToken }) {
               type="button"
               aria-pressed={activeTab === key}
               onClick={() => setActiveTab(key)}
-              className={`inline-flex min-h-10 items-center justify-center rounded-xl border px-3 text-xs font-bold transition sm:text-sm ${
+              className={`ns-wallet-tab inline-flex min-h-10 items-center justify-center rounded-xl border px-3 text-xs font-bold transition sm:text-sm ${
                 activeTab === key
                   ? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700'
                   : 'border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-600'
@@ -454,11 +475,12 @@ function WalletPageContent({ customerSessionToken }) {
           </section>
         ) : activeTab === 'topup' ? (
           <>
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="ns-wallet-banks mt-3 grid grid-cols-2 gap-2">
           <button
             type="button"
             onClick={() => setSelectedBank('vietinbank')}
-            className={`min-w-0 rounded-xl border p-3 text-left transition ${
+            aria-pressed={selectedBank === 'vietinbank'}
+            className={`ns-wallet-bank min-w-0 rounded-xl border p-3 text-left transition ${
               selectedBank === 'vietinbank'
                 ? 'border-emerald-500 bg-emerald-50'
                 : 'border-slate-200 bg-white hover:border-emerald-200'
@@ -479,7 +501,8 @@ function WalletPageContent({ customerSessionToken }) {
           <button
             type="button"
             onClick={() => setSelectedBank('techcombank')}
-            className={`min-w-0 rounded-xl border p-3 text-left transition ${
+            aria-pressed={selectedBank === 'techcombank'}
+            className={`ns-wallet-bank min-w-0 rounded-xl border p-3 text-left transition ${
               selectedBank === 'techcombank'
                 ? 'border-blue-500 bg-blue-50'
                 : 'border-slate-200 bg-white hover:border-blue-200'
@@ -495,7 +518,7 @@ function WalletPageContent({ customerSessionToken }) {
 
         </div>
 
-          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900 sm:text-sm">
+          <div className="ns-wallet-notice mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-900 sm:text-sm">
             <strong>Lưu ý: Số tiền nạp tối thiểu là 10.000 VNĐ.</strong>
             <p>Vui lòng chuyển khoản đúng nội dung để được cộng tiền vào ví.</p>
           </div>
@@ -513,8 +536,8 @@ function WalletPageContent({ customerSessionToken }) {
           )}
 
         {selectedBank === 'techcombank' ? (
-        <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
+        <div className="ns-wallet-topup mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="ns-wallet-form rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
             <div className="text-sm font-black uppercase tracking-[0.15em] text-blue-600">
               Nạp tiền
             </div>
@@ -582,7 +605,7 @@ function WalletPageContent({ customerSessionToken }) {
               ))}
             </div>
 
-            <div className="mt-3 space-y-2">
+            <div className="ns-wallet-bank-details mt-3 space-y-2">
               <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3">
                 <div>
                   <div className="text-xs font-bold text-slate-400">
@@ -685,7 +708,7 @@ function WalletPageContent({ customerSessionToken }) {
             </div>
           </div>
 
-          <div className="flex min-h-[180px] lg:min-h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
+          <div className="ns-wallet-qr flex min-h-[180px] lg:min-h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
             {qrUrl ? (
               <motion.div
                 key={qrUrl}
@@ -703,7 +726,7 @@ function WalletPageContent({ customerSessionToken }) {
                   Quét mã để chuyển khoản
                 </div>
 
-                <div className="mx-auto mt-5 max-w-[360px] overflow-hidden rounded-3xl border border-slate-100 bg-white p-3 shadow-lg shadow-slate-950/5">
+                <div className="ns-wallet-qr-image mx-auto mt-5 max-w-[360px] overflow-hidden rounded-3xl border border-slate-100 bg-white p-3 shadow-lg shadow-slate-950/5">
                   <img
                     src={qrUrl}
                     alt="QR chuyển khoản Techcombank"
@@ -736,7 +759,7 @@ function WalletPageContent({ customerSessionToken }) {
               </motion.div>
             ) : (
               <div className="text-center">
-                <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-slate-100 text-4xl">
+                <div className="ns-wallet-placeholder mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-slate-100 text-4xl">
                   ▦
                 </div>
 
@@ -752,8 +775,8 @@ function WalletPageContent({ customerSessionToken }) {
           </div>
         </div>
         ) : (
-          <div className="mt-3 grid gap-3 lg:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
+          <div className="ns-wallet-topup mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="ns-wallet-form rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
             <div className="text-sm font-black uppercase tracking-[0.15em] text-blue-600">
               Nạp tiền
             </div>
@@ -821,7 +844,7 @@ function WalletPageContent({ customerSessionToken }) {
               ))}
             </div>
 
-            <div className="mt-3 space-y-2">
+            <div className="ns-wallet-bank-details mt-3 space-y-2">
               <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3">
                 <div>
                   <div className="text-xs font-bold text-slate-400">
@@ -915,7 +938,7 @@ function WalletPageContent({ customerSessionToken }) {
             </div>
           </div>
 
-          <div className="flex min-h-[180px] lg:min-h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
+          <div className="ns-wallet-qr flex min-h-[180px] lg:min-h-[360px] items-center justify-center rounded-2xl border border-slate-200 bg-white p-3 sm:p-5">
             {qrUrl ? (
               <motion.div
                 key={qrUrl}
@@ -933,7 +956,7 @@ function WalletPageContent({ customerSessionToken }) {
                   Quét mã để chuyển khoản
                 </div>
 
-                <div className="mx-auto mt-5 max-w-[360px] overflow-hidden rounded-3xl border border-slate-100 bg-white p-3 shadow-lg shadow-slate-950/5">
+                <div className="ns-wallet-qr-image mx-auto mt-5 max-w-[360px] overflow-hidden rounded-3xl border border-slate-100 bg-white p-3 shadow-lg shadow-slate-950/5">
                   <img
                     src={qrUrl}
                     alt="QR chuyển khoản VietinBank"
@@ -973,7 +996,7 @@ function WalletPageContent({ customerSessionToken }) {
               </motion.div>
             ) : (
               <div className="text-center">
-                <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-slate-100 text-4xl">
+                <div className="ns-wallet-placeholder mx-auto flex h-24 w-24 items-center justify-center rounded-3xl bg-slate-100 text-4xl">
                   ▦
                 </div>
 
@@ -993,7 +1016,7 @@ function WalletPageContent({ customerSessionToken }) {
           </>
         ) : (
           <>
-        <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div className="ns-wallet-stats mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
           {[
             [
               'Số dư',
@@ -1018,7 +1041,7 @@ function WalletPageContent({ customerSessionToken }) {
                 whileHover={{
                   y: -3,
                 }}
-                className="rounded-xl border border-slate-200 bg-white p-3"
+                className="ns-wallet-stat rounded-xl border border-slate-200 bg-white p-3"
               >
                 <div className="text-sm font-semibold text-slate-400">
                   {label}
@@ -1027,6 +1050,22 @@ function WalletPageContent({ customerSessionToken }) {
                 <div className="mt-1 text-lg font-black sm:text-xl">
                   {money(value)}
                 </div>
+                {label !== 'Số dư' && comparisonAvailable && (
+                  <div
+                    className="ns-wallet-stat-track"
+                    title="So sánh với giá trị lớn nhất trong ba khoản nạp, chi và hoàn tiền"
+                    aria-hidden="true"
+                  >
+                    <motion.span
+                      initial={{ width: 0 }}
+                      animate={{
+                        width: `${Math.min(100, Number(value) / comparisonMax * 100)}%`
+                      }}
+                      transition={{ duration: 0.4 }}
+                    />
+                  </div>
+                )}
+
               </motion.div>
             ),
           )}
@@ -1039,7 +1078,7 @@ function WalletPageContent({ customerSessionToken }) {
               Xem thống kê chi tiêu chi tiết
             </Link>
         {/* NOSCAM_WALLET_HISTORY_CSS_V4 */}
-        <section className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm shadow-slate-900/5 sm:p-4">
+        <section className="ns-wallet-history mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 shadow-sm shadow-slate-900/5 sm:p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
 
@@ -1056,7 +1095,7 @@ function WalletPageContent({ customerSessionToken }) {
             </span>
           </div>
 
-          <div className="mt-5 space-y-3">
+          <div className="ns-wallet-transactions mt-5 space-y-3">
             {!historyAvailable ? (
               <div role="status" className="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
                 Chưa tải được lịch sử giao dịch.
@@ -1079,7 +1118,7 @@ function WalletPageContent({ customerSessionToken }) {
                       delay: Math.min(index * 0.04, 0.28),
                     }}
                     whileHover={{ y: -2 }}
-                    className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 transition-colors duration-200 hover:border-blue-200 hover:bg-blue-50/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4"
+                    className="ns-wallet-transaction flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 transition-colors duration-200 hover:border-blue-200 hover:bg-blue-50/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4"
                   >
                     <div className="flex min-w-0 items-start gap-3">
                       <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg font-black ${

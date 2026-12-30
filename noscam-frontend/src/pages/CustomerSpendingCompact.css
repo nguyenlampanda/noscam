@@ -1,0 +1,454 @@
+
+/* NOSCAM SPENDING COMPACT V1 */
+
+.ns-spending {
+    background: #f5f7fa;
+    color: #172033;
+    padding-top: 16px;
+}
+
+.ns-spending .ns-spend-content {
+    max-width: 1000px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.ns-spend-content > * {
+    margin-block: 0 !important;
+}
+
+.ns-spending .ns-spend-heading {
+    gap: 12px;
+    padding-block: 4px;
+}
+
+.ns-spend-heading h1 {
+    font-size: 23px;
+    letter-spacing: -0.035em;
+}
+
+.ns-spend-heading p {
+    font-size: 12px;
+}
+
+.ns-spend-heading a {
+    padding: 8px 12px;
+    font-size: 12px;
+    border-radius: 8px;
+}
+
+/* Panel chung */
+
+.ns-spending .ns-spend-panel {
+    padding: 13px 15px;
+    border-radius: 11px;
+    border-color: #e1e5eb;
+    box-shadow: none;
+    min-width: 0;
+}
+
+.ns-spend-panel h2 {
+    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+
+/* Khoang thoi gian */
+
+.ns-spending .ns-spend-period {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 15px;
+}
+
+.ns-spend-period h2 {
+    margin: 0;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.ns-spend-period .ns-spend-period-options {
+    gap: 5px;
+}
+
+.ns-spend-period-options button {
+    border: 1px solid #e1e6ed;
+    border-radius: 7px;
+    background: #fff;
+    padding: 6px 11px;
+    min-height: 34px;
+    font-size: 12px;
+    transition: background 180ms, color 180ms;
+}
+
+.ns-spend-period-options button[aria-pressed="true"] {
+    border-color: #155df5;
+    background: #155df5;
+    color: white;
+}
+
+.ns-spend-period > form {
+    grid-column: 1 / -1;
+    margin: 0;
+    gap: 8px;
+}
+
+.ns-spend-period .ns-spend-toolbar {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+    margin: 0;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px solid #edf0f4;
+}
+
+.ns-spend-toolbar > p:first-child {
+    margin-right: auto;
+    font-size: 11px;
+}
+
+.ns-spend-toolbar button {
+    font-size: 12px;
+}
+
+.ns-spend-export {
+    background: #155df5;
+    color: white;
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ns-spend-export:disabled {
+    opacity: 0.5;
+}
+
+/* Chi so tong quan */
+
+.ns-spending .ns-spend-metrics {
+    gap: 9px;
+}
+
+.ns-spending .ns-spend-metric {
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 83px;
+}
+
+.ns-spending .ns-spend-metric > div {
+    color: inherit;
+}
+
+.ns-spending .ns-spend-metric > div:first-child {
+    font-size: 11px;
+}
+
+.ns-spending .ns-spend-metric > div:last-child {
+    font-size: clamp(15px, 1.7vw, 20px);
+    font-weight: 750;
+    margin-top: 5px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Tong nap */
+
+.ns-spend-metric:nth-child(1) {
+    background: #edf8f1;
+    border-color: #d8ebdf;
+    color: #16643c;
+}
+
+/* Tong chi */
+
+.ns-spend-metric:nth-child(2) {
+    background: #fff1f2;
+    border-color: #f0d6dc;
+    color: #a7283e;
+}
+
+/* Hoan tien */
+
+.ns-spend-metric:nth-child(3) {
+    background: #fff6e7;
+    border-color: #eedfc0;
+    color: #8a570d;
+}
+
+/* Chi tieu rong */
+
+.ns-spend-metric:nth-child(4) {
+    background: #164bc8;
+    border-color: #164bc8;
+    color: #ffffff;
+}
+
+/* Tong don */
+
+.ns-spend-metric:nth-child(5) {
+    background: #eaf0ff;
+    border-color: #dbe5fc;
+    color: #244ca0;
+}
+
+/* Bieu do */
+
+.ns-spending .ns-spend-chart-bars {
+    height: 165px;
+    gap: 5px;
+    padding-bottom: 24px;
+}
+
+.ns-spend-chart-bars > div > div {
+    background: #356bd8;
+    border-radius: 3px 3px 0 0;
+}
+
+.ns-spending .ns-spend-empty {
+    padding: 12px 10px;
+    border-radius: 7px;
+    background: #f7f8fa;
+    color: #667085;
+    font-size: 12px;
+}
+
+/* Cac nhom thong ke */
+
+.ns-spending .ns-spend-breakdowns {
+    gap: 12px;
+}
+
+.ns-spend-breakdowns .ns-spend-panel {
+    min-height: 0;
+}
+
+.ns-spend-breakdowns .ns-spend-panel strong {
+    color: #172033;
+    font-variant-numeric: tabular-nums;
+}
+
+.ns-spend-platform {
+    margin-block: 9px;
+}
+
+.ns-spend-platform > div:last-child {
+    height: 5px;
+}
+
+.ns-spend-platform[data-platform="facebook"] > div:last-child > div {
+    background: #1877f2;
+}
+
+.ns-spend-platform[data-platform="instagram"] > div:last-child > div {
+    background: #c13584;
+}
+
+.ns-spend-platform[data-platform="tiktok"] > div:last-child > div {
+    background: #20242b;
+}
+
+.ns-spend-platform[data-platform="youtube"] > div:last-child > div {
+    background: #d93025;
+}
+
+.ns-spend-platform[data-platform="telegram"] > div:last-child > div {
+    background: #168ac0;
+}
+
+.ns-spend-platform[data-platform="sms"] > div:last-child > div {
+    background: #299864;
+}
+
+/* Trang thai don */
+
+.ns-spend-breakdowns [data-status] {
+    align-items: center;
+    font-size: 12px;
+    padding-bottom: 6px;
+}
+
+.ns-spend-breakdowns [data-status] > strong {
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: #f0f3f6;
+    color: #475569;
+    font-size: 11px;
+}
+
+.ns-spend-breakdowns [data-status="completed"] > strong {
+    background: #eaf6ed;
+    color: #17633c;
+}
+
+.ns-spend-breakdowns [data-status="pending"] > strong {
+    background: #fff4df;
+    color: #83530f;
+}
+
+.ns-spend-breakdowns [data-status="processing"] > strong,
+.ns-spend-breakdowns [data-status="in_progress"] > strong {
+    background: #edf3ff;
+    color: #244ca0;
+}
+
+.ns-spend-breakdowns [data-status="failed"] > strong,
+.ns-spend-breakdowns [data-status="cancelled"] > strong,
+.ns-spend-breakdowns [data-status="canceled"] > strong {
+    background: #fff0f0;
+    color: #a52838;
+}
+
+.ns-spending :is(button, a, input):focus-visible {
+    outline: 2px solid #155df5;
+    outline-offset: 2px;
+}
+
+/* Mobile */
+
+@media (min-width: 768px) {
+    .ns-spending .ns-spend-breakdowns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .ns-spending .ns-spend-heading h1 {
+        font-size: 19px;
+    }
+
+    .ns-spending .ns-spend-period {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+    }
+
+    .ns-spend-period-options button {
+        min-height: 40px;
+        padding-inline: 9px;
+    }
+
+    .ns-spending .ns-spend-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .ns-spending .ns-spend-metric {
+        min-height: 75px;
+        padding: 10px;
+    }
+
+    .ns-spend-metric:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .ns-spending .ns-spend-panel {
+        padding: 11px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ns-spending * {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* NOSCAM_SPENDING_MINI_FILTER_V2 */
+
+.ns-spending .ns-spend-period {
+    display: grid;
+    grid-template-columns: minmax(100px, 1fr) auto auto;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+}
+
+.ns-spending .ns-spend-period > h2 {
+    display: none;
+}
+
+.ns-spend-period-options {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+}
+
+.ns-spend-period-select {
+    width: auto;
+    max-width: 100%;
+    min-height: 36px;
+    padding: 7px 10px;
+    background: white;
+    border: 1px solid #dce2ea;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #172033;
+}
+
+.ns-spending .ns-spend-toolbar {
+    display: contents;
+}
+
+.ns-spend-toolbar > p:first-child {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+    font-size: 11px;
+    color: #64748b;
+}
+
+.ns-spend-toolbar > button:first-of-type {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 36px;
+    background: white;
+    border: 1px solid #dce2ea;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 12px;
+}
+
+.ns-spend-toolbar > .ns-spend-export {
+    grid-column: 3;
+    grid-row: 1;
+    min-height: 36px;
+    padding: 7px 12px;
+    font-size: 12px;
+}
+
+.ns-spend-toolbar > p[role="alert"] {
+    grid-column: 1 / -1;
+    grid-row: auto;
+}
+
+.ns-spend-period > form {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    background: white;
+    padding: 10px;
+    border: 1px solid #e1e5eb;
+    border-radius: 8px;
+}
+
+@media (max-width: 640px) {
+    .ns-spending .ns-spend-period {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 6px;
+    }
+
+    .ns-spend-period-select {
+        width: 100%;
+        font-size: 13px;
+        min-height: 40px;
+    }
+
+    .ns-spend-toolbar > button {
+        min-height: 40px;
+    }
+}

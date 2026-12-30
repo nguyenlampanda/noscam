@@ -1,0 +1,916 @@
+
+/* NOSCAM COMPACT WALLET V1 */
+
+.ns-wallet {
+    background: #f5f7fa;
+    color: #0f172a;
+    --wallet-blue: #155df5;
+    --wallet-border: #e2e8f0;
+}
+
+/* Header va so du */
+
+.ns-wallet .ns-wallet-overview {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.ns-wallet-overview h1 {
+    font-size: 23px;
+    letter-spacing: -0.03em;
+}
+
+.ns-wallet .ns-wallet-balance {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    flex-shrink: 0;
+}
+
+.ns-wallet-balance > div:last-child > div:last-child {
+    font-size: 20px;
+    font-weight: 750;
+    color: #155df5;
+}
+
+/* Tab gon */
+
+.ns-wallet .ns-wallet-tabs {
+    display: flex;
+    gap: 24px;
+    border-bottom: 1px solid #dce2ea;
+    margin-top: 12px;
+    padding-inline: 4px;
+}
+
+.ns-wallet .ns-wallet-tab {
+    border: 0;
+    background: transparent;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    min-height: 44px;
+    padding: 9px 5px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.ns-wallet .ns-wallet-tab[aria-pressed="true"] {
+    color: #155df5;
+    border-bottom-color: #155df5;
+    background: transparent;
+}
+
+/* Lua chon ngan hang */
+
+.ns-wallet .ns-wallet-banks {
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.ns-wallet .ns-wallet-bank {
+    background: white;
+    border: 1px solid var(--wallet-border);
+    border-radius: 10px;
+    padding: 10px 13px;
+    transition: border-color 180ms, background 180ms;
+}
+
+.ns-wallet .ns-wallet-bank[aria-pressed="true"] {
+    border-color: #155df5;
+    background: #f7faff;
+}
+
+.ns-wallet .ns-wallet-bank .rounded-full {
+    display: none;
+}
+
+.ns-wallet .ns-wallet-bank > div:last-child {
+    margin-top: 3px;
+    font-size: 12px;
+}
+
+/* Luu y */
+
+.ns-wallet .ns-wallet-notice {
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Form nap tien va QR */
+
+.ns-wallet .ns-wallet-topup {
+    align-items: start;
+    gap: 12px;
+}
+
+.ns-wallet .ns-wallet-form,
+.ns-wallet .ns-wallet-qr {
+    background: white;
+    border: 1px solid var(--wallet-border);
+    border-radius: 12px;
+    padding: 17px;
+    min-width: 0;
+}
+
+.ns-wallet .ns-wallet-form > div:first-child {
+    display: none;
+}
+
+.ns-wallet .ns-wallet-form h2 {
+    margin-top: 0;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+}
+
+.ns-wallet .ns-wallet-form h2 + p {
+    margin-top: 4px;
+    font-size: 12px;
+}
+
+.ns-wallet .ns-wallet-form input[type="number"] {
+    border-radius: 9px;
+    padding-block: 10px;
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ns-wallet .ns-wallet-form label {
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+.ns-wallet .ns-wallet-form > div.grid button {
+    border-radius: 7px;
+    min-height: 35px;
+}
+
+/* Thong tin chuyen khoan */
+
+.ns-wallet .ns-wallet-bank-details {
+    display: grid;
+    gap: 0;
+    border: 1px solid var(--wallet-border);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.ns-wallet .ns-wallet-bank-details > div {
+    margin: 0;
+    min-width: 0;
+    background: white;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 0;
+}
+
+.ns-wallet .ns-wallet-bank-details > div:not(:last-child) {
+    border-bottom: 1px solid #edf0f4;
+}
+
+.ns-wallet .ns-wallet-bank-details > div:last-child {
+    background: #f2f6ff;
+}
+
+.ns-wallet .ns-wallet-bank-details > div > div:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ns-wallet .ns-wallet-bank-details > div:first-child .shrink-0 {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    box-shadow: none;
+}
+
+.ns-wallet .ns-wallet-bank-details svg {
+    max-width: 29px;
+    max-height: 29px;
+}
+
+.ns-wallet .ns-wallet-bank-details > div:first-child .mt-3 {
+    margin-top: 6px;
+}
+
+/* QR khong con bi keo dai theo form */
+
+.ns-wallet .ns-wallet-qr {
+    min-height: 180px;
+    height: auto;
+    align-self: start;
+    padding: 18px;
+}
+
+.ns-wallet .ns-wallet-qr-image {
+    max-width: 300px;
+    margin-top: 12px;
+    border-radius: 12px;
+    box-shadow: none;
+    padding: 6px;
+}
+
+.ns-wallet .ns-wallet-qr .ns-wallet-placeholder {
+    display: none;
+}
+
+.ns-wallet .ns-wallet-qr h3 {
+    margin-top: 0;
+    font-size: 17px;
+}
+
+.ns-wallet .ns-wallet-qr p {
+    overflow-wrap: anywhere;
+}
+
+/* Thong ke va lich su */
+
+.ns-wallet .ns-wallet-stats {
+    gap: 0;
+    border: 1px solid var(--wallet-border);
+    border-radius: 12px;
+    background: white;
+    overflow: hidden;
+}
+
+.ns-wallet .ns-wallet-stat {
+    border: 0;
+    border-radius: 0;
+    padding: 13px 15px;
+}
+
+.ns-wallet .ns-wallet-stat:not(:last-child) {
+    border-right: 1px solid #edf0f4;
+}
+
+.ns-wallet .ns-wallet-history {
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.ns-wallet .ns-wallet-history h2 {
+    font-size: 19px;
+}
+
+.ns-wallet .ns-wallet-transaction {
+    margin: 0;
+    padding: 10px 3px;
+    background: white;
+    border: 0;
+    border-bottom: 1px solid #edf0f4;
+    border-radius: 0;
+}
+
+.ns-wallet .ns-wallet-transaction:hover {
+    background: #f8fafc;
+}
+
+.ns-wallet .ns-wallet-transaction:last-child {
+    border-bottom: 0;
+}
+
+.ns-wallet :is(button, a, input):focus-visible {
+    outline: 2px solid #155df5;
+    outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+    .ns-wallet .ns-wallet-topup {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .ns-wallet .ns-wallet-overview {
+        padding: 12px;
+        gap: 8px;
+    }
+
+    .ns-wallet-overview h1 {
+        font-size: 17px;
+    }
+
+    .ns-wallet-balance > div:last-child > div:last-child {
+        font-size: 16px;
+    }
+
+    .ns-wallet-balance {
+        gap: 6px;
+        max-width: 61%;
+        flex-shrink: 1;
+    }
+
+    .ns-wallet .ns-wallet-tabs {
+        gap: 12px;
+    }
+
+    .ns-wallet .ns-wallet-tab {
+        flex: 1;
+    }
+
+    .ns-wallet .ns-wallet-form,
+    .ns-wallet .ns-wallet-qr {
+        padding: 13px;
+    }
+
+    .ns-wallet .ns-wallet-stat {
+        min-width: 0;
+        padding: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .ns-wallet .ns-wallet-stat:nth-child(-n+2) {
+        border-bottom: 1px solid #edf0f4;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ns-wallet *,
+    .ns-wallet *::before,
+    .ns-wallet *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* NOSCAM_BANKING_COMPACT_V2 */
+
+.ns-wallet {
+    --bank-accent: #0066a6;
+    --bank-deep: #005187;
+    --bank-soft: #ebf5fb;
+    background: #f5f7fa;
+}
+
+.ns-wallet:has(.ns-wallet-bank:nth-child(2)[aria-pressed="true"]) {
+    --bank-accent: #c51b2b;
+    --bank-deep: #a31322;
+    --bank-soft: #fff1f2;
+}
+
+.ns-wallet > .mx-auto {
+    max-width: 1000px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+}
+
+.ns-wallet > .mx-auto > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin-top: 0;
+}
+
+/* Tieu de, so du va tab */
+
+.ns-wallet .ns-wallet-overview {
+    grid-column: 1;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 4px 0;
+    gap: 14px;
+    justify-content: flex-start;
+}
+
+.ns-wallet-overview h1 {
+    font-size: 20px;
+    white-space: nowrap;
+}
+
+.ns-wallet .ns-wallet-balance {
+    gap: 8px;
+    min-width: 0;
+}
+
+.ns-wallet .ns-wallet-balance > div:first-child {
+    width: 30px;
+    height: 30px;
+    background: #e8efff;
+}
+
+.ns-wallet-balance > div:last-child > div:last-child {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+
+.ns-wallet .ns-wallet-tabs {
+    grid-column: 2;
+    justify-self: end;
+    align-self: center;
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid #dfe5ec;
+    border-radius: 9px;
+    background: white;
+}
+
+.ns-wallet .ns-wallet-tab {
+    min-height: 34px;
+    padding: 6px 15px;
+    border: 0;
+    border-radius: 6px;
+    font-size: 12px;
+}
+
+.ns-wallet .ns-wallet-tab[aria-pressed="true"] {
+    background: #155df5;
+    color: white;
+    border: 0;
+}
+
+/* Nhan dien rieng tung ngan hang */
+
+.ns-wallet .ns-wallet-banks {
+    grid-column: 1;
+    display: grid;
+    gap: 7px;
+    margin: 0;
+}
+
+.ns-wallet .ns-wallet-bank {
+    min-height: 50px;
+    padding: 8px 11px;
+    border-radius: 9px;
+    transition: background 180ms, border-color 180ms;
+}
+
+.ns-wallet .ns-wallet-bank:first-child {
+    background: #eaf4fa;
+    border-color: #c4ddea;
+}
+
+.ns-wallet .ns-wallet-bank:first-child span {
+    color: #00598e;
+}
+
+.ns-wallet .ns-wallet-bank:nth-child(2) {
+    background: #fff0f1;
+    border-color: #f1ccd0;
+}
+
+.ns-wallet .ns-wallet-bank:nth-child(2) div:first-child {
+    color: #b41626;
+}
+
+.ns-wallet .ns-wallet-bank:first-child[aria-pressed="true"] {
+    background: #0066a6;
+    border-color: #0066a6;
+}
+
+.ns-wallet .ns-wallet-bank:nth-child(2)[aria-pressed="true"] {
+    background: #c51b2b;
+    border-color: #c51b2b;
+}
+
+.ns-wallet .ns-wallet-bank[aria-pressed="true"] span,
+.ns-wallet .ns-wallet-bank[aria-pressed="true"] div {
+    color: #ffffff;
+}
+
+.ns-wallet .ns-wallet-bank > div:last-child {
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+/* Luu y ngan gon */
+
+.ns-wallet .ns-wallet-notice {
+    grid-column: 2;
+    margin: 0;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #fffaf0;
+    border-color: #eadcbf;
+    font-size: 11px;
+    padding: 7px 10px;
+}
+
+/* Bo cuc nap tien */
+
+.ns-wallet .ns-wallet-topup {
+    margin: 0;
+    gap: 10px;
+}
+
+.ns-wallet .ns-wallet-form,
+.ns-wallet .ns-wallet-qr {
+    padding: 12px;
+    border-radius: 11px;
+}
+
+.ns-wallet .ns-wallet-form h2 {
+    font-size: 17px;
+}
+
+.ns-wallet .ns-wallet-form h2 + p {
+    font-size: 11px;
+}
+
+.ns-wallet .ns-wallet-form input[type="number"] {
+    padding-block: 8px;
+    font-size: 17px;
+    border-color: #d7e0e9;
+}
+
+.ns-wallet .ns-wallet-form > div.grid {
+    gap: 5px;
+}
+
+.ns-wallet .ns-wallet-form > div.grid button {
+    min-height: 32px;
+    padding: 6px 3px;
+    font-size: 11px;
+    border-radius: 6px;
+}
+
+.ns-wallet .ns-wallet-form > div.grid button:hover {
+    border-color: var(--bank-accent);
+    color: var(--bank-deep);
+    background: var(--bank-soft);
+}
+
+/* Thong tin ngan hang */
+
+.ns-wallet .ns-wallet-bank-details {
+    border-color: #dfe5eb;
+    border-radius: 9px;
+    background: white;
+}
+
+.ns-wallet .ns-wallet-bank-details > div {
+    padding: 8px 10px;
+    gap: 6px;
+}
+
+.ns-wallet .ns-wallet-bank-details > div:first-child {
+    background: var(--bank-soft);
+}
+
+.ns-wallet .ns-wallet-bank-details > div:first-child
+> div > div:first-child {
+    display: none;
+}
+
+.ns-wallet .ns-wallet-bank-details > div:first-child .mt-3 {
+    margin: 0;
+}
+
+.ns-wallet .ns-wallet-bank-details > div:first-child .shrink-0 {
+    width: 32px;
+    height: 32px;
+}
+
+.ns-wallet .ns-wallet-bank-details > div:last-child {
+    background: var(--bank-soft);
+}
+
+.ns-wallet .ns-wallet-bank-details .text-xl {
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ns-wallet .ns-wallet-bank-details button {
+    border-radius: 6px;
+    padding: 6px 8px;
+    flex-shrink: 0;
+    font-size: 11px;
+}
+
+/* QR gon hon */
+
+.ns-wallet .ns-wallet-qr {
+    min-height: 160px;
+    align-self: start;
+}
+
+.ns-wallet .ns-wallet-qr-image {
+    max-width: 265px;
+    margin-top: 9px;
+    padding: 5px;
+}
+
+.ns-wallet .ns-wallet-qr .text-3xl {
+    color: var(--bank-accent);
+    font-size: 23px;
+}
+
+.ns-wallet .ns-wallet-qr .mt-5 {
+    margin-top: 10px;
+}
+
+.ns-wallet .ns-wallet-qr .text-sm {
+    font-size: 12px;
+}
+
+.ns-wallet .ns-wallet-qr .bg-amber-50 {
+    padding: 8px;
+    border-radius: 7px;
+}
+
+/* Desktop: ba vung chuc nang */
+
+@media (min-width: 1024px) {
+    .ns-wallet .ns-wallet-topup {
+        grid-template-columns: minmax(0, 1fr) 280px;
+    }
+
+    .ns-wallet .ns-wallet-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        column-gap: 12px;
+        row-gap: 7px;
+        align-items: start;
+    }
+
+    .ns-wallet .ns-wallet-form > :not(.ns-wallet-bank-details) {
+        grid-column: 1;
+        margin-top: 0;
+    }
+
+    .ns-wallet .ns-wallet-form > .ns-wallet-bank-details {
+        grid-column: 2;
+        grid-row: 1 / span 5;
+        margin: 0;
+        align-self: start;
+    }
+}
+
+/* Mobile va tablet */
+
+@media (max-width: 767px) {
+    .ns-wallet > .mx-auto {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ns-wallet .ns-wallet-overview,
+    .ns-wallet .ns-wallet-tabs,
+    .ns-wallet .ns-wallet-banks,
+    .ns-wallet .ns-wallet-notice {
+        grid-column: 1 / -1;
+    }
+
+    .ns-wallet .ns-wallet-overview {
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .ns-wallet .ns-wallet-tabs {
+        width: 100%;
+        justify-self: stretch;
+    }
+
+    .ns-wallet .ns-wallet-tab {
+        flex: 1;
+        min-height: 40px;
+    }
+
+    .ns-wallet-overview h1 {
+        font-size: 18px;
+    }
+}
+
+/* NOSCAM_WALLET_STATS_V3 */
+
+/* Fix chu ngan hang khi dang chon */
+
+.ns-wallet button.ns-wallet-bank[aria-pressed="true"] {
+    color: #ffffff !important;
+}
+
+.ns-wallet button.ns-wallet-bank[aria-pressed="true"] > div,
+.ns-wallet button.ns-wallet-bank[aria-pressed="true"] > div:first-child,
+.ns-wallet button.ns-wallet-bank[aria-pressed="true"] > div:last-child,
+.ns-wallet button.ns-wallet-bank[aria-pressed="true"] span {
+    color: #ffffff !important;
+}
+
+.ns-wallet .ns-wallet-bank-details > div:last-child .font-black,
+.ns-wallet .ns-wallet-bank-details > div:last-child .text-blue-500 {
+    color: var(--bank-deep);
+}
+
+/* Bon khoan thong ke */
+
+.ns-wallet .ns-wallet-stats {
+    gap: 10px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+}
+
+.ns-wallet .ns-wallet-stat {
+    min-width: 0;
+    position: relative;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 13px 15px;
+    overflow: hidden;
+}
+
+.ns-wallet .ns-wallet-stat > div:first-child {
+    font-size: 12px;
+    font-weight: 600;
+    color: inherit;
+}
+
+.ns-wallet .ns-wallet-stat > div:nth-child(2) {
+    font-size: clamp(16px, 1.7vw, 21px);
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    margin-top: 5px;
+}
+
+/* So du */
+
+.ns-wallet .ns-wallet-stat:nth-child(1) {
+    background: #164bc8;
+    border-color: #164bc8;
+    color: #ffffff;
+}
+
+/* Da nap */
+
+.ns-wallet .ns-wallet-stat:nth-child(2) {
+    background: #edf8f1;
+    border-color: #d8ebdf;
+    color: #16643c;
+    --stat-color: #26945a;
+}
+
+/* Da chi */
+
+.ns-wallet .ns-wallet-stat:nth-child(3) {
+    background: #fff1f2;
+    border-color: #f0d8dc;
+    color: #aa263b;
+    --stat-color: #d14a5f;
+}
+
+/* Hoan tien */
+
+.ns-wallet .ns-wallet-stat:nth-child(4) {
+    background: #fff6e7;
+    border-color: #eedfc1;
+    color: #8a570d;
+    --stat-color: #c48a28;
+}
+
+/* Thanh so sanh dua tren du lieu that */
+
+.ns-wallet .ns-wallet-stat-track {
+    width: 100%;
+    height: 4px;
+    margin-top: 10px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: rgba(15, 23, 42, 0.08);
+}
+
+.ns-wallet .ns-wallet-stat-track > span {
+    display: block;
+    height: 100%;
+    background: var(--stat-color);
+    border-radius: 3px;
+}
+
+/* Link thong ke chi tiet */
+
+.ns-wallet > .mx-auto > a[href="/spending"] {
+    justify-self: end;
+    background: transparent;
+    border: 0;
+    padding: 3px 0;
+    font-size: 12px;
+    min-height: 30px;
+}
+
+/* Lich su giao dich compact */
+
+.ns-wallet .ns-wallet-history {
+    padding: 14px;
+}
+
+.ns-wallet .ns-wallet-history h2 {
+    font-size: 18px;
+}
+
+.ns-wallet .ns-wallet-history h2 + p {
+    margin-top: 3px;
+    font-size: 12px;
+}
+
+.ns-wallet .ns-wallet-transactions {
+    margin-top: 12px;
+}
+
+.ns-wallet .ns-wallet-transaction {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 58px;
+    padding: 8px 2px;
+    margin: 0;
+    border-radius: 0;
+    border-bottom: 1px solid #edf0f4;
+    background: #ffffff;
+}
+
+.ns-wallet .ns-wallet-transaction:hover {
+    background: #f7f9fc;
+}
+
+.ns-wallet .ns-wallet-transaction > div:first-child {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    align-items: center;
+    gap: 9px;
+}
+
+.ns-wallet .ns-wallet-transaction > div:first-child > div:first-child {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    font-size: 17px;
+}
+
+.ns-wallet .ns-wallet-transaction > div:first-child > div:last-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 145px;
+    gap: 2px 12px;
+    align-items: center;
+}
+
+.ns-wallet .ns-wallet-transaction > div:first-child > div:last-child > div:first-child {
+    grid-column: 1;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.ns-wallet .ns-wallet-transaction > div:first-child > div:last-child > div:nth-child(2) {
+    grid-column: 1;
+    margin-top: 0;
+    font-size: 11px;
+    color: #64748b;
+}
+
+.ns-wallet .ns-wallet-transaction > div:first-child > div:last-child > div:nth-child(3) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+    font-size: 11px;
+    color: #64748b;
+    font-variant-numeric: tabular-nums;
+}
+
+.ns-wallet .ns-wallet-transaction > div:last-child {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    min-width: 75px;
+    text-align: right;
+}
+
+/* Mobile */
+
+@media (max-width: 640px) {
+    .ns-wallet .ns-wallet-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .ns-wallet .ns-wallet-stat {
+        padding: 10px;
+    }
+
+    .ns-wallet .ns-wallet-transaction > div:first-child > div:last-child {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 3px;
+    }
+
+    .ns-wallet .ns-wallet-transaction {
+        gap: 7px;
+    }
+
+    .ns-wallet .ns-wallet-transaction > div:last-child {
+        font-size: 13px;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}

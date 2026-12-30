@@ -18,7 +18,7 @@ const colors = {
   cancelled: 'bg-red-50 text-red-700',
 }
 
-const money = value => {
+export const customOrderMoney = value => {
   if (
     value == null ||
     !['number', 'string'].includes(typeof value) ||
@@ -39,7 +39,7 @@ const date = value =>
       })
     : '—'
 
-function statusLabel(order) {
+export function customOrderStatusLabel(order) {
   if (order.status === 'cancelled') {
     const paid = Number(order.sell_amount || 0)
     const refunded = Number(order.refunded_amount || 0)
@@ -91,6 +91,122 @@ function Detail({ label, children }) {
         {children ?? '—'}
       </div>
     </div>
+  )
+}
+
+// Shared original detail panel for the unified history.
+export function CustomOrderDetail({ order }) {
+  const isNews = order.platform === 'news'
+  const articleUrl = safeUrl(order.published_url)
+  const consentVerified = Boolean(
+    order.recipient_consent_verified || order.recipient_consent_at
+  )
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-4 p-4 lg:grid-cols-4">
+        <Detail label="Mã đơn hàng">
+          {order.code}
+        </Detail>
+
+        <Detail label="Loại dịch vụ">
+          {isNews ? 'Lên báo' : 'SMS'}
+        </Detail>
+
+        <Detail label="Tên dịch vụ">
+          {order.service_name}
+        </Detail>
+
+        {isNews && (
+          <Detail label="Website đăng bài">
+            {order.website_domain || 'Chưa có thông tin'}
+          </Detail>
+        )}
+
+        <Detail label={isNews
+          ? 'SĐT / Zalo liên hệ'
+          : 'SĐT người nhận'}>
+          {order.target}
+        </Detail>
+
+        {!isNews && (
+          <Detail label="Xác nhận đồng ý">
+            <span className={consentVerified ? 'text-emerald-700' : 'text-amber-700'}>
+              {consentVerified ? 'Đã xác nhận' : 'Chưa xác nhận'}
+            </span>
+          </Detail>
+        )}
+
+        <Detail label="Số lượng">
+          {order.quantity}
+        </Detail>
+
+        <Detail label="Đơn giá">
+          {customOrderMoney(order.unit_price)}
+        </Detail>
+
+        <Detail label="Tổng thanh toán">
+          <span className="text-blue-600">
+            {customOrderMoney(order.sell_amount)}
+          </span>
+        </Detail>
+
+        <Detail label="Đã hoàn tiền">
+          <span className="text-green-700">
+            {customOrderMoney(order.refunded_amount)}
+          </span>
+        </Detail>
+
+        <Detail label="Thời gian đặt">
+          {date(order.created_at)}
+        </Detail>
+
+        <Detail label="Thời gian hoàn thành">
+          {date(order.completed_at)}
+        </Detail>
+
+        {order.cancelled_at && (
+          <Detail label="Thời gian hủy">
+            {date(order.cancelled_at)}
+          </Detail>
+        )}
+      </div>
+
+      {isNews && (
+        <div className="border-t border-slate-100 bg-slate-50 p-4">
+          <div className="mb-2 text-xs font-bold uppercase text-slate-500">
+            Kết quả đăng báo
+          </div>
+
+          {articleUrl ? (
+            <>
+              <a
+                href={articleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="break-all text-sm font-semibold text-blue-600 hover:underline"
+              >
+                {articleUrl}
+              </a>
+
+              <a
+                href={articleUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-block rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white"
+              >
+                Xem bài báo đã đăng
+              </a>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">
+              {order.status === 'cancelled'
+                ? 'Đơn hàng đã hủy.'
+                : 'Chưa có link bài báo.'}
+            </p>
+          )}
+        </div>
+      )}
+    </>
   )
 }
 
@@ -385,12 +501,6 @@ function CustomOrderHistoryContent({ sessionToken }) {
         </div>
       ) : (
         visibleOrders.map(order => {
-          const isNews = order.platform === 'news'
-          const articleUrl = safeUrl(order.published_url)
-          const consentVerified = Boolean(
-            order.recipient_consent_verified || order.recipient_consent_at
-          )
-
           return (
             <article
               key={order.id}
@@ -423,113 +533,11 @@ function CustomOrderHistoryContent({ sessionToken }) {
                 <span className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
                   colors[order.status] || 'bg-slate-100'
                 }`}>
-                  {statusLabel(order)}
+                  {customOrderStatusLabel(order)}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 p-4 lg:grid-cols-4">
-                <Detail label="Mã đơn hàng">
-                  {order.code}
-                </Detail>
-
-                <Detail label="Loại dịch vụ">
-                  {isNews ? 'Lên báo' : 'SMS'}
-                </Detail>
-
-                <Detail label="Tên dịch vụ">
-                  {order.service_name}
-                </Detail>
-
-                {isNews && (
-                  <Detail label="Website đăng bài">
-                    {order.website_domain || 'Chưa có thông tin'}
-                  </Detail>
-                )}
-
-                <Detail label={isNews
-                  ? 'SĐT / Zalo liên hệ'
-                  : 'SĐT người nhận'}>
-                  {order.target}
-                </Detail>
-
-                {!isNews && (
-                  <Detail label="Xác nhận đồng ý">
-                    <span className={consentVerified ? 'text-emerald-700' : 'text-amber-700'}>
-                      {consentVerified ? 'Đã xác nhận' : 'Chưa xác nhận'}
-                    </span>
-                  </Detail>
-                )}
-
-                <Detail label="Số lượng">
-                  {order.quantity}
-                </Detail>
-
-                <Detail label="Đơn giá">
-                  {money(order.unit_price)}
-                </Detail>
-
-                <Detail label="Tổng thanh toán">
-                  <span className="text-blue-600">
-                    {money(order.sell_amount)}
-                  </span>
-                </Detail>
-
-                <Detail label="Đã hoàn tiền">
-                  <span className="text-green-700">
-                    {money(order.refunded_amount)}
-                  </span>
-                </Detail>
-
-                <Detail label="Thời gian đặt">
-                  {date(order.created_at)}
-                </Detail>
-
-                <Detail label="Thời gian hoàn thành">
-                  {date(order.completed_at)}
-                </Detail>
-
-                {order.cancelled_at && (
-                  <Detail label="Thời gian hủy">
-                    {date(order.cancelled_at)}
-                  </Detail>
-                )}
-              </div>
-
-              {isNews && (
-                <div className="border-t border-slate-100 bg-slate-50 p-4">
-                  <div className="mb-2 text-xs font-bold uppercase text-slate-500">
-                    Kết quả đăng báo
-                  </div>
-
-                  {articleUrl ? (
-                    <>
-                      <a
-                        href={articleUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="break-all text-sm font-semibold text-blue-600 hover:underline"
-                      >
-                        {articleUrl}
-                      </a>
-
-                      <a
-                        href={articleUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-3 inline-block rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white"
-                      >
-                        Xem bài báo đã đăng
-                      </a>
-                    </>
-                  ) : (
-                    <p className="text-sm text-slate-500">
-                      {order.status === 'cancelled'
-                        ? 'Đơn hàng đã hủy.'
-                        : 'Chưa có link bài báo.'}
-                    </p>
-                  )}
-                </div>
-              )}
+              <CustomOrderDetail order={order} />
             </article>
           )
         })

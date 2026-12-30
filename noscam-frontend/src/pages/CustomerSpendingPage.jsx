@@ -1,19 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import './CustomerSpendingCompact.css'
+// NOSCAM_SPENDING_COMPACT_V1
 import customerService, {
   getCustomerToken,
 } from '../services/customerService'
 
 import { API_BASE_URL } from '../services/apiClient'
 
-const periods = [
-  ['today', 'Hôm nay'],
-  ['7d', '7 ngày'],
-  ['30d', '30 ngày'],
-  ['month', 'Tháng này'],
-  ['all', 'Toàn thời gian'],
-  ['custom', 'Tùy chọn'],
-]
 
 const platformNames = {
   facebook: 'Facebook',
@@ -46,22 +40,10 @@ const money = value =>
     maximumFractionDigits: 4,
   })}đ`
 
-function todayVietnam() {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date())
 
-  const part = type => parts.find(p => p.type === type)?.value
-
-  return `${part('year')}-${part('month')}-${part('day')}`
-}
-
-function Panel({ title, children }) {
+function Panel({ title, children, className = '' }) {
   return (
-    <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+    <section className={`ns-spend-panel min-w-0 rounded-xl border border-slate-200 bg-white p-4 ${className}`}>
       <h2 className="mb-4 text-base font-black text-slate-900">
         {title}
       </h2>
@@ -70,19 +52,16 @@ function Panel({ title, children }) {
   )
 }
 
-function Empty({ children = 'Chưa có dữ liệu trong khoảng thời gian này.' }) {
+function Empty({ children = 'Chưa có dữ liệu.' }) {
   return (
-    <p className="rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">
+    <p className="ns-spend-empty rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-500">
       {children}
     </p>
   )
 }
 
 function SpendingContent({ token }) {
-  const [period, setPeriod] = useState('30d')
-  const [from, setFrom] = useState(todayVietnam)
-  const [to, setTo] = useState(todayVietnam)
-  const [filters, setFilters] = useState({ period: '30d' })
+  const [filters] = useState({ period: 'all' })
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -191,17 +170,6 @@ function SpendingContent({ token }) {
     }
   }
 
-  function choosePeriod(value) {
-    setPeriod(value)
-
-    if (value !== 'custom') {
-      setFilters({ period: value })
-    } else {
-      setFilters({ period: 'custom', from, to })
-    }
-
-    setExportError('')
-  }
 
   const summary = data?.summary
   const daily = data?.daily || []
@@ -222,10 +190,10 @@ function SpendingContent({ token }) {
   )
 
   return (
-    <main className="min-h-screen bg-slate-50 px-3 py-6 sm:px-5 sm:py-10">
-      <div className="mx-auto max-w-6xl space-y-5">
+    <main className="ns-spending min-h-screen bg-slate-50 px-3 py-6 sm:px-5 sm:py-10">
+      <div className="ns-spend-content mx-auto max-w-6xl space-y-5">
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="ns-spend-heading flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-black text-slate-950 sm:text-3xl">
               Thống kê chi tiêu
@@ -243,83 +211,41 @@ function SpendingContent({ token }) {
           </Link>
         </div>
 
-        <Panel title="Khoảng thời gian">
-          <div className="flex flex-wrap gap-2">
-            {periods.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={period === value}
-                disabled={exporting}
-                onClick={() => choosePeriod(value)}
-                className={`rounded-xl px-3 py-2 text-sm font-bold ${
-                  period === value
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-100 text-slate-600'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
 
-          {period === 'custom' && (
-            <form
-              className="mt-4 grid gap-3 sm:grid-cols-3"
-              onSubmit={event => {
-                event.preventDefault()
-                setExportError('')
-                setFilters({ period: 'custom', from, to })
-              }}
-            >
-              <label className="min-w-0 text-sm font-semibold">
-                Từ ngày
-                <input
-                  type="date"
-                  required
-                  value={from}
-                  max={to}
-                  onChange={event => setFrom(event.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-slate-200 p-2"
-                />
-              </label>
+<div className="flex flex-wrap items-center justify-between gap-2">
+  <span className="text-xs font-medium text-slate-500">
+    Thống kê toàn thời gian
+  </span>
 
-              <label className="min-w-0 text-sm font-semibold">
-                Đến ngày
-                <input
-                  type="date"
-                  required
-                  value={to}
-                  min={from}
-                  max={todayVietnam()}
-                  onChange={event => setTo(event.target.value)}
-                  className="mt-1 block w-full rounded-xl border border-slate-200 p-2"
-                />
-              </label>
+  <div className="flex items-center gap-3">
+    <button
+      type="button"
+      onClick={() => setRefresh(value => value + 1)}
+      disabled={loading}
+      className="text-xs font-semibold text-blue-600 disabled:opacity-50"
+    >
+      Làm mới
+    </button>
 
-              <button disabled={exporting} className="self-end rounded-xl bg-blue-600 p-2.5 text-sm font-bold text-white">
-                Áp dụng
-              </button>
-            </form>
-          )}
+    <button
+      type="button"
+      disabled={exporting || loading || !data}
+      onClick={downloadCsv}
+      className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+    >
+      {exporting ? 'Đang tải...' : 'Tải CSV'}
+    </button>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">
-              {data?.period?.from || 'Từ trước đến nay'}
-              {data?.period?.to ? ` – ${data.period.to}` : ''}
-              {' · Giờ Việt Nam'}
-            </p>
+  </div>
 
-            <button
-              type="button"
-              onClick={() => setRefresh(value => value + 1)}
-              disabled={loading}
-              className="text-sm font-bold text-blue-600 disabled:opacity-50"
-            >
-              Làm mới
-            </button>
-          </div>
-        </Panel>
+    {exportError && (
+      <p role="alert" className="w-full text-xs text-red-600">
+        {exportError}
+      </p>
+    )}
+
+</div>
+
 
         {loading && (
           <p role="status" className="p-8 text-center text-slate-500">
@@ -335,9 +261,9 @@ function SpendingContent({ token }) {
 
         {summary && !loading && !error && (
           <>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <div className="ns-spend-metrics grid grid-cols-2 gap-3 lg:grid-cols-5">
               {[
-                ['Tổng tiền nạp', money(summary.deposits)],
+                ['Tổng đã nạp', money(summary.deposits)],
                 ['Tổng chi tiêu', money(summary.total_spending)],
                 ['Tiền hoàn lại', money(summary.wallet_refunds)],
                 ['Chi tiêu ròng', money(summary.net_spending)],
@@ -345,7 +271,7 @@ function SpendingContent({ token }) {
               ].map(([label, value]) => (
                 <div
                   key={label}
-                  className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4"
+                  className="ns-spend-metric min-w-0 rounded-2xl border border-slate-200 bg-white p-4"
                 >
                   <div className="text-xs font-semibold text-slate-500">
                     {label}
@@ -357,39 +283,13 @@ function SpendingContent({ token }) {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
-              <div>
-                <p className="text-sm font-bold text-slate-900">
-                  Lịch sử giao dịch
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Xuất giao dịch theo khoảng thời gian đang xem.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                disabled={exporting || loading}
-                onClick={downloadCsv}
-                className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
-              >
-                {exporting ? 'Đang tải...' : 'Tải CSV'}
-              </button>
-
-              {exportError && (
-                <p role="alert" className="w-full text-sm text-red-600">
-                  {exportError}
-                </p>
-              )}
-            </div>
-
-            <Panel title="Biểu đồ chi tiêu">
+            <Panel title="Biểu đồ chi tiêu" className="ns-spend-chart">
               {!chart.length ? <Empty /> : (
                 <div className="overflow-x-auto">
                   <div
-                    className="flex h-52 items-end gap-2 pb-8"
+                    className="ns-spend-chart-bars flex h-52 items-end gap-2 pb-8"
                     style={{
-                      minWidth: Math.max(260, chart.length * 42),
+                      minWidth: Math.max(260, chart.length * 34),
                     }}
                   >
                     {chart.map(([date, value]) => (
@@ -422,12 +322,12 @@ function SpendingContent({ token }) {
               </p>
             </Panel>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="ns-spend-breakdowns grid gap-4 lg:grid-cols-2">
               <Panel title="Chi tiêu theo nền tảng">
                 {!platforms.length ? <Empty /> : (
                   <div className="space-y-4">
                     {platforms.map(([name, amount]) => (
-                      <div key={name}>
+                      <div key={name} className="ns-spend-platform" data-platform={name}>
                         <div className="mb-1 flex justify-between gap-2 text-sm">
                           <span>{platformNames[name] || name}</span>
                           <strong>{money(amount)}</strong>
@@ -456,6 +356,7 @@ function SpendingContent({ token }) {
                     {statuses.map(([status, count]) => (
                       <div
                         key={status}
+                        data-status={status}
                         className="flex justify-between gap-2 border-b border-slate-100 pb-2 text-sm"
                       >
                         <span>{statusNames[status] || status}</span>
@@ -537,7 +438,7 @@ function SpendingContent({ token }) {
             <p className="text-xs leading-relaxed text-slate-500">
               Tiền nạp không được tính là chi tiêu.
               Chi tiêu ròng bằng tiền đã thanh toán trừ tiền hoàn vào ví
-              trong khoảng thời gian đã chọn.
+              trong toàn bộ thời gian.
               Số lượng đơn tính theo ngày tạo đơn.
               Trạng thái đơn phản ánh tình trạng hiện tại.
             </p>
@@ -586,3 +487,5 @@ export default function CustomerSpendingPage() {
 
   return <SpendingContent key={token} token={token} />
 }
+
+// NOSCAM_SPENDING_ALLTIME_V4
