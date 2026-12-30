@@ -211,6 +211,103 @@ class InstagramCommentOrderTest extends TestCase
         );
     }
 
+    public function test_vietnamfb_tiktok_comment_payload(): void
+    {
+        Http::fake([
+            '*' => Http::response([
+                'success' => 1,
+                'order_id' => '12345',
+            ]),
+        ]);
+
+        $provider = new VietnamFbProvider(
+            'https://example.com/api',
+            'test-key',
+            'test-user'
+        );
+
+        $provider->createOrder(
+            'TIKTOK_COMMENT:1',
+            'https://example.com/video',
+            2,
+            ['comments' => "Binh luan 1\nBinh luan 2"]
+        );
+
+        Http::assertSentCount(1);
+
+        Http::assertSent(function ($request) {
+            parse_str(
+                parse_url($request->url(), PHP_URL_QUERY),
+                $query
+            );
+
+            $data = $request->data();
+
+            return ($query['mc'] ?? null) === 'tiktok_comment'
+                && ($query['site'] ?? null) === 'create'
+                && ($query['username_api'] ?? null) === 'test-user'
+                && ($query['key_api'] ?? null) === 'test-key'
+                && ($data['link'] ?? '') === 'https://example.com/video'
+                && (string) ($data['channel_number'] ?? '') === '1'
+                && (int) ($data['amount'] ?? 0) === 2
+                && ($data['comments'] ?? '') === "Binh luan 1\nBinh luan 2";
+        });
+    }
+
+    public function test_vietnamfb_tiktok_comment_rejects_missing_content(): void
+    {
+        $provider = new VietnamFbProvider(
+            'https://example.com/api',
+            'test-key',
+            'test-user'
+        );
+
+        try {
+            $provider->createOrder(
+                'TIKTOK_COMMENT:1',
+                'https://example.com/video',
+                10,
+                []
+            );
+
+            $this->fail('Expected validation rejection.');
+        } catch (\App\Services\Social\ProviderOrderRejectedException $e) {
+            $this->assertStringContainsString(
+                'comments',
+                $e->getMessage()
+            );
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_vietnamfb_tiktok_comment_rejects_quantity_mismatch(): void
+    {
+        $provider = new VietnamFbProvider(
+            'https://example.com/api',
+            'test-key',
+            'test-user'
+        );
+
+        try {
+            $provider->createOrder(
+                'TIKTOK_COMMENT:1',
+                'https://example.com/video',
+                10,
+                ['comments' => 'Test comment']
+            );
+
+            $this->fail('Expected validation rejection.');
+        } catch (\App\Services\Social\ProviderOrderRejectedException $e) {
+            $this->assertSame(
+                'Số lượng phải bằng số dòng bình luận.',
+                $e->getMessage()
+            );
+        }
+
+        Http::assertNothingSent();
+    }
+
     public function test_vietnamfb_instagram_comment_payload(): void
     {
         Http::fake([

@@ -385,6 +385,7 @@ class VietnamFbProvider implements SocialProviderInterface
             'INSTAGRAM_LIKE' => ['instagram_like', 'create', 'id'],
             'INSTAGRAM_COMMENT' => ['instagram_comment', 'create', 'id'],
             'TIKTOK_LIKE' => ['tiktok_like', 'create', 'link'],
+            'TIKTOK_COMMENT' => ['tiktok_comment', 'create', 'link'],
             'TIKTOK_SUB' => ['tiktok_sub', 'create', 'link'],
             'PANEL' => ['panel', 'create', 'link'],
             'COVID_LIKEPOST' => ['covid_likepost', 'add_new', 'id'],
@@ -448,6 +449,7 @@ class VietnamFbProvider implements SocialProviderInterface
             'FANPAGE_REVIEW' => ['comments'],
             'BUFF_COMMENT' => ['comments'],
             'INSTAGRAM_COMMENT' => ['comments'],
+            'TIKTOK_COMMENT' => ['comments'],
             'VIPLIKE' => ['package', 'time', 'post_per_day'],
             'VIPCMT' => ['time', 'package', 'post_per_day', 'content'],
             'VIPMAT' => ['time', 'package', 'max_order_per_day', 'max_time_per_order'],
@@ -497,6 +499,7 @@ class VietnamFbProvider implements SocialProviderInterface
         if (in_array($group, [
             'BUFF_COMMENT',
             'INSTAGRAM_COMMENT',
+            'TIKTOK_COMMENT',
             'FANPAGE_REVIEW',
         ], true)) {
             $comments = $payload['comments'] ?? '';
@@ -507,7 +510,7 @@ class VietnamFbProvider implements SocialProviderInterface
                 );
             }
 
-            if ($group === 'BUFF_COMMENT') {
+            if (in_array($group, ['BUFF_COMMENT', 'TIKTOK_COMMENT'], true)) {
                 $lines = array_values(array_filter(
                     preg_split('/\r\n|\r|\n/', $comments),
                     fn ($line) => trim($line) !== ''
