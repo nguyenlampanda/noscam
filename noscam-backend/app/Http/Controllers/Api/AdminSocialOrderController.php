@@ -196,8 +196,8 @@ class AdminSocialOrderController extends Controller
 
         $data = $request->validate([
             'target' => 'required|string|max:2048',
-            'expected_attempts' => 'required|integer|min:1',
-            'expected_error' => 'required|string|max:2000',
+            'expected_attempts' => 'required|integer|min:0',
+            'expected_error' => 'present|nullable|string|max:2000',
         ]);
 
         $target = trim($data['target']);
@@ -228,11 +228,11 @@ class AdminSocialOrderController extends Controller
                     || $locked->admin_no_refund
                     || (float) $locked->refunded_amount !== 0.0
                     || !empty($locked->provider_response)
-                    || (int) $locked->attempts < 1
-                    || trim($error) === ''
+                    || (int) $locked->attempts < 0
+                    || ((int) $locked->attempts > 0 && trim($error) === '')
                     || str_starts_with($error, $marker)
                     || (int) $locked->attempts !== (int) $data['expected_attempts']
-                    || $error !== $data['expected_error']
+                    || $error !== (string) ($data['expected_error'] ?? '')
                     || !$locked->providerService
                     || $locked->provider?->status !== 'active'
                     || !in_array($locked->provider?->driver, [

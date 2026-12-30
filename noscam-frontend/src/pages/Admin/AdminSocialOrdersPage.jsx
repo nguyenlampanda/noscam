@@ -255,8 +255,10 @@ function canRetrySocialApi(order) {
     && !order.submitted_at
     && !order.admin_no_refund
     && Number(order.refunded_amount || 0) === 0
-    && Number(order.attempts || 0) >= 1
-    && Boolean(String(order.provider_error || '').trim())
+    && (
+      Number(order.attempts || 0) === 0 ||
+      Boolean(String(order.provider_error || '').trim())
+    )
     && !isAdminRetryQueued(order)
 }
 
@@ -770,7 +772,7 @@ export default function AdminSocialOrdersPage() {
     try {
       await adminService.retrySocialOrderApi(retryOrder.id, {
         target: retryTarget.trim(),
-        expected_attempts: Number(retryOrder.attempts),
+        expected_attempts: Number(retryOrder.attempts || 0),
         expected_error: String(retryOrder.provider_error || ''),
       })
 
@@ -1331,25 +1333,21 @@ export default function AdminSocialOrdersPage() {
 
                       
 <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-  {canRetrySocialApi(item) && (
-    <button
-      type="button"
-      disabled={busyId !== null}
-      onClick={() => openRetryApi(item)}
-      className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-black text-white hover:bg-blue-700 disabled:opacity-50 sm:flex-none"
-    >
-      Gửi lại API
-    </button>
-  )}
-  {isAdminRetryQueued(item) && (
-    <button
-      type="button"
-      disabled
-      className="flex-1 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-bold text-blue-700 sm:flex-none"
-    >
-      Đang chờ gửi API...
-    </button>
-  )}
+  <button
+    type="button"
+    disabled={busyId !== null || !canRetrySocialApi(item)}
+    onClick={() => openRetryApi(item)}
+    title={
+      isAdminRetryQueued(item)
+        ? 'Đơn đang chờ gửi API'
+        : !canRetrySocialApi(item)
+          ? 'Đơn không đủ điều kiện gửi lại an toàn'
+          : 'Chỉnh sửa liên kết và gửi lại API'
+    }
+    className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-black text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+  >
+    Gửi lại API
+  </button>
   {item.status === 'pending' &&
     !item.provider_order_id &&
     !item.submitted_at &&
