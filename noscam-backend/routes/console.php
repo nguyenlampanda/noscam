@@ -131,3 +131,113 @@ Schedule::command('monitoring:prune-live-presence')
 \Illuminate\Support\Facades\Schedule::command('noscam:prune-expired-cache')
     ->cron('23 * * * *')
     ->withoutOverlapping(10);
+
+// NOSCAM_AUTO_INTELLIGENCE_V1
+Artisan::command('intelligence:sync', function () {
+    $service = app(\App\Services\IntelligenceService::class);
+    $failed = false;
+
+    foreach ($service->sources() as $source) {
+        if (!$source['enabled']) {
+            continue;
+        }
+
+        $result = $service->sync($source['key']);
+
+        $this->info($source['key'] . ': ' . json_encode($result));
+
+        $failed = $failed || $result['result'] === 'error';
+    }
+
+    return $failed ? 1 : 0;
+});
+
+Schedule::command('intelligence:sync')
+    ->hourly()
+    ->withoutOverlapping(10)
+    ->runInBackground();
+
+
+// NOSCAM_INTELLIGENCE_BACKFILL_V11
+Artisan::command(
+    'intelligence:backfill {--start=1} {--pages=15}',
+    function () {
+        $start = filter_var($this->option('start'), FILTER_VALIDATE_INT);
+        $pages = filter_var($this->option('pages'), FILTER_VALIDATE_INT);
+
+        if (!$start || !$pages || $pages > 20
+            || $start < 1 || $start + $pages - 1 > 182) {
+            $this->error('Invalid page range.');
+            return 1;
+        }
+
+        $service = app(\App\Services\IntelligenceService::class);
+        $total = 0;
+
+        for ($page = $start; $page < $start + $pages; $page++) {
+            $result = $service->sync('cantho', $page);
+            $total += $result['added'];
+
+            $this->info(
+                'PAGE ' . $page . ' | '
+                . $result['result'] . ' | NEW=' . $result['added']
+            );
+
+            if (in_array($result['result'], ['error', 'disabled', 'busy'], true)) {
+                $this->warn('Backfill stopped.');
+                $this->info('TOTAL_NEW=' . $total);
+                return 1;
+            }
+
+            if ($page < $start + $pages - 1) {
+                sleep(2);
+            }
+        }
+
+        $this->info('TOTAL_NEW=' . $total);
+        return 0;
+    }
+);
+
+// NOSCAM_INTELLIGENCE_V2_WORKER
+Artisan::command('intelligence:work {--limit=1}', function () {
+    $limit = max(1, min(20, (int) $this->option('limit')));
+    $service = app(\App\Services\IntelligenceV2Service::class);
+    $processed = 0;
+
+    while ($processed < $limit && $service->processOne()) {
+        $processed++;
+
+        if ($processed < $limit) {
+            sleep(2);
+        }
+    }
+
+    $this->info('PROCESSED=' . $processed);
+});
+
+Schedule::command('intelligence:work --limit=1')
+    ->everyMinute()
+    ->withoutOverlapping(5)
+    ->runInBackground();
+
+
+// NOSCAM_INTELLIGENCE_AUTO_PUBLISH_V3
+Artisan::command('intelligence:publish-official {--dry-run}', function () {
+    $service = app(\App\Services\IntelligenceService::class);
+
+    $result = $service->publishPending(
+        (bool) $this->option('dry-run')
+    );
+
+    foreach ($result as $key => $value) {
+        $this->info(strtoupper($key) . '=' . $value);
+    }
+
+    return 0;
+});
+
+Schedule::command('intelligence:publish-official')
+    ->hourly()
+    ->withoutOverlapping(10)
+    ->runInBackground();

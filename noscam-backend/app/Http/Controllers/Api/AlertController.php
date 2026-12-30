@@ -200,6 +200,7 @@ class AlertController extends Controller
 
                     'time' => $time,
                     'last_report_at' => $date->toISOString(),
+                    'feed_updated_at' => $report->updated_at?->toISOString(),
                     'public_images' => $images,
                 ];
             })

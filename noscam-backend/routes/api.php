@@ -1627,3 +1627,34 @@ Route::prefix('admin/website-settings')
             [\App\Http\Controllers\Api\WebsiteSettingsController::class, 'restore']
         )->where('key', '[a-z][a-z0-9_.]{0,119}');
     });
+
+// NOSCAM_AUTO_INTELLIGENCE_V1
+Route::get('/intelligence/notices', [
+    \App\Http\Controllers\Api\IntelligenceController::class, 'publicIndex',
+])->middleware('throttle:public-search');
+
+Route::prefix('admin/intelligence')
+    ->middleware(['auth:sanctum', 'moderator', 'throttle:admin-api'])
+    ->group(function () {
+        $controller = \App\Http\Controllers\Api\IntelligenceController::class;
+
+        Route::get('/', [$controller, 'index']);
+        Route::patch('/sources/{key}', [$controller, 'toggle']);
+        Route::post('/sources/{key}/sync', [$controller, 'sync'])
+            ->middleware('throttle:3,1');
+        Route::post('/history', [$controller, 'history']);
+        Route::patch('/notices/{id}', [$controller, 'review'])
+            ->whereNumber('id');
+    });
+
+// NOSCAM_INTELLIGENCE_V2
+Route::prefix('admin/intelligence-v2')
+    ->middleware(['auth:sanctum', 'moderator', 'throttle:admin-api'])
+    ->group(function () {
+        $controller = \App\Http\Controllers\Api\IntelligenceV2Controller::class;
+
+        Route::get('/jobs', [$controller, 'status']);
+        Route::post('/jobs', [$controller, 'queue'])
+            ->middleware('throttle:10,1');
+        Route::post('/approve', [$controller, 'approve']);
+    });

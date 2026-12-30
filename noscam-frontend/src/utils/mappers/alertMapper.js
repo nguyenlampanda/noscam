@@ -48,6 +48,8 @@ export function mapAlert(data) {
       data.time ||
       '',
 
+    feedUpdatedAt: data.feed_updated_at || data.last_report_at || null,
+
     lastReportAt:
       data.last_report_at ||
       null,

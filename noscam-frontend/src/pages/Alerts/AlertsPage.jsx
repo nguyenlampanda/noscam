@@ -1,861 +1,557 @@
-import NoScamSelect from '../../components/ui/NoScamSelect'
-import {
-  useCallback,
-  useEffect,
-} from 'react'
+import './AlertsCompact.css'
 
-import {
-  AnimatePresence,
-  motion,
-} from 'motion/react'
-
-import {
-  useSearchParams,
-} from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { motion, useReducedMotion } from 'motion/react'
 
 import Container from '../../components/layout/Container'
-import AlertCard from '../../components/risk/AlertCard'
-import EmptyState from '../../components/common/EmptyState'
-import ErrorState from '../../components/common/ErrorState'
-import LoadingState from '../../components/common/LoadingState'
+import AlertEvidenceGallery from '../../components/risk/AlertEvidenceGallery'
+import apiClient from '../../services/apiClient'
+import { getAlerts } from '../../services/alertsService'
+import { createUnifiedAlertsFeed } from '../../utils/unifiedAlertsFeed.mjs'
 
-import useAlerts from '../../hooks/useAlerts'
-import { REQUEST_STATUS } from '../../constants/api'
+const sources = {
+  mps: 'Bộ Công an',
+  cantho: 'Công an TP. Cần Thơ',
+  cantho_warning: 'Công an Cần Thơ',
+}
 
-const categoryFilters = [
-  {
-    value: 'all',
-    label: 'Tất cả',
-  },
-  {
-    value: 'phone',
-    label: 'SĐT',
-  },
-  {
-    value: 'bank',
-    label: 'STK',
-  },
-  {
-    value: 'website',
-    label: 'Website',
-  },
-  {
-    value: 'social',
-    label: 'Mạng xã hội',
-  },
-  {
-    value: 'shop',
-    label: 'Shop',
-  },
-  {
-    value: 'rental',
-    label: 'Phòng trọ',
-  },
-  {
-    value: 'job',
-    label: 'Tuyển dụng',
-  },
+const categories = {
+  bank: 'Ngân hàng',
+  job: 'Việc làm',
+  investment: 'Đầu tư',
+  website: 'Website',
+  impersonation: 'Giả mạo',
+  other: 'Cảnh báo',
+}
+
+const types = [
+  ['all', 'Mọi loại'],
+  ['phone', 'Số điện thoại'],
+  ['bank', 'Tài khoản ngân hàng'],
+  ['website', 'Website'],
+  ['social', 'Mạng xã hội'],
+  ['shop', 'Shop'],
+  ['rental', 'Phòng trọ'],
+  ['job', 'Tuyển dụng'],
 ]
 
-const riskFilters = [
-  {
-    value: 'all',
-    label: 'Mọi mức',
-  },
-  {
-    value: 'high',
-    label: 'Cao',
-  },
-  {
-    value: 'medium',
-    label: 'Trung bình',
-  },
-  {
-    value: 'low',
-    label: 'Thấp',
-  },
+const risks = [
+  ['all', 'Mọi mức rủi ro'],
+  ['high', 'Rủi ro cao'],
+  ['medium', 'Rủi ro trung bình'],
+  ['low', 'Rủi ro thấp'],
 ]
 
-const sortOptions = [
-  {
-    value: 'latest',
-    label: 'Mới cập nhật',
-  },
-  {
-    value: 'risk',
-    label: 'Điểm rủi ro cao',
-  },
-  {
-    value: 'reports',
-    label: 'Nhiều báo cáo',
-  },
+const sorts = [
+  ['latest', 'Mới cập nhật'],
+  ['risk', 'Điểm rủi ro cao'],
+  ['reports', 'Nhiều báo cáo'],
 ]
 
-function AlertsPage() {
-  const [
-    searchParams,
-    setSearchParams,
-  ] = useSearchParams()
 
-  const {
-    alerts,
-    pagination,
-    status,
-    error,
-    loadAlerts,
-  } = useAlerts()
+function AlertFilters({ category, risk, sort, onChange, onReset }) {
+  const [open, setOpen] = useState(false)
+  const root = useRef(null)
+  const trigger = useRef(null)
 
-  const category =
-    searchParams.get('category') ||
-    'all'
-
-  const risk =
-    searchParams.get('risk') ||
-    'all'
-
-  const sort =
-    searchParams.get('sort') ||
-    'latest'
-
-  const page = Math.max(
-    1,
-    Number(
-      searchParams.get('page') ||
-      1,
-    ) || 1,
-  )
-
-  const isLoading =
-    status ===
-    REQUEST_STATUS.LOADING
-
-  const isSuccess =
-    status ===
-    REQUEST_STATUS.SUCCESS
-
-  const isEmpty =
-    status ===
-    REQUEST_STATUS.EMPTY
-
-  const isError =
-    status ===
-    REQUEST_STATUS.ERROR
+  const count =
+    Number(category !== 'all') +
+    Number(risk !== 'all') +
+    Number(sort !== 'latest')
 
   useEffect(() => {
-    loadAlerts({
-      category,
-      risk,
-      sort,
-      page,
-      perPage: 12,
+    if (!open) return
+
+    const pointer = event => {
+      if (!root.current?.contains(event.target)) setOpen(false)
+    }
+
+    const keyboard = event => {
+      if (event.key === 'Escape') {
+        setOpen(false)
+        trigger.current?.focus()
+      }
+    }
+
+    document.addEventListener('pointerdown', pointer)
+    document.addEventListener('keydown', keyboard)
+
+    return () => {
+      document.removeEventListener('pointerdown', pointer)
+      document.removeEventListener('keydown', keyboard)
+    }
+  }, [open])
+
+  return (
+    <div className="ns-alert-filter" ref={root}>
+      <button
+        ref={trigger}
+        type="button"
+        aria-expanded={open}
+        aria-controls="alert-filter-menu"
+        className={`ns-alert-filter-trigger ${open || count ? 'is-active' : ''}`}
+        onClick={() => setOpen(v => !v)}
+      >
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="1.7"
+          width="15" height="15" aria-hidden="true">
+          <path d="M4 7h16M7 12h10M10 17h4"
+            strokeLinecap="round"/>
+        </svg>
+
+        Bộ lọc {count > 0 && <span className="ns-filter-count">{count}</span>}
+
+        <svg viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="1.7"
+          width="14" height="14" aria-hidden="true"
+          className={open ? 'ns-chevron is-open' : 'ns-chevron'}>
+          <path d="m6 9 6 6 6-6"/>
+        </svg>
+      </button>
+
+      {open && (
+        <div className="ns-alert-filter-menu" id="alert-filter-menu">
+
+          <div className="ns-filter-header">
+            <strong>Bộ lọc cảnh báo</strong>
+            <button type="button" onClick={onReset}>Đặt lại</button>
+          </div>
+
+          {[
+            ['category', category, types, 'Loại dữ liệu'],
+            ['risk', risk, risks, 'Mức rủi ro'],
+            ['sort', sort, sorts, 'Sắp xếp'],
+          ].map(([key, value, options, label]) => (
+            <fieldset key={key} className={`ns-filter-group ns-filter-${key}`}>
+
+              <legend>{label}</legend>
+
+              <div className="ns-filter-options">
+                {options.map(([v, text]) => (
+                  <button
+                    type="button"
+                    key={v}
+                    aria-pressed={v === value}
+                    className={v === value ? 'is-selected' : ''}
+                    onClick={() => onChange(key, v)}
+                  >
+                    {text}
+                    {key === 'sort' && v === value && <span>✓</span>}
+                  </button>
+                ))}
+              </div>
+
+            </fieldset>
+          ))}
+
+          <button type="button"
+            className="ns-filter-done"
+            onClick={() => {
+              setOpen(false)
+              trigger.current?.focus()
+            }}>
+            Xong
+          </button>
+
+        </div>
+      )}
+    </div>
+  )
+}
+
+function formatDate(value) {
+  const date = new Date(value || '')
+  return Number.isNaN(date.getTime()) ? '' :
+    date.toLocaleDateString('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
     })
-  }, [
-    category,
-    risk,
-    sort,
-    page,
-    loadAlerts,
-  ])
+}
 
-  const updateFilters =
-    useCallback(
-      (changes) => {
-        const next =
-          new URLSearchParams(
-            searchParams,
-          )
+function officialUrl(item) {
+  try {
+    const url = new URL(item.source_url)
+    const hosts = item.source_key === 'mps'
+      ? ['www.bocongan.gov.vn', 'bocongan.gov.vn']
+      : ['congan.cantho.gov.vn']
 
-        Object.entries(
-          changes,
-        ).forEach(
-          ([key, value]) => {
-            if (
-              value === undefined ||
-              value === null ||
-              value === '' ||
-              (
-                key !== 'sort' &&
-                value === 'all'
-              ) ||
-              (
-                key === 'sort' &&
-                value === 'latest'
-              )
-            ) {
-              next.delete(key)
-            } else {
-              next.set(
-                key,
-                String(value),
-              )
-            }
-          },
+    return sources[item.source_key] &&
+      url.protocol === 'https:' &&
+      !url.username && !url.password && !url.port &&
+      hosts.includes(url.hostname)
+      ? url.href
+      : null
+  } catch {
+    return null
+  }
+}
+
+function OfficialRow({ item }) {
+  const url = officialUrl(item)
+
+  return (
+    <article className="ns-official-row flex items-start gap-3 rounded-xl border border-slate-200 border-l-[3px] border-l-blue-600 bg-white px-4 py-3.5 transition-colors hover:bg-blue-50/30 sm:px-5">
+      <div className="ns-official-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#eaf2ff] text-blue-700">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5" aria-hidden="true">
+          <path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6l-8-3Z"/>
+          <path d="m8.5 12 2.5 2.5 4.5-5"/>
+        </svg>
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span className="font-semibold text-blue-700">Chính thống</span>
+          <span className="text-slate-500">{sources[item.source_key] || 'Nguồn cảnh báo'}</span>
+          <span className="text-slate-400">· {categories[item.category] || 'Cảnh báo'}</span>
+        </div>
+
+        <h2 className="mt-1.5 break-words text-sm font-semibold leading-6 text-slate-950 sm:text-[15px]">
+          {url ? (
+            <a href={url} target="_blank" rel="noopener noreferrer" className="hover:text-blue-700">
+              {item.title}
+            </a>
+          ) : item.title}
+        </h2>
+
+        {item.summary && (
+          <p className="mt-1 break-words text-sm leading-6 text-slate-600">
+            {item.summary}
+          </p>
+        )}
+
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <time className="text-slate-500">
+            Cập nhật {formatDate(item.published_at)}
+          </time>
+
+          {url && (
+            <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-700 hover:underline">
+              Đọc nguồn gốc ↗
+            </a>
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function CommunityRow({ item }) {
+  const searchUrl = `/search?q=${encodeURIComponent(item.value)}`
+
+  return (
+    <article className="ns-community-row rounded-xl border border-slate-200 border-l-[3px] border-l-red-500 bg-white px-4 py-3.5 transition-colors hover:bg-slate-50 sm:px-5">
+      <div className="ns-community-layout flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="font-semibold text-red-700">Báo cáo đã duyệt</span>
+            <span className="text-slate-500">· {item.type}</span>
+          </div>
+
+          <h2 className="mt-1.5 break-all text-base font-bold text-slate-950">
+            <Link to={searchUrl} className="hover:text-blue-700">
+              {item.value}
+            </Link>
+          </h2>
+
+          <p className={`mt-1 text-xs leading-5 text-slate-600 ${
+            /^Hệ thống ghi nhận\s+\d+\s+báo cáo đã duyệt liên quan đến thông tin này\.$/u.test(item.description || '')
+              ? 'ns-alert-boilerplate'
+              : ''
+          }`}>
+            {item.description}
+          </p>
+
+          <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
+            <span>{item.reports} báo cáo</span>
+            {item.time && <span>Cập nhật {item.time}</span>}
+          </div>
+        </div>
+
+        <div className="ns-community-actions flex flex-wrap items-center justify-between gap-3">
+          <div className="ns-community-evidence [&_img]:!h-12 [&_img]:!w-12">
+            <AlertEvidenceGallery images={item.publicImages || []}/>
+          </div>
+
+          <Link to={searchUrl}
+            className="inline-flex min-h-9 items-center rounded-lg bg-slate-950 px-3 text-xs font-semibold text-white transition hover:bg-blue-700">
+            Tra cứu →
+          </Link>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function Feed({ source, category, risk, sort, initialPage }) {
+  const reducedMotion = useReducedMotion()
+  const session = useRef(null)
+
+  const [result, setResult] = useState({
+    rows: [], total: null, hasMore: true,
+  })
+
+  const [busy, setBusy] = useState(true)
+  const [error, setError] = useState('')
+
+  const more = useCallback(async () => {
+    const current = session.current
+
+    if (!current || current.busy) return
+
+    current.busy = true
+    setBusy(true)
+    setError('')
+
+    try {
+      const next = await current.feed.next(12, current.controller.signal)
+
+      if (session.current === current) {
+        setResult(next)
+      }
+    } catch (err) {
+      if (session.current === current && err.name !== 'AbortError') {
+        setResult(current.feed.snapshot())
+        setError(err.message || 'Không thể tải cảnh báo.')
+      }
+    } finally {
+      current.busy = false
+
+      if (session.current === current) {
+        setBusy(false)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const loaders = {}
+
+    if (source !== 'community') {
+      loaders.official = async (page, signal) => {
+        const data = await apiClient.get(
+          `/intelligence/notices?page=${page}`,
+          { signal }
         )
 
-        setSearchParams(next)
-      },
-      [
-        searchParams,
-        setSearchParams,
-      ],
-    )
+        if (!Array.isArray(data?.data)) {
+          throw new Error('Dữ liệu nguồn chính thống chưa sẵn sàng.')
+        }
 
-  const changeCategory =
-    (value) => {
-      updateFilters({
-        category: value,
-        page: null,
-      })
-    }
-
-  const changeRisk =
-    (value) => {
-      updateFilters({
-        risk: value,
-        page: null,
-      })
-    }
-
-  const changeSort =
-    (event) => {
-      updateFilters({
-        sort:
-          event.target.value,
-        page: null,
-      })
-    }
-
-  const changePage =
-    (nextPage) => {
-      if (
-        nextPage < 1 ||
-        nextPage >
-          (pagination?.lastPage ||
-            1) ||
-        nextPage === page
-      ) {
-        return
+        return {
+          items: data.data,
+          lastPage: data.last_page || 1,
+          total: data.total ?? data.data.length,
+        }
       }
-
-      updateFilters({
-        page:
-          nextPage === 1
-            ? null
-            : nextPage,
-      })
-
-      window.scrollTo({
-        top: 320,
-        behavior: 'smooth',
-      })
     }
 
-  const handleRetry = () => {
-    loadAlerts({
-      category,
-      risk,
-      sort,
-      page,
-      perPage: 12,
-    })
-  }
+    if (source !== 'official') {
+      loaders.community = async (page, signal) => {
+        const data = await getAlerts({
+          category, risk, sort, page, perPage: 12,
+        }, { signal })
+
+        return {
+          items: data.alerts,
+          lastPage: data.pagination.lastPage,
+          total: data.pagination.total,
+        }
+      }
+    }
+
+    const current = {
+      feed: createUnifiedAlertsFeed(loaders, {
+        community: initialPage,
+      }),
+      controller: new AbortController(),
+      busy: false,
+    }
+
+    session.current = current
+
+    setResult({ rows: [], total: null, hasMore: true })
+    more()
+
+    return () => {
+      session.current = null
+      current.controller.abort()
+    }
+  }, [source, category, risk, sort, initialPage, more])
 
   return (
     <>
-      <section className="noscam-page-hero relative overflow-hidden border-b border-blue-100 bg-gradient-to-br from-blue-50 via-white to-cyan-50 py-12 sm:py-20">
-        <motion.div
-          aria-hidden="true"
-          className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-blue-100/70 blur-3xl"
-          animate={{
-            scale: [
-              1,
-              1.18,
-              1,
-            ],
-            opacity: [
-              0.45,
-              0.75,
-              0.45,
-            ],
-          }}
-          transition={{
-            duration: 7,
-            repeat: Infinity,
-          }}
-        />
+      <div className="ns-alert-counter mb-3 flex items-center justify-between gap-2 text-xs text-slate-500">
+        <span>
+          {result.total === null
+            ? 'Danh sách cảnh báo'
+            : `${result.total} cảnh báo`}
+        </span>
+        {!!result.rows.length && (
+          <span>Đang hiển thị {result.rows.length}</span>
+        )}
+      </div>
 
-        <motion.div
-          aria-hidden="true"
-          className="absolute -right-28 bottom-0 h-80 w-80 rounded-full bg-cyan-100/60 blur-3xl"
-          animate={{
-            x: [
-              0,
-              -25,
-              0,
-            ],
-            y: [
-              0,
-              -15,
-              0,
-            ],
-          }}
-          transition={{
-            duration: 9,
-            repeat: Infinity,
-          }}
-        />
-
-        <Container>
+      <div className="ns-alert-list space-y-2.5">
+        {result.rows.map(item => (
           <motion.div
-            initial={{
-              opacity: 0,
-              y: 28,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            transition={{
-              duration: 0.55,
-            }}
-            className="relative max-w-3xl"
+            key={item.feedKey}
+            initial={reducedMotion ? false : { opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reducedMotion ? 0 : 0.18 }}
           >
-            <div className="flex items-center gap-2 text-sm font-semibold text-blue-600">
-              <span className="relative flex h-2.5 w-2.5">
-                <motion.span
-                  className="absolute inline-flex h-full w-full rounded-full bg-blue-500"
-                  animate={{
-                    scale: [
-                      1,
-                      2,
-                      1,
-                    ],
-                    opacity: [
-                      0.8,
-                      0,
-                      0.8,
-                    ],
-                  }}
-                  transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                  }}
-                />
-
-                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-blue-600" />
-              </span>
-
-              Dữ liệu cảnh báo
-            </div>
-
-            <h1 className="mt-3 text-3xl font-bold tracking-[-0.04em] text-slate-950 sm:text-5xl">
-              Cảnh báo từ hệ thống
-              NoScam
-            </h1>
-
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-500 sm:text-base sm:leading-7">
-              Theo dõi các thông tin
-              có báo cáo đã được duyệt
-              và dùng bộ lọc để hỗ trợ
-              quá trình kiểm tra trước
-              khi giao dịch.
-            </p>
-
-            <motion.div
-              initial={{
-                opacity: 0,
-                y: 10,
-              }}
-              animate={{
-                opacity: 1,
-                y: 0,
-              }}
-              transition={{
-                delay: 0.2,
-              }}
-              className="mt-6 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-3 py-2 text-xs font-medium text-slate-500 shadow-sm backdrop-blur"
-            >
-              <motion.span
-                className="h-1.5 w-1.5 rounded-full bg-emerald-500"
-                animate={{
-                  opacity: [
-                    0.35,
-                    1,
-                    0.35,
-                  ],
-                }}
-                transition={{
-                  duration: 1.5,
-                  repeat: Infinity,
-                }}
-              />
-
-              Dữ liệu từ các báo cáo
-              đã được duyệt
-            </motion.div>
+            {item.sourceKind === 'official'
+              ? <OfficialRow item={item}/>
+              : <CommunityRow item={item}/>}
           </motion.div>
-        </Container>
-      </section>
+        ))}
+      </div>
 
-      <section className="min-h-[650px] bg-white py-8 sm:py-14">
-        <Container>
-          <motion.div
-            initial={{
-              opacity: 0,
-              y: 15,
-            }}
-            animate={{
-              opacity: 1,
-              y: 0,
-            }}
-            className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4 sm:p-6"
-          >
-            <div>
-              <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-slate-400">
-                Loại dữ liệu
-              </p>
+      {busy && (
+        <p role="status" className="py-8 text-center text-sm text-slate-500">
+          Đang tải cảnh báo...
+        </p>
+      )}
 
-              <div className="-mx-1 overflow-x-auto px-1">
-                <div className="flex w-max gap-2 pb-1 sm:w-auto sm:flex-wrap">
-                  {categoryFilters.map(
-                    (filter) => {
-                      const active =
-                        category ===
-                        filter.value
+      {error && (
+        <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          {error}
+          <button onClick={more} className="ml-3 font-semibold underline">
+            Thử lại
+          </button>
+        </div>
+      )}
 
-                      return (
-                        <motion.button
-                          key={
-                            filter.value
-                          }
-                          type="button"
-                          onClick={() =>
-                            changeCategory(
-                              filter.value,
-                            )
-                          }
-                          whileHover={{
-                            y: -2,
-                          }}
-                          whileTap={{
-                            scale: 0.96,
-                          }}
-                          className={`relative shrink-0 overflow-hidden rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
-                            active
-                              ? 'border-slate-950 text-white'
-                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-950'
-                          }`}
-                        >
-                          {active && (
-                            <motion.span
-                              layoutId="alerts-category"
-                              className="absolute inset-0 bg-slate-950"
-                              transition={{
-                                type: 'spring',
-                                stiffness: 380,
-                                damping: 30,
-                              }}
-                            />
-                          )}
+      {!busy && !error && !result.rows.length && (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+          Chưa có cảnh báo phù hợp.
+        </div>
+      )}
 
-                          <span className="relative z-10">
-                            {
-                              filter.label
-                            }
-                          </span>
-                        </motion.button>
-                      )
-                    },
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5 border-t border-slate-200 pt-5 sm:flex sm:items-end sm:justify-between sm:gap-6">
-              <div>
-                <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-slate-400">
-                  Mức Điểm rủi ro
-                </p>
-
-                <div className="flex flex-wrap gap-2">
-                  {riskFilters.map(
-                    (filter) => {
-                      const active =
-                        risk ===
-                        filter.value
-
-                      return (
-                        <motion.button
-                          key={
-                            filter.value
-                          }
-                          type="button"
-                          onClick={() =>
-                            changeRisk(
-                              filter.value,
-                            )
-                          }
-                          whileTap={{
-                            scale: 0.96,
-                          }}
-                          className={`relative overflow-hidden rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
-                            active
-                              ? 'border-blue-600 text-white'
-                              : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200'
-                          }`}
-                        >
-                          {active && (
-                            <motion.span
-                              layoutId="alerts-risk"
-                              className="absolute inset-0 bg-blue-600"
-                            />
-                          )}
-
-                          <span className="relative z-10">
-                            {
-                              filter.label
-                            }
-                          </span>
-                        </motion.button>
-                      )
-                    },
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-5 sm:mt-0 sm:min-w-[210px]">
-                <label
-                  htmlFor="alerts-sort"
-                  className="mb-2 block text-xs font-bold uppercase tracking-[0.12em] text-slate-400"
-                >
-                  Sắp xếp
-                </label>
-
-                <NoScamSelect
-                  id="alerts-sort"
-                  value={sort}
-                  onChange={
-                    changeSort
-                  }
-                  className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-100"
-                >
-                  {sortOptions.map(
-                    (option) => (
-                      <option
-                        key={
-                          option.value
-                        }
-                        value={
-                          option.value
-                        }
-                      >
-                        {
-                          option.label
-                        }
-                      </option>
-                    ),
-                  )}
-                </NoScamSelect>
-              </div>
-            </div>
-          </motion.div>
-
-          <AnimatePresence mode="wait">
-            {!isLoading &&
-              !isError && (
-                <motion.div
-                  key={`${category}-${risk}-${sort}-summary`}
-                  initial={{
-                    opacity: 0,
-                    y: 8,
-                  }}
-                  animate={{
-                    opacity: 1,
-                    y: 0,
-                  }}
-                  exit={{
-                    opacity: 0,
-                  }}
-                  className="mt-7 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4"
-                >
-                  <p className="text-sm text-slate-500">
-                    <span className="font-bold text-slate-950">
-                      {
-                        pagination?.total ??
-                        0
-                      }
-                    </span>{' '}
-                    cảnh báo phù hợp
-                  </p>
-
-                  {pagination &&
-                    pagination.lastPage >
-                      1 && (
-                      <span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500">
-                        Trang{' '}
-                        {
-                          pagination.currentPage
-                        }
-                        /
-                        {
-                          pagination.lastPage
-                        }
-                      </span>
-                    )}
-                </motion.div>
-              )}
-          </AnimatePresence>
-
-          <AnimatePresence mode="wait">
-            {isLoading && (
-              <motion.div
-                key="alerts-loading"
-                initial={{
-                  opacity: 0,
-                }}
-                animate={{
-                  opacity: 1,
-                }}
-                exit={{
-                  opacity: 0,
-                }}
-                className="mt-8"
-              >
-                <LoadingState
-                  title="Đang tải cảnh báo"
-                  description="NoScam đang đối chiếu các dữ liệu cảnh báo phù hợp với bộ lọc."
-                />
-              </motion.div>
-            )}
-
-            {isError && (
-              <motion.div
-                key="alerts-error"
-                initial={{
-                  opacity: 0,
-                  y: 15,
-                }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                }}
-                className="mt-8"
-              >
-                <ErrorState
-                  title="Không thể tải cảnh báo"
-                  description={
-                    error ||
-                    'Không thể tải dữ liệu cảnh báo. Vui lòng thử lại.'
-                  }
-                  onRetry={
-                    handleRetry
-                  }
-                />
-              </motion.div>
-            )}
-
-            {isEmpty && (
-              <motion.div
-                key="alerts-empty"
-                initial={{
-                  opacity: 0,
-                  scale: 0.98,
-                }}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                }}
-                className="mt-6"
-              >
-                <EmptyState
-                  title="Chưa có cảnh báo phù hợp"
-                  description="Không có dữ liệu cảnh báo phù hợp với bộ lọc hiện tại. Bạn có thể thử chọn nhóm dữ liệu hoặc mức rủi ro khác."
-                />
-              </motion.div>
-            )}
-
-            {isSuccess &&
-              alerts.length > 0 && (
-                <motion.div
-                  key={`${category}-${risk}-${sort}-${page}`}
-                  initial="hidden"
-                  animate="visible"
-                  variants={{
-                    hidden: {},
-                    visible: {
-                      transition: {
-                        staggerChildren:
-                          0.055,
-                      },
-                    },
-                  }}
-                >
-                  <div className="mt-5 grid gap-4 sm:mt-6">
-                    {alerts.map(
-                      (alert) => (
-                        <motion.div
-                          key={
-                            alert.id
-                          }
-                          variants={{
-                            hidden: {
-                              opacity: 0,
-                              y: 20,
-                            },
-                            visible: {
-                              opacity: 1,
-                              y: 0,
-                            },
-                          }}
-                        >
-                          <AlertCard
-                            alert={
-                              alert
-                            }
-                          />
-                        </motion.div>
-                      ),
-                    )}
-                  </div>
-
-                  
-                  {/* NOSCAM_PAGINATION_UI_V3 */}
-                  {pagination && pagination.lastPage > 1 && (
-                    <nav
-                      aria-label="Phân trang cảnh báo"
-                      className="mt-8 flex flex-col items-center gap-3"
-                    >
-                      <p className="text-sm font-medium text-slate-500">
-                        Trang {page} / {pagination.lastPage}
-                        {' · Tổng '}{pagination.total ?? 0} cảnh báo
-                      </p>
-                      <div className="flex max-w-full flex-wrap items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          disabled={page <= 1}
-                          onClick={() => changePage(page - 1)}
-                          className="min-h-10 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          ‹ Trước
-                        </button>
-
-                {Array.from(
-                  { length: Math.max(1, pagination.lastPage) },
-                  (_, index) => index + 1
-                )
-                  .filter(n =>
-                    n === 1 ||
-                    n === pagination.lastPage ||
-                    Math.abs(n - page) <= 1
-                  )
-                  .reduce((result, n, index, pages) => {
-                    if (index > 0 && n - pages[index - 1] > 1) {
-                      result.push('ellipsis-' + n)
-                    }
-                    result.push(n)
-                    return result
-                  }, [])
-                  .map(n =>
-                    typeof n === 'string' ? (
-                      <span
-                        key={n}
-                        className="px-1 text-slate-400"
-                      >
-                        ...
-                      </span>
-                    ) : (
-                      <button
-                        key={n}
-                        type="button"
-                        aria-label={'Trang ' + n}
-                        aria-current={page === n ? 'page' : undefined}
-                        disabled={false}
-                        onClick={() => changePage(n)}
-                        className={
-                          'flex min-h-10 min-w-10 items-center justify-center rounded-xl border px-3 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-40 ' +
-                          (page === n
-                            ? 'border-blue-600 bg-blue-600 text-white shadow-md shadow-blue-100'
-                            : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:text-blue-600')
-                        }
-                      >
-                        {n}
-                      </button>
-                    )
-                  )}
-
-                        <button
-                          type="button"
-                          disabled={page >= pagination.lastPage}
-                          onClick={() => changePage(page + 1)}
-                          className="min-h-10 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-blue-300 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          Tiếp ›
-                        </button>
-                      </div>
-                    </nav>
-                  )}
-
-
-                  <motion.div
-                    initial={{
-                      opacity: 0,
-                      y: 20,
-                    }}
-                    whileInView={{
-                      opacity: 1,
-                      y: 0,
-                    }}
-                    viewport={{
-                      once: true,
-                    }}
-                    className="mt-10 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6"
-                  >
-                    <div className="flex gap-3">
-                      <motion.span
-                        className="mt-1 h-2 w-2 shrink-0 rounded-full bg-blue-600"
-                        animate={{
-                          scale: [
-                            1,
-                            1.5,
-                            1,
-                          ],
-                        }}
-                        transition={{
-                          duration: 2,
-                          repeat: Infinity,
-                        }}
-                      />
-
-                      <div>
-                        <p className="text-sm font-semibold text-slate-950">
-                          Lưu ý về dữ
-                          liệu cảnh báo
-                        </p>
-
-                        <p className="mt-2 max-w-4xl text-xs leading-5 text-slate-500 sm:text-sm sm:leading-6">
-                          Điểm rủi ro và
-                          danh sách cảnh
-                          báo được xây dựng
-                          từ dữ liệu hệ
-                          thống và các báo
-                          cáo đã được duyệt.
-                          Việc xuất hiện tại
-                          đây không phải là
-                          kết luận một cá
-                          nhân hoặc tổ chức
-                          đã thực hiện hành
-                          vi lừa đảo.
-                        </p>
-                      </div>
-                    </div>
-                  </motion.div>
-                </motion.div>
-              )}
-          </AnimatePresence>
-        </Container>
-      </section>
+      {!busy && !error && result.hasMore && (
+        <button onClick={more} className="mt-4 min-h-11 w-full rounded-xl border border-slate-200 bg-white text-sm font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-50">
+          Xem thêm cảnh báo
+        </button>
+      )}
     </>
   )
 }
 
-export default AlertsPage
+export default function AlertsPage() {
+  const [params, setParams] = useSearchParams()
+
+  const read = (key, options) =>
+    options.some(([value]) => value === params.get(key))
+      ? params.get(key)
+      : options[0][0]
+
+  const category = read('category', types)
+  const risk = read('risk', risks)
+  const sort = read('sort', sorts)
+
+  const legacy = category !== 'all' ||
+    risk !== 'all' || sort !== 'latest' ||
+    params.has('page')
+
+  const requested = params.get('source')
+
+  const source = ['all', 'official', 'community'].includes(requested)
+    ? requested
+    : legacy ? 'community' : 'all'
+
+  const initialPage = source === 'community'
+    ? Math.max(1, parseInt(params.get('page'), 10) || 1)
+    : 1
+
+  function changeSource(value) {
+    const next = new URLSearchParams()
+
+    if (value !== 'all') next.set('source', value)
+
+    setParams(next)
+  }
+
+  function changeFilter(key, value) {
+    const next = new URLSearchParams(params)
+    next.set('source', 'community')
+    next.delete('page')
+
+    if (value === 'all' || value === 'latest') next.delete(key)
+    else next.set(key, value)
+
+    setParams(next)
+  }
+
+  const filters = source === 'community'
+    ? { category, risk, sort }
+    : { category: 'all', risk: 'all', sort: 'latest' }
+
+  const feedKey = JSON.stringify([source, filters, initialPage])
+
+  return (
+    <section className="ns-alert-page min-h-[70vh] bg-[#f5f7fa] py-5 sm:py-8">
+      <Container>
+        <div className="mx-auto max-w-[1100px]">
+          <header className="ns-alert-heading mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
+                Cảnh báo lừa đảo
+              </h1>
+              <p className="ns-alert-subtitle mt-1 text-xs text-slate-500 sm:text-sm">
+                Cảnh báo chính thống và báo cáo cộng đồng.
+              </p>
+            </div>
+
+            <Link to="/report" className="inline-flex min-h-10 items-center rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white hover:bg-blue-700">
+              + Gửi báo cáo
+            </Link>
+          </header>
+
+
+          <div className="ns-alert-toolbar">
+
+            <nav className="ns-alert-tabs" aria-label="Nguồn cảnh báo">
+              {[
+                ['all', 'Tất cả'],
+                ['official', 'Chính thống'],
+                ['community', 'Cộng đồng'],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={source === key}
+                  onClick={() => changeSource(key)}
+                  className={source === key ? 'is-active' : ''}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+
+            {source === 'community' && (
+              <AlertFilters
+                category={category}
+                risk={risk}
+                sort={sort}
+                onChange={changeFilter}
+                onReset={() => setParams(
+                  new URLSearchParams({source: 'community'})
+                )}
+              />
+            )}
+
+          </div>
+
+          <Feed
+            key={feedKey}
+            source={source}
+            {...filters}
+            initialPage={initialPage}
+          />
+
+          <p className="mt-5 text-xs leading-5 text-slate-500">
+            Cảnh báo chính thống được dẫn nguồn để phòng ngừa lừa đảo.
+            Báo cáo cộng đồng không phải kết luận pháp lý về cá nhân hoặc tổ chức.
+          </p>
+        </div>
+      </Container>
+    </section>
+  )
+}

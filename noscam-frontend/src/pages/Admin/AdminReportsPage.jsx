@@ -1,3 +1,4 @@
+import { IntelligenceAdminPanel } from '../../components/risk/IntelligencePanels'
 import {
   useCallback,
   useEffect,
@@ -544,6 +545,8 @@ function AdminReportsPage() {
               />
             </Link>
           </motion.section>
+
+          <IntelligenceAdminPanel />
 
           <section className="mt-8 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl shadow-black/20">
             <div className="border-b border-slate-200 bg-slate-50/80">
