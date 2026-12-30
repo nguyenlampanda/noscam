@@ -328,7 +328,7 @@ class SocialOrderService
 
         // NOSCAM_INSTAGRAM_COMMENT_OPTIONS_V1
         if (
-            in_array($platform, ['facebook', 'instagram'], true)
+            in_array($platform, ['facebook', 'instagram', 'tiktok'], true)
             && $category === 'comment'
         ) {
             if (

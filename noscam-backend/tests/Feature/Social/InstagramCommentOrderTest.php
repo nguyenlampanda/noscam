@@ -77,6 +77,50 @@ class InstagramCommentOrderTest extends TestCase
         );
     }
 
+    public function test_valid_tiktok_comments_pass_option_validation(): void
+    {
+        $this->assertValidation(
+            ['comments' => "Binh luan 1\nBinh luan 2\nBinh luan 3"],
+            3,
+            'Liên hệ Admin',
+            'tiktok',
+            'comment'
+        );
+    }
+
+    public function test_tiktok_comment_requires_content(): void
+    {
+        $this->assertValidation(
+            [],
+            1,
+            'Vui lòng nhập nội dung bình luận hợp lệ.',
+            'tiktok',
+            'comment'
+        );
+    }
+
+    public function test_tiktok_comment_quantity_mismatch_is_rejected(): void
+    {
+        $this->assertValidation(
+            ['comments' => 'Test comment'],
+            2,
+            'Số dòng bình luận phải bằng số lượng đặt.',
+            'tiktok',
+            'comment'
+        );
+    }
+
+    public function test_tiktok_like_rejects_comments(): void
+    {
+        $this->assertValidation(
+            ['comments' => 'Test comment'],
+            1,
+            'Dịch vụ này không hỗ trợ Comment/Reaction.',
+            'tiktok',
+            'like'
+        );
+    }
+
     public function test_windows_line_endings_are_supported(): void
     {
         $this->assertValidation(
