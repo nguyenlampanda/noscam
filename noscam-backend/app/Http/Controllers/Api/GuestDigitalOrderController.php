@@ -32,7 +32,7 @@ class GuestDigitalOrderController extends Controller
             ->where('is_active', true)
             ->first();
 
-        if (!$service) {
+        if (!$service || $service->provider_resource_id) {
             throw ValidationException::withMessages([
                 'service_id' => 'Dịch vụ không còn hoạt động.',
             ]);

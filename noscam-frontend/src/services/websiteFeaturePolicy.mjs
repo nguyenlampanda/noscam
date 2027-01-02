@@ -81,6 +81,7 @@ export function guardedFeature(endpoint, method) {
     '/auth/register': 'registration',
     '/social/orders': 'social',
     '/digital/orders': 'digital',
+    '/digital/resources/checkout': 'digital',
     '/digital/guest/orders': 'digital',
     '/custom-service-orders': 'custom',
     '/wallet/topups': 'topup_requests',

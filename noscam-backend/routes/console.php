@@ -255,3 +255,30 @@ Schedule::command('growth:care-remind --send --limit=50')
     ->timezone('Asia/Ho_Chi_Minh')
     ->withoutOverlapping(30)
     ->runInBackground();
+
+
+Artisan::command('digital:sync-resources', function () {
+    if (! app(\App\Services\DigitalResourceProvider::class)->configured()) {
+        $this->warn('TrungTamMMO chưa cấu hình.');
+        return 0;
+    }
+    try {
+        $this->info('SYNCED='.app(\App\Services\DigitalResourceCatalog::class)->sync());
+        return 0;
+    } catch (\RuntimeException $e) {
+        $this->error($e->getMessage());
+        return 1;
+    }
+});
+
+Schedule::command('digital:sync-resources')->everyFiveMinutes()->withoutOverlapping(2)->runInBackground();
+
+Artisan::command('digital:fulfill-resources', function () {
+    $ids = \App\Models\DigitalOrder::query()->whereNotNull('provider_resource_id')->where('status', 'processing')->where('payment_status', 'paid')
+        ->whereIn('resource_state', ['queued', 'submitting', 'processing', 'unknown'])->orderBy('resource_checked_at')->orderBy('id')->limit(5)->pluck('id');
+    foreach ($ids as $id) {
+        try { app(\App\Services\DigitalResourceCheckout::class)->process($id); }
+        catch (\Throwable) { $this->warn('RESOURCE_ORDER_REVIEW='.$id); }
+    }
+});
+Schedule::command('digital:fulfill-resources')->everyMinute()->withoutOverlapping(20)->runInBackground();

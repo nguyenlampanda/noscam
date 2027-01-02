@@ -241,6 +241,8 @@ export default function AdminDigitalOrdersPage() {
       }
       setSelected({
         ...response.data,
+        resource_order_code: response.resource_order_code,
+        resource_request_key: response.resource_request_key,
         quotes: Array.isArray(response.quotes) ? response.quotes : [],
       })
       setBankPayments(
@@ -255,6 +257,18 @@ export default function AdminDigitalOrdersPage() {
         setDetailLoading(false)
       }
     }
+  }
+
+  async function reconcileResource() {
+    if (!selected?.id || savingStatus) return
+    const id = selected.id
+    setSavingStatus(true)
+    setStatusError('')
+    try {
+      await apiClient.post(`${endpoint}/${id}/reconcile-resource`, {}, auth())
+      await openDetail(id)
+      setReload(value => value + 1)
+    } catch (err) { setStatusError(err.message) } finally { setSavingStatus(false) }
   }
 
   async function updateOrderStatus(event) {
@@ -839,7 +853,7 @@ export default function AdminDigitalOrdersPage() {
                     Cập nhật trạng thái
                   </h3>
 
-                  {['pending', 'processing'].includes(selected.status) ? (
+                  {selected.provider_resource_id ? (<div className="space-y-2 text-sm text-slate-600"><p>Đơn tài nguyên · Trạng thái nguồn: {selected.resource_state}. Chỉ đối soát theo kết quả nguồn.</p>{selected.resource_order_code && <p>Mã nguồn: {selected.resource_order_code}</p>}{selected.resource_request_key && <p className="break-all">Mã đối soát: {selected.resource_request_key}</p>}{['submitting','unknown','processing'].includes(selected.resource_state) && <button type="button" disabled={savingStatus} onClick={reconcileResource} className="rounded-lg border border-blue-200 bg-white px-3 py-2 font-semibold text-blue-700 disabled:opacity-50">{savingStatus ? 'Đang đối soát…' : 'Đối soát với nguồn'}</button>}</div>) : ['pending', 'processing'].includes(selected.status) ? (
                     <form onSubmit={updateOrderStatus} className="space-y-3">
                       <label className="block text-sm font-semibold text-slate-700">
                         Trạng thái mới

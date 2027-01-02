@@ -4,6 +4,8 @@ import { useLocation,  Link } from 'react-router-dom'
 import { getCustomerToken } from '../services/customerService'
 import apiClient from '../services/apiClient'
 import DigitalPlatformIcon from '../components/ui/DigitalPlatformIcon'
+import ResourceBrandIcon from '../components/ui/ResourceBrandIcon'
+import { normalizeResourceCategory, resourceCategoryLabel } from '../services/resourceBrands.mjs'
 import DigitalServiceDetailPage from './DigitalServiceDetailPage'
 
 const categories = [
@@ -269,6 +271,8 @@ export default function DigitalServicesPage({ embedded = false } = {}) {
   const PAGE_SIZE = 24
   const [currentPage, setCurrentPage] = useState(1)
   const [items, setItems] = useState([])
+  const [resourceOnly, setResourceOnly] = useState(false)
+  const [resourceCategory, setResourceCategory] = useState('')
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('')
   const location = useLocation()
@@ -342,9 +346,11 @@ export default function DigitalServicesPage({ embedded = false } = {}) {
     }
   }, [search, category, platform])
 
-  const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE))
+  const resourceCategories = [...new Set(items.filter(item => item.is_resource).map(item => normalizeResourceCategory(item.category)))].sort((a,b) => resourceCategoryLabel(a).localeCompare(resourceCategoryLabel(b),'vi'))
+  const filteredItems = items.filter(item => (!resourceOnly || item.is_resource) && (!resourceOnly || !resourceCategory || normalizeResourceCategory(item.category) === resourceCategory))
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE))
   const safePage = Math.min(currentPage, totalPages)
-  const visibleItems = items.slice(
+  const visibleItems = filteredItems.slice(
     (safePage - 1) * PAGE_SIZE,
     safePage * PAGE_SIZE
   )
@@ -391,10 +397,18 @@ export default function DigitalServicesPage({ embedded = false } = {}) {
               Danh sách dịch vụ
             </h2>
             <span className="text-xs font-medium text-slate-500">
-              {loading ? 'Đang tải...' : `${items.length} dịch vụ`}
+              {loading ? 'Đang tải...' : `${filteredItems.length} dịch vụ`}
             </span>
           </div>
 
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <input aria-label="Tìm dịch vụ số" placeholder="Tìm sản phẩm, dịch vụ…" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm" value={search} onChange={e => setSearch(e.target.value)} />
+            <button type="button" aria-pressed={resourceOnly} className={`rounded-lg border px-3 py-2 text-sm ${resourceOnly ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200'}`} onClick={() => { setResourceOnly(v => !v); setResourceCategory(''); setCurrentPage(1) }}>Tài nguyên</button>
+            {resourceOnly && <div role="group" aria-label="Danh mục tài nguyên" className="flex w-full min-w-0 gap-2 overflow-x-auto pb-2">
+              <button type="button" aria-pressed={!resourceCategory} onClick={() => { setResourceCategory(''); setCurrentPage(1) }} className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold ${!resourceCategory ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700'}`}>Tất cả</button>
+              {resourceCategories.map(value => <button key={value} type="button" aria-pressed={resourceCategory === value} onClick={() => { setResourceCategory(value); setCurrentPage(1) }} className={`flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${resourceCategory === value ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-700'}`}><ResourceBrandIcon category={value} size={26}/>{resourceCategoryLabel(value)}</button>)}
+            </div>}
+          </div>
           {error ? (
             <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
               {error}
@@ -403,7 +417,7 @@ export default function DigitalServicesPage({ embedded = false } = {}) {
             <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
               Đang tải dịch vụ...
             </p>
-          ) : items.length === 0 ? (
+          ) : filteredItems.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center text-sm text-slate-500">
               Chưa có dịch vụ phù hợp.
             </p>
@@ -416,9 +430,7 @@ export default function DigitalServicesPage({ embedded = false } = {}) {
                 >
                   <div className="flex min-w-0 flex-1 flex-col p-2.5 sm:p-3">
                     <div className="flex min-w-0 flex-col items-start gap-2">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50">
-                        <DigitalPlatformIcon platform={item.platform} size={21} />
-                      </div>
+                      {item.is_resource ? <ResourceBrandIcon category={item.category} name={item.name} size={46} /> : <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50"><DigitalPlatformIcon platform={item.platform} size={21} /></div>}
 
                       <div className="min-w-0 flex-1">
                         <h3 className="break-words text-xs font-semibold leading-[1.4] text-slate-900 sm:text-sm">
@@ -438,9 +450,10 @@ export default function DigitalServicesPage({ embedded = false } = {}) {
                         <p className="break-words text-sm font-bold tracking-tight text-blue-600 sm:text-base">
                           {item.pricing_type === 'quote'
                             ? 'Yêu cầu báo giá'
-                            : money(item.price_vnd)}
+                            : item.price_vnd == null ? 'Chưa định giá' : money(item.price_vnd)}
                         </p>
 
+                        {item.is_resource && <p className={`mt-1 text-xs font-semibold ${item.availability === 'available' ? 'text-emerald-700' : 'text-amber-700'}`}>{item.availability === 'available' ? 'Còn hàng' : item.availability === 'out_of_stock' ? 'Hết hàng' : 'Tạm ngừng mua'}</p>}
                         <button
                           type="button"
                           onClick={event => openServiceModal(item.id, event)}

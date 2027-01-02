@@ -88,9 +88,10 @@ class DigitalOrderController extends Controller
 
         return response()->json([
             'data' => $digitalOrder,
+            'resource_delivery' => $digitalOrder->provider_resource_id && $digitalOrder->status === 'completed' && $digitalOrder->payment_status === 'paid' ? $digitalOrder->resource_delivery : null,
             'quotes' => $quotes,
             'bank' => $bank,
-        ]);
+        ])->header('Cache-Control', 'private, no-store');
     }
 
 
@@ -217,7 +218,7 @@ class DigitalOrderController extends Controller
             ->where('is_active', true)
             ->first();
 
-        if (!$service) {
+        if (!$service || $service->provider_resource_id) {
             throw ValidationException::withMessages([
                 'service_id' => 'Dịch vụ không còn hoạt động.',
             ]);

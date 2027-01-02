@@ -23,7 +23,7 @@ class AdminDigitalServiceController extends Controller
     {
         $this->authorizeAdmin($request);
 
-        $query = DigitalService::query();
+        $query = DigitalService::query()->whereNull('provider_resource_id');
 
         if ($request->filled('category')) {
             $query->where('category', $request->input('category'));
@@ -86,6 +86,7 @@ class AdminDigitalServiceController extends Controller
     ): JsonResponse {
         $this->authorizeAdmin($request);
 
+        abort_if($digitalService->provider_resource_id, 422, 'Quản lý ở kho tài nguyên.');
         $data = $this->validatedData($request, $digitalService);
 
         $digitalService->update($data);
@@ -102,6 +103,7 @@ class AdminDigitalServiceController extends Controller
     ): JsonResponse {
         $this->authorizeAdmin($request);
 
+        abort_if($digitalService->provider_resource_id, 422, 'Quản lý ở kho tài nguyên.');
         $data = $request->validate([
             'is_active' => ['required', 'boolean'],
         ]);
