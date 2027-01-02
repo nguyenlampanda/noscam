@@ -5,7 +5,7 @@ import { getCustomerToken } from '../services/customerService'
 import apiClient from '../services/apiClient'
 import DigitalPlatformIcon from '../components/ui/DigitalPlatformIcon'
 import ResourceBrandIcon from '../components/ui/ResourceBrandIcon'
-import { resourceCategoryLabel } from '../services/resourceBrands.mjs'
+import { normalizeResourceCategory, resourceCategoryLabel } from '../services/resourceBrands.mjs'
 import DigitalServiceDetailPage from './DigitalServiceDetailPage'
 
 const categories = [
@@ -346,8 +346,8 @@ export default function DigitalServicesPage({ embedded = false } = {}) {
     }
   }, [search, category, platform])
 
-  const resourceCategories = [...new Set(items.filter(item => item.is_resource).map(item => item.category))].sort((a,b) => resourceCategoryLabel(a).localeCompare(resourceCategoryLabel(b),'vi'))
-  const filteredItems = items.filter(item => (!resourceOnly || item.is_resource) && (!resourceOnly || !resourceCategory || item.category === resourceCategory))
+  const resourceCategories = [...new Set(items.filter(item => item.is_resource).map(item => normalizeResourceCategory(item.category)))].sort((a,b) => resourceCategoryLabel(a).localeCompare(resourceCategoryLabel(b),'vi'))
+  const filteredItems = items.filter(item => (!resourceOnly || item.is_resource) && (!resourceOnly || !resourceCategory || normalizeResourceCategory(item.category) === resourceCategory))
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE))
   const safePage = Math.min(currentPage, totalPages)
   const visibleItems = filteredItems.slice(
