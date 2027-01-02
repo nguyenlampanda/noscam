@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\DigitalResourceRejected;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -80,6 +81,14 @@ class DigitalResourceProvider
                 : $client->get(self::BASE.$path, $data);
         } catch (ConnectionException) {
             throw new RuntimeException('Không kết nối được TrungTamMMO; chưa xác định kết quả.');
+        }
+
+        if ($method === 'POST' && $path === '/order') {
+            $body = $response->json();
+            $noCharge = [400 => ['VALIDATION_ERROR', 'NOTE_REQUIRED'], 401 => ['MISSING_API_KEY', 'INVALID_API_KEY'], 402 => ['INSUFFICIENT_BALANCE'], 403 => ['KEY_DISABLED', 'ACCOUNT_INACTIVE'], 404 => ['PRODUCT_NOT_FOUND'], 409 => ['OUT_OF_STOCK', 'PRICE_CHANGED', 'REFUNDED'], 429 => ['RATE_LIMITED'], 503 => ['SALES_PAUSED']];
+            if (is_array($body) && ($body['success'] ?? null) === false && in_array($body['code'] ?? null, $noCharge[$response->status()] ?? [], true)) {
+                throw new DigitalResourceRejected('Nguồn xác nhận không có giao dịch thành công.');
+            }
         }
 
         return $this->decode($response);

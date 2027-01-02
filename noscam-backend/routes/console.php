@@ -272,3 +272,13 @@ Artisan::command('digital:sync-resources', function () {
 });
 
 Schedule::command('digital:sync-resources')->everyFiveMinutes()->withoutOverlapping(2)->runInBackground();
+
+Artisan::command('digital:fulfill-resources', function () {
+    $ids = \App\Models\DigitalOrder::query()->whereNotNull('provider_resource_id')->where('status', 'processing')->where('payment_status', 'paid')
+        ->whereIn('resource_state', ['queued', 'submitting', 'processing', 'unknown'])->orderBy('resource_checked_at')->orderBy('id')->limit(5)->pluck('id');
+    foreach ($ids as $id) {
+        try { app(\App\Services\DigitalResourceCheckout::class)->process($id); }
+        catch (\Throwable) { $this->warn('RESOURCE_ORDER_REVIEW='.$id); }
+    }
+});
+Schedule::command('digital:fulfill-resources')->everyMinute()->withoutOverlapping(20)->runInBackground();

@@ -48,7 +48,7 @@ return [
 
     'trungtammmo_resources' => [
         'key' => env('TRUNGTAMMMO_RESOURCES_API_KEY'),
-        'purchases_enabled' => false,
+        'purchases_enabled' => env('TRUNGTAMMMO_RESOURCES_PURCHASES_ENABLED', false),
     ],
 
 ];

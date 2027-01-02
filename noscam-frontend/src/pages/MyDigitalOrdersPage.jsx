@@ -485,7 +485,7 @@ function MyDigitalOrdersContent({ sessionToken }) {
         confirmedDetailsRef.current.get(String(id))
       )
 
-      setSelected(response.data)
+      setSelected({ ...response.data, resource_delivery: response.resource_delivery ?? null })
       setQuotes(Array.isArray(response?.quotes) ? response.quotes : [])
       setBank(response?.bank || null)
 
@@ -521,7 +521,7 @@ function MyDigitalOrdersContent({ sessionToken }) {
       confirmedDetailsRef.current.get(String(orderId))
     )
 
-    setSelected(response.data)
+    setSelected({ ...response.data, resource_delivery: response.resource_delivery ?? null })
     setQuotes(Array.isArray(response?.quotes) ? response.quotes : [])
     setBank(response?.bank || null)
     setRefreshKey(key => key + 1)
@@ -1167,6 +1167,8 @@ function MyDigitalOrdersContent({ sessionToken }) {
                       </div>
                     </div>
 
+                    {selected.resource_delivery && <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><h3 className="font-bold text-emerald-900">Nội dung giao hàng</h3><pre className="mt-3 whitespace-pre-wrap break-all text-sm text-slate-800">{selected.resource_delivery}</pre><p className="mt-2 text-xs text-slate-600">Chỉ bạn có quyền xem nội dung này. Không chia sẻ thông tin nhận hàng.</p></section>}
+                    {selected.resource_state === 'unknown' && <p role="status" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Đang đối soát với nhà cung cấp. Không tạo lại đơn khi chưa có kết quả.</p>}
                     <DigitalOrderAttachments
                       key={`customer-${selected.id}`}
                       order={selected}

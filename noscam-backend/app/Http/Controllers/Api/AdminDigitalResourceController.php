@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DigitalService;
 use App\Services\DigitalOfficialPricing;
 use App\Services\DigitalResourceCatalog;
 use App\Services\DigitalResourceProvider;
@@ -28,6 +29,7 @@ class AdminDigitalResourceController extends Controller
                 $row->available = (bool) $row->available;
                 $row->official_reference = DigitalResourceCatalog::reference($row->name, $row->category);
                 $row->review_reason = DigitalOfficialPricing::reviewReason($row->name);
+                $row->published = DigitalService::where('provider_resource_id', $row->id)->where('is_active', true)->exists();
 
                 return $row;
             });
@@ -82,17 +84,50 @@ class AdminDigitalResourceController extends Controller
             'official_plan' => ['nullable', 'required_with:official_vnd', 'string', 'max:255'],
             'official_confirmed' => ['required_with:official_vnd', 'accepted'],
         ]);
-        $query = DB::table('digital_provider_resources')->where('provider', 'trungtammmo')->where('id', $id);
-        abort_unless($query->exists(), 404);
-        $query->update([
-            'sell_vnd' => $data['sell_vnd'] ?? null,
-            'official_vnd' => $data['official_vnd'] ?? null,
-            'official_url' => empty($data['official_vnd']) ? null : $data['official_url'],
-            'official_plan' => empty($data['official_vnd']) ? null : $data['official_plan'],
-            'official_checked_at' => empty($data['official_vnd']) ? null : now(),
-            'updated_at' => now(),
-        ]);
+        DB::transaction(function () use ($data, $id) {
+            $query = DB::table('digital_provider_resources')->where('provider', 'trungtammmo')->where('id', $id);
+            abort_unless($query->lockForUpdate()->first(), 404);
+            $query->update([
+                'sell_vnd' => $data['sell_vnd'] ?? null,
+                'official_vnd' => $data['official_vnd'] ?? null,
+                'official_url' => empty($data['official_vnd']) ? null : $data['official_url'],
+                'official_plan' => empty($data['official_vnd']) ? null : $data['official_plan'],
+                'official_checked_at' => empty($data['official_vnd']) ? null : now(),
+                'updated_at' => now(),
+            ]);
+            DigitalService::where('provider_resource_id', $id)->update(['price_vnd' => $data['sell_vnd'] ?? null]);
+        }, 3);
 
-        return response()->json(['message' => 'Đã lưu giá nội bộ.']);
+        return response()->json(['message' => 'Đã lưu giá.']);
+    }
+
+    public function publication(Request $request, int $id): JsonResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        $data = $request->validate([
+            'published' => ['required', 'boolean'],
+            'resale_authorized' => ['sometimes', 'accepted'],
+        ]);
+        abort_if($data['published'] && ! $request->boolean('resale_authorized'), 422, 'Cần xác nhận quyền phân phối.');
+        DB::transaction(function () use ($id, $data) {
+            $row = DB::table('digital_provider_resources')->where('provider', 'trungtammmo')->where('id', $id)->lockForUpdate()->first();
+            abort_unless($row, 404);
+            $service = DigitalService::where('provider_resource_id', $id)->lockForUpdate()->first();
+            if (! $data['published']) {
+                $service?->update(['is_active' => false]);
+
+                return;
+            }
+            abort_if(DigitalOfficialPricing::reviewReason($row->name), 422, 'Sản phẩm cần xác minh quyền phân phối riêng.');
+            abort_unless($row->sell_vnd && $row->sell_vnd >= $row->cost_vnd, 422, 'Cần giá bán hợp lệ, không thấp hơn giá nhập.');
+            $service ??= new DigitalService;
+            $service->forceFill([
+                'provider_resource_id' => $id, 'code' => 'RESOURCE-'.$id, 'category' => $row->category,
+                'name' => $row->name, 'platform' => 'resource', 'pricing_type' => 'fixed',
+                'price_vnd' => $row->sell_vnd, 'requirements' => [], 'is_active' => true,
+            ])->save();
+        }, 3);
+
+        return response()->json(['message' => $data['published'] ? 'Đã hiển thị sản phẩm, kể cả khi hết hàng.' : 'Đã ẩn sản phẩm.']);
     }
 }

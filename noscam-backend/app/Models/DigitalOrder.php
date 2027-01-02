@@ -16,6 +16,11 @@ class DigitalOrder extends Model
         'guest_lookup_hash',
         'guest_request_key',
         'guest_request_hash',
+        'resource_product_id',
+        'resource_max_cost',
+        'resource_order_code',
+        'resource_request_key',
+        'resource_delivery',
     ];
 
     protected function casts(): array
@@ -25,6 +30,7 @@ class DigitalOrder extends Model
             'amount_vnd' => 'decimal:4',
             'paid_at' => 'datetime',
             'completed_at' => 'datetime',
+            'resource_delivery' => 'encrypted',
         ];
     }
 

@@ -467,6 +467,8 @@ Route::get(
         [WalletController::class, 'createTopup']
     )->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.topup_requests');
 
+    Route::post('/digital/resources/checkout', [\App\Http\Controllers\Api\DigitalResourceCheckoutController::class, 'store'])->middleware(\App\Http\Middleware\EnsureWebsiteFeatureEnabled::class . ':features.orders,features.digital')->middleware('throttle:10,1');
+
     Route::get(
         '/digital/orders',
         [\App\Http\Controllers\Api\DigitalOrderController::class, 'index']
@@ -1059,6 +1061,7 @@ Route::prefix('admin')
         Route::get('/digital/resources/balance', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'balance'])->middleware('throttle:6,1');
         Route::get('/digital/resources', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'index']);
         Route::post('/digital/resources/sync', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'sync'])->middleware('throttle:2,1');
+        Route::put('/digital/resources/{id}/publication', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'publication'])->whereNumber('id');
         Route::put('/digital/resources/{id}/pricing', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'pricing'])->whereNumber('id');
 
         Route::get(
@@ -1109,6 +1112,7 @@ Route::prefix('admin')
             [\App\Http\Controllers\Api\AdminDigitalOrderController::class, 'createQuote']
         )->whereNumber('digitalOrder');
 
+        Route::post('/digital/orders/{digitalOrder}/reconcile-resource', [\App\Http\Controllers\Api\AdminDigitalOrderController::class, 'reconcileResource'])->whereNumber('digitalOrder')->middleware('throttle:6,1');
         Route::patch(
             '/digital/orders/{digitalOrder}/status',
             [\App\Http\Controllers\Api\AdminDigitalOrderController::class, 'updateStatus']

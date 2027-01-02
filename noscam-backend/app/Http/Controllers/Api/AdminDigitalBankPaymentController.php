@@ -50,6 +50,7 @@ class AdminDigitalBankPaymentController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
+                abort_if($order->provider_resource_id, 422, 'Đơn tài nguyên chỉ thanh toán bằng ví.');
                 if (
                     $order->payment_status !== 'unpaid' ||
                     $order->paid_at !== null ||

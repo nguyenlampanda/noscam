@@ -82,6 +82,15 @@ export default function DigitalResourceCatalog() {
     })
     setError('')
   }
+  async function publish(row) {
+    if (!row.published && !window.confirm('Xác nhận bạn có quyền phân phối sản phẩm, đúng điều kiện giấy phép và giá bán. Sản phẩm sẽ hiện kể cả nếu hết hàng.')) return
+    setBusy(true); setError(''); setMessage('')
+    try {
+      await apiClient.put(`${endpoint}/${row.id}/publication`, {published: !row.published, ...(!row.published ? {resale_authorized: true} : {})}, auth())
+      setMessage(row.published ? 'Đã ẩn sản phẩm.' : 'Đã hiển thị sản phẩm.')
+      await load()
+    } catch (err) { setError(err.message) } finally { setBusy(false) }
+  }
   async function save(event) {
     event.preventDefault()
     if (form.official_vnd && !form.confirmed) return
@@ -97,7 +106,7 @@ export default function DigitalResourceCatalog() {
         ...(form.official_vnd ? { official_confirmed: form.confirmed } : {}),
       }, auth())
       setEditing(null)
-      setMessage('Đã lưu giá nội bộ.')
+      setMessage('Đã lưu giá.')
       await load()
     } catch (err) {
       setError(err.message)
@@ -110,7 +119,7 @@ export default function DigitalResourceCatalog() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-lg font-bold text-slate-900">Kho tài nguyên TrungTamMMO</h2>
-          <p className="text-sm text-slate-500">Giá nhập, giá chính hãng và giá bán dự kiến. Chưa mở bán tự động.</p>
+          <p className="text-sm text-slate-500">Giá nhập, giá chính hãng, giá bán và trạng thái hiển thị. Sản phẩm đã duyệt vẫn hiện khi hết hàng.</p>
         </div>
         <button type="button" className={btn} onClick={() => setOpen(v => !v)} aria-expanded={open}>{open ? 'Thu gọn' : 'Quản lý kho'}</button>
       </div>
@@ -143,7 +152,7 @@ export default function DigitalResourceCatalog() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[800px] text-left text-sm">
             <thead className="border-b border-slate-200 text-xs font-semibold text-slate-500">
-              <tr>{['Sản phẩm', 'Giá nhập', 'Chính hãng', 'Giá bán dự kiến', 'Lãi gộp', 'Kho', ''].map((x,i) => <th key={i} className="p-3">{x}</th>)}</tr>
+              <tr>{['Sản phẩm', 'Giá nhập', 'Chính hãng', 'Giá bán', 'Lãi gộp', 'Kho', ''].map((x,i) => <th key={i} className="p-3">{x}</th>)}</tr>
             </thead>
             <tbody>
               {rows.map(row => <tr key={row.id} className="border-b border-slate-100 align-top">
@@ -166,7 +175,7 @@ export default function DigitalResourceCatalog() {
                 <td className="whitespace-nowrap p-3">{money(row.sell_vnd)}</td>
                 <td className={`whitespace-nowrap p-3 font-semibold ${Number(row.sell_vnd) < Number(row.cost_vnd) && row.sell_vnd != null ? 'text-red-700' : 'text-emerald-700'}`}>{row.sell_vnd == null ? '—' : money(Number(row.sell_vnd)-Number(row.cost_vnd))}</td>
                 <td className="p-3">{row.available ? 'Còn hàng' : 'Tạm hết'}{row.stock != null && <div className="text-xs text-slate-500">{row.stock}</div>}</td>
-                <td className="p-3"><button className={btn} onClick={() => edit(row)} disabled={busy}>Chỉnh giá</button></td>
+                <td className="space-y-2 p-3"><button className={btn} onClick={() => edit(row)} disabled={busy}>Chỉnh giá</button><button className={btn} onClick={() => publish(row)} disabled={busy || (!row.published && (!!row.review_reason || row.sell_vnd == null || Number(row.sell_vnd) < Number(row.cost_vnd)))}>{row.published ? 'Ẩn sản phẩm' : 'Hiển thị'}</button><p className="text-xs text-slate-500">{row.published ? 'Đang hiển thị' : 'Chưa duyệt'}</p></td>
               </tr>)}
             </tbody>
           </table>
@@ -177,7 +186,7 @@ export default function DigitalResourceCatalog() {
         </div>
         {editing !== null && <form onSubmit={save} className="space-y-3 rounded-xl border border-slate-200 p-4">
           <h3 className="font-semibold">Chỉnh giá · {rows.find(row => row.id === editing)?.name ?? editing}</h3>
-          <label className="block text-sm">Giá bán dự kiến (VND)<input className={field} type="number" min="1" max="1000000000000" step="1" value={form.sell_vnd} onChange={e => setForm(v => ({...v,sell_vnd:e.target.value}))}/></label>
+          <label className="block text-sm">Giá bán (VND)<input className={field} type="number" min="1" max="1000000000000" step="1" value={form.sell_vnd} onChange={e => setForm(v => ({...v,sell_vnd:e.target.value}))}/></label>
           <label className="block text-sm">Giá chính hãng đã đối chiếu (VND)<input className={field} type="number" min="1" max="1000000000000" step="1" value={form.official_vnd} onChange={e => setForm(v => ({...v,official_vnd:e.target.value,confirmed:false}))}/></label>
           <label className="block text-sm">URL chính hãng<input className={field} type="url" required={!!form.official_vnd} value={form.official_url} onChange={e => setForm(v => ({...v,official_url:e.target.value,confirmed:false}))}/></label>
           <label className="block text-sm">Tên gói, khu vực, thời hạn và cách quy đổi (nếu có)<input className={field} required={!!form.official_vnd} maxLength={255} value={form.official_plan} onChange={e => setForm(v => ({...v,official_plan:e.target.value,confirmed:false}))}/></label>

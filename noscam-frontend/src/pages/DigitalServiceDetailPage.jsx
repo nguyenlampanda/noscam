@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import apiClient from '../services/apiClient'
 import customerService, { getCustomerToken } from '../services/customerService'
 import BankTransferQR from '../components/digital/BankTransferQR'
+import ResourceCheckout from '../components/digital/ResourceCheckout'
 
 const categoryNames = {
   press_pr: 'Báo chí / PR',
@@ -64,6 +65,7 @@ function AttachmentPreview({ file, onRemove, disabled }) {
 
 export default function DigitalServiceDetailPage({ serviceId, onClose }) {
   const digitalAvailability = useFeatureAvailability('digital')
+  const ordersAvailability = useFeatureAvailability('orders')
   const params = useParams()
   const id = serviceId ?? params.id
   const isModal = Boolean(onClose)
@@ -382,6 +384,8 @@ export default function DigitalServiceDetailPage({ serviceId, onClose }) {
           <div role="alert" className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-6 text-red-700">
             {error}
           </div>
+        ) : service?.is_resource ? (
+          <ResourceCheckout key={service.id} service={service} blocked={digitalAvailability.blocked || ordersAvailability.blocked} />
         ) : service ? (
           <div className="mt-6 grid gap-6 lg:grid-cols-3">
             <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:col-span-2">

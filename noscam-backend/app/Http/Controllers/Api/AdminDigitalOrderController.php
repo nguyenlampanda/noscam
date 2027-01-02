@@ -177,6 +177,8 @@ class AdminDigitalOrderController extends Controller
 
         return response()->json([
             'data' => $digitalOrder,
+            'resource_order_code' => $digitalOrder->resource_order_code,
+            'resource_request_key' => $digitalOrder->resource_request_key,
             'history' => $history,
             'payments' => $payments,
             'quotes' => $digitalOrder->quotes()
@@ -185,6 +187,14 @@ class AdminDigitalOrderController extends Controller
         ]);
     }
 
+
+    public function reconcileResource(Request $request, DigitalOrder $digitalOrder, \App\Services\DigitalResourceCheckout $checkout): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+        abort_unless($digitalOrder->provider_resource_id && in_array($digitalOrder->resource_state, ['submitting', 'unknown', 'processing'], true), 422, 'Đơn không cần đối soát.');
+        $checkout->process($digitalOrder->id);
+        return response()->json(['data' => $digitalOrder->fresh()]);
+    }
 
     public function createQuote(
         Request $request,
@@ -295,6 +305,7 @@ class AdminDigitalOrderController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            abort_if($order->provider_resource_id, 422, 'Đơn tài nguyên chỉ được cập nhật theo kết quả nhà cung cấp.');
             $oldStatus = $order->status;
             $newStatus = $validated['status'];
 
