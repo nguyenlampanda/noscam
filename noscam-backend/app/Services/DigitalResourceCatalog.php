@@ -40,7 +40,10 @@ class DigitalResourceCatalog
                     'provider' => 'trungtammmo',
                     'product_id' => $id,
                     'name' => mb_substr($name, 0, 255),
-                    'category' => mb_substr((string) ($product['category_key'] ?? 'other'), 0, 100),
+                    'category' => DigitalOfficialPricing::category($name, mb_substr((string) ($product['category_key'] ?? 'other'), 0, 100)),
+                    'source_category' => mb_substr((string) ($product['category_key'] ?? 'other'), 0, 100),
+                    'source_description' => is_string($product['description'] ?? null) ? mb_substr($product['description'], 0, 12000) : null,
+                    'source_url' => is_string($product['url'] ?? null) && str_starts_with($product['url'], 'https://trungtammmo.vn/') ? mb_substr($product['url'], 0, 1000) : null,
                     'cost_vnd' => $price,
                     'stock' => $stock === false ? null : $stock,
                     'available' => $catalog['sales_open'] && ($product['in_stock'] ?? false) === true
@@ -56,7 +59,7 @@ class DigitalResourceCatalog
                 DB::table('digital_provider_resources')->where('provider', 'trungtammmo')->update(['available' => false]);
                 foreach (array_chunk(array_values($rows), 100) as $chunk) {
                     DB::table('digital_provider_resources')->upsert($chunk, ['provider', 'product_id'], [
-                        'name', 'category', 'cost_vnd', 'stock', 'available', 'requires_note', 'synced_at', 'updated_at',
+                        'name', 'category', 'source_category', 'source_description', 'source_url', 'cost_vnd', 'stock', 'available', 'requires_note', 'synced_at', 'updated_at',
                     ]);
                 }
             });
@@ -74,17 +77,6 @@ class DigitalResourceCatalog
     /** Official pricing references are candidates, not a confirmation of equivalent entitlement. */
     public static function reference(string $name, string $category): ?array
     {
-        $text = mb_strtolower($name.' '.$category);
-        if (str_contains($text, 'adobe')) {
-            return ['plan' => 'Creative Cloud Pro cá nhân', 'price' => '33,99 USD/tháng', 'terms' => 'Việt Nam; cam kết năm, trả theo tháng, gồm VAT', 'url' => 'https://www.adobe.com/vn_vi/creativecloud/pro/plans.html', 'checked_at' => '2027-01-02'];
-        }
-        if (str_contains($text, 'chatgpt') && str_contains($text, 'plus')) {
-            return ['plan' => 'ChatGPT Plus', 'price' => '20 USD/tháng', 'terms' => 'Cá nhân; thanh toán hàng tháng; giá địa phương có thể khác', 'url' => 'https://help.openai.com/en/articles/6950777-what-is-chatgpt-plus', 'checked_at' => '2027-01-02'];
-        }
-        if (str_contains($text, 'claude') && preg_match('/\bpro\b/u', $text)) {
-            return ['plan' => 'Claude Pro', 'price' => '20 USD/tháng', 'terms' => 'Cá nhân; giá Mỹ, thanh toán tháng; thuế và khu vực có thể khác', 'url' => 'https://support.claude.com/en/articles/8325606-what-is-the-pro-plan', 'checked_at' => '2027-01-02'];
-        }
-
-        return null;
+        return DigitalOfficialPricing::reference($name, $category);
     }
 }

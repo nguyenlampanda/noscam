@@ -3,6 +3,7 @@
 namespace Tests\Feature\Digital;
 
 use App\Models\User;
+use App\Services\DigitalOfficialPricing;
 use App\Services\DigitalResourceProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -103,5 +104,38 @@ class DigitalResourceCatalogTest extends TestCase
         Http::fake();
         $this->postJson('/api/admin/digital/resources/sync')->assertUnprocessable();
         Http::assertNothingSent();
+    }
+
+    public function test_official_references_are_dated_and_not_automatically_verified(): void
+    {
+        $adobe = DigitalOfficialPricing::reference('Adobe All Apps 1 Tháng', 'adobe');
+        $this->assertSame(890538, $adobe['amount_vnd']);
+        $this->assertSame(26200, $adobe['fx_rate']);
+        $this->assertStringContainsString('cam kết năm', $adobe['terms']);
+
+        $spotify = DigitalOfficialPricing::reference('Spotify Premium 3M | FW', 'spotify');
+        $this->assertSame(195000, $spotify['amount_vnd']);
+        $this->assertNull($spotify['fx_rate']);
+
+        $canva = DigitalOfficialPricing::reference('Canva Pro Nonprofits 1M', 'canva');
+        $this->assertSame(0, $canva['amount_vnd']);
+        $this->assertNotNull(DigitalOfficialPricing::reviewReason('Canva Pro Nonprofits 1M'));
+
+        $api = DigitalOfficialPricing::reference('API Codex Plus 120$ Credit', 'chatgpt');
+        $this->assertNull($api['amount_vnd']);
+        $this->assertSame('source_only', $api['kind']);
+        $this->assertSame('chatgpt', DigitalOfficialPricing::category('Slot ChatGPT Business', 'chat-gpt'));
+        $this->assertSame('capcut-pro', DigitalOfficialPricing::category('CapCut Pro 1M', 'capcut'));
+        $this->assertSame('adobe', DigitalOfficialPricing::category('Adobe Express 12 tháng', 'other'));
+    }
+
+    public function test_zero_balance_is_a_valid_read_only_response(): void
+    {
+        $this->loginAs();
+        config(['services.trungtammmo_resources.key' => 'test-only']);
+        Http::preventStrayRequests();
+        Http::fake([DigitalResourceProvider::BASE.'/balance' => Http::response(['success' => true, 'balance' => 0, 'currency' => 'VND'])]);
+        $this->getJson('/api/admin/digital/resources/balance')->assertOk()->assertJsonPath('balance', 0);
+        Http::assertSent(fn ($request) => $request->method() === 'GET');
     }
 }

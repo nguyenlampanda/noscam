@@ -12,6 +12,11 @@ export default function DigitalResourceCatalog() {
   const [rows, setRows] = useState([])
   const [configured, setConfigured] = useState(false)
   const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('')
+  const [availability, setAvailability] = useState('')
+  const [categories, setCategories] = useState([])
+  const [summary, setSummary] = useState(null)
+  const [balance, setBalance] = useState(null)
   const [page, setPage] = useState(1)
   const [last, setLast] = useState(1)
   const [total, setTotal] = useState(0)
@@ -24,9 +29,11 @@ export default function DigitalResourceCatalog() {
     setBusy(true)
     setError('')
     try {
-      const res = await apiClient.get(`${endpoint}?page=${page}&search=${encodeURIComponent(search)}`, auth())
+      const res = await apiClient.get(`${endpoint}?page=${page}&search=${encodeURIComponent(search)}&category=${encodeURIComponent(category)}&availability=${encodeURIComponent(availability)}`, auth())
       setRows(res.resources.data)
       setConfigured(res.configured)
+      setCategories(res.categories ?? [])
+      setSummary(res.summary ?? null)
       setLast(res.resources.last_page)
       setTotal(res.resources.total)
     } catch (err) {
@@ -34,10 +41,22 @@ export default function DigitalResourceCatalog() {
     } finally {
       setBusy(false)
     }
-  }, [page, search])
+  }, [page, search, category, availability])
 
   useEffect(() => { if (open) load() }, [open, load])
 
+  async function checkBalance() {
+    setBusy(true)
+    setError('')
+    try {
+      const res = await apiClient.get(`${endpoint}/balance`, auth())
+      setBalance(res.balance)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
   async function sync() {
     setBusy(true)
     setError('')
@@ -96,8 +115,24 @@ export default function DigitalResourceCatalog() {
         <button type="button" className={btn} onClick={() => setOpen(v => !v)} aria-expanded={open}>{open ? 'Thu gọn' : 'Quản lý kho'}</button>
       </div>
       {open && <>
+        {summary && <div className="flex flex-wrap gap-3 text-sm text-slate-600">
+          <span>Toàn kho: <strong>{summary.total}</strong></span>
+          <span>Còn hàng: <strong>{summary.available}</strong></span>
+          <span>Tạm hết: <strong>{summary.total-summary.available}</strong></span>
+          {summary.synced_at && <span>Đồng bộ: {summary.synced_at}</span>}
+        </div>}
+        <div className="flex flex-wrap items-center gap-2">
+          <button className={btn} disabled={busy || !configured} onClick={checkBalance}>Kiểm tra ví nguồn</button>
+          <span className={balance === 0 ? 'text-sm font-semibold text-red-700' : 'text-sm text-slate-600'}>{balance == null ? 'Chưa kiểm tra số dư' : money(balance)}</span>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <input aria-label="Tìm sản phẩm nguồn" placeholder="Tìm sản phẩm nguồn" className={`${field} sm:max-w-xs`} value={search} onChange={e => { setSearch(e.target.value); setPage(1) }}/>
+          <select className={`${field} sm:max-w-48`} aria-label="Danh mục" value={category} onChange={e => { setCategory(e.target.value); setPage(1) }}>
+            <option value="">Mọi danh mục</option>{categories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+          </select>
+          <select className={`${field} sm:max-w-40`} aria-label="Tồn kho" value={availability} onChange={e => { setAvailability(e.target.value); setPage(1) }}>
+            <option value="">Mọi tồn kho</option><option value="available">Còn hàng</option><option value="unavailable">Tạm hết</option>
+          </select>
           <button className={btn} onClick={load} disabled={busy}>Tải lại</button>
           <button className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50" onClick={sync} disabled={busy || !configured}>Đồng bộ kho</button>
           <span className="text-sm text-slate-500">{total} sản phẩm</span>
@@ -112,13 +147,18 @@ export default function DigitalResourceCatalog() {
             </thead>
             <tbody>
               {rows.map(row => <tr key={row.id} className="border-b border-slate-100 align-top">
-                <td className="max-w-64 p-3"><div className="font-semibold text-slate-900 break-words">{row.name}</div><div className="text-xs text-slate-500">{row.category} · {row.product_id}</div></td>
+                <td className="max-w-64 p-3"><div className="font-semibold text-slate-900 break-words">{row.name}</div><div className="text-xs text-slate-500">{row.category} · {row.product_id}</div>
+                  {row.review_reason && <p className="mt-1 text-xs text-amber-800">{row.review_reason}</p>}
+                  {row.source_description && <details className="mt-1 text-xs text-slate-600"><summary className="cursor-pointer">Mô tả nguồn</summary><p className="max-h-48 overflow-auto whitespace-pre-wrap break-words">{row.source_description}</p></details>}
+                </td>
                 <td className="whitespace-nowrap p-3 font-semibold tabular-nums">{money(row.cost_vnd)}</td>
                 <td className="max-w-60 p-3">
                   {row.official_vnd != null ? <><div className="font-semibold">{money(row.official_vnd)}</div><a className="text-xs text-blue-700 underline" href={row.official_url} target="_blank" rel="noreferrer">Nguồn giá đã nhập</a><div className="text-xs text-slate-500">{row.official_plan}</div></> :
                     <span className="text-xs text-slate-500">Chưa xác minh tương đương</span>}
                   {row.official_reference && <div className="mt-1 text-xs text-slate-600">
                     Tham khảo: {row.official_reference.plan} · {row.official_reference.price}
+                    {row.official_reference.amount_vnd != null && <div className="mt-1 font-semibold text-slate-800">{row.official_reference.fx_rate ? '≈ ' : ''}{money(row.official_reference.amount_vnd)}</div>}
+                    {row.official_reference.fx_rate && <a href={row.official_reference.fx_source} target="_blank" rel="noreferrer" className="text-blue-700 underline">Tỷ giá tham khảo {money(row.official_reference.fx_rate)}/USD · 02/01/2027</a>}
                     <div>{row.official_reference.terms}</div>
                     <a href={row.official_reference.url} target="_blank" rel="noreferrer" className="text-blue-700 underline">Hãng · {row.official_reference.checked_at}</a>
                   </div>}
