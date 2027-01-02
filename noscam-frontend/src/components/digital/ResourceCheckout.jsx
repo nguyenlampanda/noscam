@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import apiClient from '../../services/apiClient'
+import ResourceBrandIcon from '../ui/ResourceBrandIcon'
 import { getCustomerToken } from '../../services/customerService'
 
 const money = value => value == null ? 'Chưa định giá' : `${Number(value).toLocaleString('vi-VN')} ₫`
@@ -41,7 +42,7 @@ export default function ResourceCheckout({ service, blocked }) {
   }
   return <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{service.name}</h1>
+      <div className="flex min-w-0 items-center gap-3"><ResourceBrandIcon category={service.category} name={service.name} size={58}/><h1 className="min-w-0 break-words text-xl font-bold text-slate-900 sm:text-2xl">{service.name}</h1></div>
       <span className={`rounded-md px-2 py-1 text-xs font-semibold ${available ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>{blocked ? 'Tạm ngừng mua' : labels[service.availability] || 'Tạm ngừng mua'}</span>
     </div>
     <div className="mt-4 flex flex-wrap items-baseline gap-3">

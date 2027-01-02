@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import apiClient from '../../services/apiClient'
+import ResourceBrandIcon from '../ui/ResourceBrandIcon'
+import { resourceCategoryLabel } from '../../services/resourceBrands.mjs'
 import { getAdminToken } from '../../services/adminService'
 
 const endpoint = '/admin/digital/resources'
@@ -156,7 +158,7 @@ export default function DigitalResourceCatalog() {
             </thead>
             <tbody>
               {rows.map(row => <tr key={row.id} className="border-b border-slate-100 align-top">
-                <td className="max-w-64 p-3"><div className="font-semibold text-slate-900 break-words">{row.name}</div><div className="text-xs text-slate-500">{row.category} · {row.product_id}</div>
+                <td className="max-w-64 p-3"><div className="flex items-start gap-2"><ResourceBrandIcon category={row.category} name={row.name} size={36}/><div className="min-w-0"><div className="break-words font-semibold text-slate-900">{row.name}</div><div className="break-all text-xs text-slate-500">{resourceCategoryLabel(row.category)} · {row.product_id}</div></div></div>
                   {row.review_reason && <p className="mt-1 text-xs text-amber-800">{row.review_reason}</p>}
                   {row.source_description && <details className="mt-1 text-xs text-slate-600"><summary className="cursor-pointer">Mô tả nguồn</summary><p className="max-h-48 overflow-auto whitespace-pre-wrap break-words">{row.source_description}</p></details>}
                 </td>
