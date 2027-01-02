@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\DigitalService;
+use App\Models\DigitalOrder;
+use App\Models\DigitalResourceCredential;
 use App\Services\DigitalOfficialPricing;
 use App\Services\DigitalResourceCatalog;
 use App\Services\DigitalResourceProvider;
@@ -14,6 +16,51 @@ use RuntimeException;
 
 class AdminDigitalResourceController extends Controller
 {
+    private function keyChangeAllowed(): bool
+    {
+        // Never switch source accounts while real orders could still be submitted or reconciled.
+        return ! config('services.trungtammmo_resources.purchases_enabled', false)
+            && ! DigitalOrder::whereNotNull('provider_resource_id')->where('status', 'processing')->exists();
+    }
+
+    public function configuration(Request $request, DigitalResourceProvider $provider): JsonResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        $catalog = DB::table('digital_provider_resources')->where('provider', 'trungtammmo');
+
+        return response()->json([
+            'configured' => $provider->configured(),
+            'purchases_enabled' => (bool) config('services.trungtammmo_resources.purchases_enabled', false),
+            'can_change_key' => $this->keyChangeAllowed(),
+            'total' => (clone $catalog)->count(),
+            'synced_at' => (clone $catalog)->max('synced_at'),
+            'orders' => DigitalOrder::whereNotNull('provider_resource_id')->count(),
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    public function saveConfiguration(Request $request, DigitalResourceProvider $provider): JsonResponse
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        abort_unless($this->keyChangeAllowed(), 409, 'Cần tắt mua tự động và xử lý hết đơn đang chờ trước khi thay API Key.');
+        $data = $request->validate(['api_key' => ['required', 'string', 'max:512', 'regex:/^[A-Za-z0-9_.:-]+$/D']]);
+        try {
+            $result = $provider->testKey($data['api_key']);
+            $balance = filter_var($result['balance'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+            if ($balance === false || ($result['currency'] ?? null) !== 'VND') {
+                return response()->json(['message' => 'Không xác minh được số dư nguồn. Chưa lưu API Key.'], 422);
+            }
+        } catch (RuntimeException) {
+            return response()->json(['message' => 'Không xác minh được API Key. Chưa thay đổi cấu hình.'], 422);
+        }
+        DB::transaction(function () use ($data) {
+            $credential = DigitalResourceCredential::whereKey(1)->lockForUpdate()->firstOrFail();
+            abort_unless($this->keyChangeAllowed(), 409, 'Không thể đổi API Key khi đang mua hoặc xử lý đơn.');
+            $credential->forceFill(['api_key' => $data['api_key']])->save();
+        });
+
+        return response()->json(['configured' => true, 'balance' => $balance, 'currency' => 'VND', 'message' => 'Đã xác minh và lưu API Key.'])->header('Cache-Control', 'no-store');
+    }
+
     public function index(Request $request, DigitalResourceProvider $provider): JsonResponse
     {
         abort_unless($request->user()?->isAdmin(), 403);

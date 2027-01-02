@@ -75,6 +75,15 @@ class DigitalResourceCheckoutTest extends TestCase
         return ['success' => true, 'data' => ['order_code' => 'TN-TEST', 'product_id' => 'demo-license', 'price' => 100000, 'currency' => 'VND', 'status' => $status, 'delivery_content' => $delivery]];
     }
 
+    public function test_key_change_blocked_after_purchases_disabled_if_an_order_is_pending(): void
+    {
+        $this->createOrder();
+        config(['services.trungtammmo_resources.purchases_enabled' => false]);
+        Sanctum::actingAs(User::factory()->create(['role' => 'admin']));
+        $this->getJson('/api/admin/digital/resources/configuration')->assertOk()->assertJsonPath('can_change_key', false);
+        $this->putJson('/api/admin/digital/resources/configuration', ['api_key' => 'fixture-new-key'])->assertConflict();
+    }
+
     public function test_out_of_stock_visible_and_purchase_blocked_then_stock_returns(): void
     {
         DB::table('digital_provider_resources')->where('id', $this->resource)->update(['available' => false, 'stock' => 0]);

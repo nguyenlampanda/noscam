@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\DigitalResourceRejected;
+use App\Models\DigitalResourceCredential;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -14,7 +15,18 @@ class DigitalResourceProvider
 
     public function configured(): bool
     {
-        return trim((string) config('services.trungtammmo_resources.key')) !== '';
+        return $this->effectiveKey() !== '';
+    }
+
+    private function effectiveKey(): string
+    {
+        return trim((string) (DigitalResourceCredential::find(1)?->api_key ?? config('services.trungtammmo_resources.key')));
+    }
+
+    /** Check a candidate credential without changing stored state or making a purchase. */
+    public function testKey(#[\SensitiveParameter] string $key): array
+    {
+        return $this->request('GET', '/balance', candidateKey: $key);
     }
 
     public function catalog(): array
@@ -65,14 +77,15 @@ class DigitalResourceProvider
         ], fn ($value) => $value !== null), ['Idempotency-Key' => $key]);
     }
 
-    private function request(string $method, string $path, array $data = [], array $headers = []): array
+    private function request(string $method, string $path, array $data = [], array $headers = [], #[\SensitiveParameter] ?string $candidateKey = null): array
     {
-        if (! $this->configured()) {
+        $key = $candidateKey ?? $this->effectiveKey();
+        if ($key === '') {
             throw new RuntimeException('Chưa cấu hình API Key TrungTamMMO.');
         }
         // No automatic retry, redirects, or provider body in errors/logs.
         $client = Http::acceptJson()->withHeaders(array_merge([
-            'x-api-key' => (string) config('services.trungtammmo_resources.key'),
+            'x-api-key' => $key,
         ], $headers))->connectTimeout(10)->timeout($method === 'POST' ? 120 : 30)->withoutRedirecting();
 
         try {

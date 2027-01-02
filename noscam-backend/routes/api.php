@@ -1058,9 +1058,11 @@ Route::prefix('admin')
         |--------------------------------------------------------------------------
         */
 
-        Route::get('/digital/resources/balance', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'balance'])->middleware('throttle:6,1');
+        Route::get('/digital/resources/configuration', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'configuration']);
+        Route::put('/digital/resources/configuration', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'saveConfiguration'])->middleware('throttle:3,1,resource-config:');
+        Route::get('/digital/resources/balance', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'balance'])->middleware('throttle:6,1,resource-balance:');
         Route::get('/digital/resources', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'index']);
-        Route::post('/digital/resources/sync', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'sync'])->middleware('throttle:2,1');
+        Route::post('/digital/resources/sync', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'sync'])->middleware('throttle:2,1,resource-sync:');
         Route::put('/digital/resources/{id}/publication', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'publication'])->whereNumber('id');
         Route::put('/digital/resources/{id}/pricing', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'pricing'])->whereNumber('id');
 
