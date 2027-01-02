@@ -255,3 +255,20 @@ Schedule::command('growth:care-remind --send --limit=50')
     ->timezone('Asia/Ho_Chi_Minh')
     ->withoutOverlapping(30)
     ->runInBackground();
+
+
+Artisan::command('digital:sync-resources', function () {
+    if (! app(\App\Services\DigitalResourceProvider::class)->configured()) {
+        $this->warn('TrungTamMMO chưa cấu hình.');
+        return 0;
+    }
+    try {
+        $this->info('SYNCED='.app(\App\Services\DigitalResourceCatalog::class)->sync());
+        return 0;
+    } catch (\RuntimeException $e) {
+        $this->error($e->getMessage());
+        return 1;
+    }
+});
+
+Schedule::command('digital:sync-resources')->everyFiveMinutes()->withoutOverlapping(2)->runInBackground();

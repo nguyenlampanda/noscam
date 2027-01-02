@@ -1056,6 +1056,10 @@ Route::prefix('admin')
         |--------------------------------------------------------------------------
         */
 
+        Route::get('/digital/resources', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'index']);
+        Route::post('/digital/resources/sync', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'sync'])->middleware('throttle:2,1');
+        Route::put('/digital/resources/{id}/pricing', [\App\Http\Controllers\Api\AdminDigitalResourceController::class, 'pricing'])->whereNumber('id');
+
         Route::get(
             '/digital/services',
             [\App\Http\Controllers\Api\AdminDigitalServiceController::class, 'index']

@@ -46,4 +46,9 @@ return [
         'credentials_path' => env('GSC_CREDENTIALS_PATH'),
     ],
 
+    'trungtammmo_resources' => [
+        'key' => env('TRUNGTAMMMO_RESOURCES_API_KEY'),
+        'purchases_enabled' => false,
+    ],
+
 ];
