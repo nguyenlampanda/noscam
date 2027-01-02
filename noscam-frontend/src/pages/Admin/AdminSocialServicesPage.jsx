@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom'
+import DigitalResourceCatalog from '../../components/admin/DigitalResourceCatalog'
 import SocialFilterSelect from '../../components/ui/SocialFilterSelect'
 import SmartMappingButton from '../../components/admin/social/SmartMappingButton'
 
@@ -1471,6 +1473,16 @@ function SourcePlatformBadge({ item }) {
 }
 
 export default function AdminSocialServicesPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get('tab') === 'resources' ? 'resources' : 'social'
+  function selectTab(tab) {
+    setSearchParams(current => {
+      const next = new URLSearchParams(current)
+      if (tab === 'resources') next.set('tab', 'resources')
+      else next.delete('tab')
+      return next
+    })
+  }
   const { confirm } = useNoScamUI()
   const [items, setItems] =
     useState([])
@@ -1621,12 +1633,13 @@ export default function AdminSocialServicesPage() {
   )
 
   useEffect(() => {
+    if (activeTab !== 'social') return
     const timer =
       setTimeout(load, 250)
 
     return () =>
       clearTimeout(timer)
-  }, [load])
+  }, [load, activeTab])
 
   async function toggle(item) {
     try {
@@ -1691,6 +1704,19 @@ export default function AdminSocialServicesPage() {
 
         <SocialAdminNav />
 
+        <nav aria-label="Nhóm dịch vụ quản lý" className="mt-3 flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1.5">
+          {[['social', 'Dịch vụ Social'], ['resources', 'Tài nguyên']].map(([tab, label]) => (
+            <button key={tab} type="button" aria-pressed={activeTab === tab}
+              onClick={() => selectTab(tab)}
+              className={`rounded-lg px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-blue-600 ${activeTab === tab ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        {activeTab === 'resources' ? (
+          <div className="mt-3 min-w-0"><DigitalResourceCatalog /></div>
+        ) : (<>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <input
             value={search}
@@ -2107,10 +2133,11 @@ export default function AdminSocialServicesPage() {
             Sau
           </button>
         </div>
+        </>)}
       </main>
 
       <AnimatePresence>
-        {selected && (
+        {activeTab === 'social' && selected && (
           <MapModal
             key={selected.id}
             item={selected}
@@ -2122,7 +2149,7 @@ export default function AdminSocialServicesPage() {
           />
         )}
 
-        {priceSelected && (
+        {activeTab === 'social' && priceSelected && (
           <PriceModal
             item={priceSelected}
             onClose={() =>

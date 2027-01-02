@@ -10,7 +10,6 @@ const money = value => value == null ? '—' : `${Number(value).toLocaleString('
 const field = 'min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none'
 const btn = 'rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50'
 export default function DigitalResourceCatalog() {
-  const [open, setOpen] = useState(false)
   const [rows, setRows] = useState([])
   const [configured, setConfigured] = useState(false)
   const [search, setSearch] = useState('')
@@ -45,7 +44,7 @@ export default function DigitalResourceCatalog() {
     }
   }, [page, search, category, availability])
 
-  useEffect(() => { if (open) load() }, [open, load])
+  useEffect(() => { load() }, [load])
 
   async function checkBalance() {
     setBusy(true)
@@ -123,9 +122,7 @@ export default function DigitalResourceCatalog() {
           <h2 className="text-lg font-bold text-slate-900">Kho tài nguyên TrungTamMMO</h2>
           <p className="text-sm text-slate-500">Giá nhập, giá chính hãng, giá bán và trạng thái hiển thị. Sản phẩm đã duyệt vẫn hiện khi hết hàng.</p>
         </div>
-        <button type="button" className={btn} onClick={() => setOpen(v => !v)} aria-expanded={open}>{open ? 'Thu gọn' : 'Quản lý kho'}</button>
       </div>
-      {open && <>
         {summary && <div className="flex flex-wrap gap-3 text-sm text-slate-600">
           <span>Toàn kho: <strong>{summary.total}</strong></span>
           <span>Còn hàng: <strong>{summary.available}</strong></span>
@@ -195,7 +192,6 @@ export default function DigitalResourceCatalog() {
           {form.official_vnd && <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={form.confirmed} onChange={e => setForm(v => ({...v,confirmed:e.target.checked}))}/>Tôi đã xác minh gói tương đương về thời hạn, quyền lợi và điều kiện thanh toán.</label>}
           <div className="flex gap-2"><button disabled={busy || (!!form.official_vnd && !form.confirmed)} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Lưu giá</button><button type="button" className={btn} onClick={() => setEditing(null)}>Hủy</button></div>
         </form>}
-      </>}
     </section>
   )
 }

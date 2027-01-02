@@ -1,4 +1,3 @@
-import DigitalResourceCatalog from '../../components/admin/DigitalResourceCatalog'
 import { useNoScamUI } from '../../components/ui/NoScamUI'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AdminNav from '../../components/admin/AdminNav'
@@ -661,7 +660,6 @@ export default function AdminDigitalServicesPage({ activeTab = 'create', onNavig
         </form>
 )}
 
-        {activeTab === 'list' && <DigitalResourceCatalog />}
         {activeTab === 'list' && (
 <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
